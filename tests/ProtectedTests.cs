@@ -82,6 +82,26 @@ namespace Hd2Mod.Tests
             Assert.Equal(Path.Combine(Game, "hd2qd_stage"), PluginHost.Make()["stage"]);
         }
 
+        /// <summary>Must live: a sealed mod whose scripts are decrypted shows LUA, read from its stage
+        /// (its own folder holds only ciphertext). Must die: not unlocked, nothing says it has any.</summary>
+        [Fact]
+        public void A_sealed_mod_s_scripts_are_read_from_its_stage()
+        {
+            AddSample();
+            var prot = Mod("Prot", new Dictionary<string, byte[]> { ["plain/" + A + ".patch_0"] = LuaArchive((0x1234UL, "print('hud')")) });
+            File.WriteAllText(Path.Combine(prot, "hd2_license.json"), "{\"payload\": {\"deploy\": \"game\", \"mode\": \"deploy\"}}");
+            File.WriteAllText(Path.Combine(prot, "sample_protected.txt"), "deploy");
+            Cli("add", prot);
+            Cli("deploy");                                                   // decrypted into the stage
+            Directory.Move(Path.Combine(PathOf("Prot"), "plain"), Path.Combine(PathOf("Prot"), "sealed"));
+            File.Move(Path.Combine(PathOf("Prot"), "sealed", A + ".patch_0"), Path.Combine(PathOf("Prot"), "sealed", A + ".patch_0.seal"));
+            Assert.True(Json.Bool(Row("Prot"), "lua"));
+
+            File.WriteAllText(Home("sample_locked.txt"), "1");
+            Directory.Delete(StagedOf("Prot"), true);
+            Assert.False(Json.Bool(Row("Prot"), "lua"));
+        }
+
         /// <summary>Must live: a protected mod that is not ready is left out, said on its row, and
         /// the rest deploys (the window's deploy passes no errors, so an error would stop it).
         /// Must die: its files are taken from its stage folder, through its options' includes, never

@@ -107,7 +107,8 @@ namespace QuickDeploy
                                        : Texts.F("dl_progress_n", j.Site, Texts.Size(j.Done));
                     break;
             }
-            return title && !string.IsNullOrEmpty(j.Title) ? j.Title + " · " + what : what;
+            // the progress first: a long title is what the footer cuts short (the user, 2026-11-29)
+            return title && !string.IsNullOrEmpty(j.Title) ? what + " · " + j.Title : what;
         }
 
         double? JobShare() => job == null ? 0 : (job.Stage == "download" || job.Stage == "pack" || job.Stage == "restore") && job.Total > 0
@@ -116,10 +117,12 @@ namespace QuickDeploy
         /// <summary>The job as it stands, wherever it shows.</summary>
         void ShowJob()
         {
-            if (footBar == null && FootText.Parent is StackPanel foot)
+            if (footBar == null && FootText.Parent is DockPanel foot)
             {
-                footBar = new Bar(4) { Width = 160, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-                foot.Children.Add(footBar);
+                // beside the dot, before the words: always whole, whatever their length
+                footBar = new Bar(4) { Width = 160, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+                DockPanel.SetDock(footBar, Dock.Left);
+                foot.Children.Insert(foot.Children.IndexOf(FootText), footBar);
             }
             if (job == null)
             {

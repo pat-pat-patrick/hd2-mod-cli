@@ -143,6 +143,42 @@ namespace Hd2Mod.Tests
         }
 
         [Fact]
+        public void After_a_drop_only_the_dropped_mod_s_list_is_offered()
+        {
+            // two mods lack the same plugin; the one dropped is named, never the other (the user,
+            // 2026-11-29: a drop of the HUD asked about Super Beacon)
+            var beacon = Add("Super Beacon", Deep, @"[{""plugin"":""HD2QD.License.dll""}]");
+            var hud = Add("Super Holo HUD", Hud, @"[{""plugin"":""HD2QD.License.dll""}]");
+            Assert.Equal(2, Recipes.Plans(Library.Load()).Count);
+            Assert.Equal(new[] { "mod:" + Hud }, Recipes.Plans(Library.Load(), of: new HashSet<string> { hud }).Select(p => p.Id));
+            Assert.Equal(new[] { "mod:" + Deep }, Recipes.Plans(Library.Load(), of: new HashSet<string> { beacon }).Select(p => p.Id));
+            Assert.Empty(Recipes.Plans(Library.Load(), of: new HashSet<string>()));
+
+            // the check: the plugin once, with both mods that need it
+            var all = Recipes.Combined(Library.Load());
+            var plugin = all.Single(w => w.Step.Plugin == "HD2QD.License.dll");
+            Assert.Equal(new[] { "mod:" + Deep, "mod:" + Hud }, plugin.By.Select(b => b.Plan.Id));
+            var (_, st) = Recipes.Worst(plugin, Library.Load());
+            Assert.True(Recipes.Lacking(st));
+            plugins.Add("HD2QD.License.dll");
+            Assert.True(Recipes.Worst(Recipes.Combined(Library.Load()).Single(w => w.Step.Plugin != null), Library.Load()).State.Done);
+        }
+
+        [Fact]
+        public void The_check_names_a_dependency_by_the_list_that_still_lacks_it()
+        {
+            // the HUD asks Assets 2.2.0, Beacon any version: 2.1.2 is enough for Beacon only
+            Add("Super Beacon", Deep, @"[{""name"":""Assets"",""guid"":""" + Assets + @""",""github"":""o/assets""}]");
+            Add("Super Holo HUD", Hud, @"[{""name"":""Assets"",""guid"":""" + Assets + @""",""github"":""o/assets"",""version"":""2.2.0""}]");
+            Add("Assets v2.1.2", Assets);
+            var w = Recipes.Combined(Library.Load()).Single();
+            Assert.Equal(2, w.By.Count);
+            var (plan, st) = Recipes.Worst(w, Library.Load());
+            Assert.Equal("mod:" + Hud, plan.Id);
+            Assert.Equal("old", st.Is);
+        }
+
+        [Fact]
         public void What_needs_a_mod_is_said_before_it_goes_and_what_was_pulled_in_for_it_is_offered_after()
         {
             var hud = Add("Super Holo HUD", Hud, @"[{""name"":""Assets"",""guid"":""" + Assets + @""",""github"":""o/assets""}]");

@@ -74,9 +74,9 @@ namespace QuickDeploy
             return words.All(w => hay.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0);
         }
 
-        /// <summary>The page's head, on both tabs: the title, the two tabs, and Add plugin… with
+        /// <summary>The page's head, on both tabs: the title, the two tabs (no counts: the user, 2026-11-29, they say nothing), and Add plugin… with
         /// the drop tip (the user, 2026-11-28: always said, not only while files are dragged).</summary>
-        FrameworkElement PluginsHead(int added, int listed)
+        FrameworkElement PluginsHead()
         {
             var top = new DockPanel();
             var add = new Button { Content = Texts.Get("plugin_add"), Style = (Style)FindResource("Ghost"), MinHeight = 36, Padding = new Thickness(16, 0, 16, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -93,7 +93,7 @@ namespace QuickDeploy
             // line up): one frame, the tab shown filled, as tall as Add plugin… beside it
             var seg = new Border { BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
             var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-            foreach (var (key, text) in new[] { ("added", Texts.F("plugins_tab_added", added)), ("browse", Texts.F("plugins_tab_browse", listed)) })
+            foreach (var (key, text) in new[] { ("added", Texts.Get("plugins_tab_added")), ("browse", Texts.Get("plugins_tab_browse")) })
             {
                 var on = pluginTab == key;
                 var face = new Border
@@ -203,7 +203,7 @@ namespace QuickDeploy
                 browseBody.Children.Add(Small(Texts.Get("plugins_browse_none"), new Thickness(8, 8, 8, 0)));
 
             PluginsBox.Children.Clear();
-            PluginsBox.Children.Add(PluginsHead(PluginFiles.All().Count, entries.Count));
+            PluginsBox.Children.Add(PluginsHead());
             PluginsBox.Children.Add(new Border { Height = 24 });
             if (PluginFiles.OfficialJson() == null)
             {

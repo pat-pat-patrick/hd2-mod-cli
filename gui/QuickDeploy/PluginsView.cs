@@ -74,7 +74,7 @@ namespace QuickDeploy
             PluginsBox.Children.Clear();
             // by the name shown, in the window's language (the user, 2026-11-03)
             var all = ByName(PluginFiles.All());
-            PluginsBox.Children.Add(PluginsHead(all.Count, PluginFiles.Listed().Count));
+            PluginsBox.Children.Add(PluginsHead());
             PluginsBox.Children.Add(Texts.Hints ? Small(Texts.Get("plugins_intro"), new Thickness(0, 4, 0, 20)) : new Border { Height = 16 });
             if (all.Count == 0)
             {

@@ -649,7 +649,9 @@ namespace Hd2Mod
                 files.TryGetValue(m.Name, out var own);
                 own = own ?? new List<Dictionary<string, object>>();
                 errors.TryGetValue(m.Name, out var error);
-                var scripts = exists ? HasLua(new DirectoryInfo(m.Path)) : (Lua: false, Loader: false);
+                // a protected mod's own folder holds only ciphertext: its scripts are read where its
+                // plugin decrypted them, once it has (the user, 2026-11-29: the sealed HUD lost LUA)
+                var scripts = exists ? HasLua(new DirectoryInfo(Protected.Of(m) is Protected.Source ps && ps.Ready ? ps.Folder : m.Path)) : (Lua: false, Loader: false);
                 var loaderKind = exists ? Loaders.KindOf(m) : null;
                 mods.Add(new Dictionary<string, object>
                 {

@@ -23,15 +23,15 @@ namespace QuickDeploy
         string planSaid;
         Recipes.Step planSaidStep;
         bool planRunning;
-        // the plans offered in this window's life: offered again only after the next start
-        readonly HashSet<string> planOffered = new HashSet<string>();
         // steps whose download needs the player (Recipes.ByHand), by StepKey: their pages instead
         readonly HashSet<string> planByHand = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         static DateTime planListRead;
 
-        /// <summary>After mods were added: a plan whose mod is now in the library and lacks something
-        /// it needs is offered, once a window's life; yes shows it on the download page.</summary>
-        async void PlanAfterAdd()
+        /// <summary>After mods were dropped: the plan of a mod the drop added or replaced (dropped,
+        /// by id) that lacks something it needs is offered, each drop; yes shows it on the download
+        /// page. Never another mod's: the question named Super Beacon or Super Callouts after a drop
+        /// of Super Holo HUD (the user, 2026-11-29).</summary>
+        async void PlanAfterAdd(HashSet<string> dropped)
         {
             // the author's list read again at most every hour: a new HUD may need new things
             if (DateTime.Now - planListRead > TimeSpan.FromHours(1))
@@ -50,33 +50,146 @@ namespace QuickDeploy
                 });
             }
             catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { }
-            List<Recipes.Recipe> plans;
-            try { plans = await Task.Run(() => Recipes.Plans(Library.Load())); }
-            catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return; }
-            foreach (var plan in plans)
+            // every dependency still lacking, with the mods that need it: asked only when a dropped
+            // mod is one of them, and then all of them said (the user, 2026-11-29: "哪些都需要哪些")
+            List<(string Name, List<string> By)> lacking;
+            try
             {
-                if (planOffered.Contains(plan.Id) || foundPlan?.Id == plan.Id) continue;
-                List<Recipes.State> left;
-                try { left = await Task.Run(() => Recipes.Unfinished(plan, Library.Load())); }
-                catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { continue; }
-                if (left.Count == 0) continue;
-                planOffered.Add(plan.Id);
-                var names = string.Join(Environment.NewLine, left.Select(s => "• " + Recipes.In(s.Step.Name, lang)));
-                // HD2QD_PLAN_YES (pictures only): answered yes without the question
-                if (Environment.GetEnvironmentVariable("HD2QD_PLAN_YES") == null
-                    && !Dialog.Ask(this, Texts.F("plan_ask", Recipes.In(plan.Title, lang), names), Texts.Get("plan_ask_go"), Texts.Get("plan_ask_later"))) return;
-                foundPlan = plan;
-                planSaid = null;
-                planSaidStep = null;
-                ShowPage("download");
-                RenderDownloads();
-                return;
+                lacking = await Task.Run(() =>
+                {
+                    var lib = Library.Load();
+                    var mine = new HashSet<string>(Recipes.Plans(lib, of: dropped).Select(p => p.Id));
+                    var rows = new List<(string Name, List<string> By, bool Mine)>();
+                    foreach (var w in Recipes.Combined(lib))
+                    {
+                        var by = w.By.Where(b => Recipes.Lacking(Recipes.StateOf(b.Plan, b.Step, lib))).Select(b => b.Plan).ToList();
+                        if (by.Count == 0) continue;
+                        // the dropped mods first
+                        var names = by.OrderBy(p => mine.Contains(p.Id) ? 0 : 1).Select(p => Recipes.In(p.Title, lang)).Distinct().ToList();
+                        rows.Add((Recipes.In(w.Step.Name, lang), names, by.Any(p => mine.Contains(p.Id))));
+                    }
+                    return rows.Any(r => r.Mine) ? rows.Select(r => (r.Name, r.By)).ToList() : new List<(string, List<string>)>();
+                });
+            }
+            catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return; }
+            if (planCheck) { RenderDownloads(); return; }
+            if (lacking.Count == 0) return;
+            var lines = string.Join(Environment.NewLine, lacking.Select(r => "• " + Texts.F("check_ask_line", r.Name, string.Join(Texts.Get("check_sep"), r.By))));
+            // HD2QD_PLAN_YES (pictures only): answered yes without the question
+            if (Environment.GetEnvironmentVariable("HD2QD_PLAN_YES") == null
+                && !Dialog.Ask(this, Texts.F("check_ask", lines), Texts.Get("check_ask_go"), Texts.Get("plan_ask_later"))) return;
+            ShowCheck();
+        }
+
+        // the prerequisite check shown on the download page, in place of one mod's list
+        bool planCheck;
+
+        /// <summary>The prerequisite check on the download page: every dependency of the mods on,
+        /// with the mods that need it (the button above the list, and the question after a drop).</summary>
+        void ShowCheck()
+        {
+            planCheck = true;
+            foundPlan = null;
+            planSaid = null;
+            planSaidStep = null;
+            ShowPage("download");
+            RenderDownloads();
+        }
+
+        void Check_Click(object sender, RoutedEventArgs e) => ShowCheck();
+
+        /// <summary>The check's card: a row for each dependency (where it stands for the list that
+        /// still lacks it, and which mods need it), Install all, and Deploy and launch.</summary>
+        UIElement CheckFound()
+        {
+            var lang = Texts.Lang;
+            var panel = new StackPanel();
+            var top = new DockPanel();
+            var close = new Button { Content = Texts.Get("plan_close"), Style = (Style)FindResource("Ghost"), MinHeight = 30, FontSize = 12, VerticalAlignment = VerticalAlignment.Top, IsEnabled = !planRunning };
+            close.Click += (s, e) => { planCheck = false; RenderDownloads(); };
+            DockPanel.SetDock(close, Dock.Right);
+            top.Children.Add(close);
+            top.Children.Add(Heading(Texts.Get("check_title")));
+            panel.Children.Add(top);
+
+            List<(Recipes.Wanted W, Recipes.Recipe Plan, Recipes.State State)> rows;
+            try
+            {
+                var lib = Library.Load();
+                rows = Recipes.Combined(lib).Select(w => { var (p, st) = Recipes.Worst(w, lib); return (w, p, st); }).ToList();
+            }
+            catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException)
+            {
+                panel.Children.Add(new TextBlock { Text = Texts.F("failed", e.Message), Foreground = B("Yellow"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0) });
+                return panel;
+            }
+            if (rows.Count == 0)
+            {
+                panel.Children.Add(Small(Texts.Get("check_none"), new Thickness(0, 8, 0, 0)));
+                return panel;
+            }
+            int lackingN = rows.Count(r => Recipes.Lacking(r.State));
+            panel.Children.Add(new TextBlock
+            {
+                Text = lackingN == 0 ? Texts.Get("check_all_done") : Texts.F("check_lacking", Texts.N(lackingN)),
+                Foreground = B(lackingN == 0 ? "Blue" : "Yellow"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
+            });
+            // what still holds a mod back first, then the rest in the lists' order
+            rows = rows.OrderBy(r => Recipes.Lacking(r.State) ? 0 : r.State.Done ? 2 : 1).ToList();
+            var list = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+            int n = 0;
+            foreach (var r in rows)
+            {
+                var by = string.Join(Texts.Get("check_sep"), r.W.By.Select(b => Recipes.In(b.Plan.Title, lang)).Distinct());
+                list.Children.Add(Band(PlanRow(r.State, ++n, r.Plan, Texts.F("check_by", by)), n - 1));
+            }
+            panel.Children.Add(list);
+
+            bool free = !busy && !planRunning && job == null;
+            bool more = rows.Any(r => CanDo(r.State) && !r.State.Step.Optional && !planByHand.Contains(Recipes.StepKey(r.State.Step)));
+            bool ready = rows.All(r => Recipes.Spare(r.State));
+            var buttons = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
+            if (more)
+            {
+                var all = new Button { Content = Texts.Get("plan_all"), Style = (Style)FindResource("Primary"), MinHeight = 40, Margin = new Thickness(0, 0, 8, 0), IsEnabled = free };
+                all.Click += async (s, e) => { await CheckSteps(); RenderDownloads(); };
+                buttons.Children.Add(all);
+            }
+            var launch = new Button { Content = Texts.Get("plan_launch"), Style = (Style)FindResource(more || !ready ? "Ghost" : "Primary"), MinHeight = 40, IsEnabled = free && ready };
+            launch.Click += (s, e) => Launch_Click(s, e);
+            buttons.Children.Add(launch);
+            panel.Children.Add(buttons);
+            if (!ready) panel.Children.Add(Small(Texts.Get(more ? "plan_launch_after_all" : "plan_launch_after_hand"), new Thickness(0, 8, 0, 0)));
+            return panel;
+        }
+
+        /// <summary>Install all on the check: every dependency that needs no hand, in turn, done for
+        /// the list that lacks it, the check built again after each (a dependency added may need
+        /// more); the first that does not go through stops it, said on its row.</summary>
+        async Task CheckSteps()
+        {
+            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int pass = 0; pass < 24; pass++)
+            {
+                (Recipes.Recipe Plan, Recipes.State State) next;
+                try
+                {
+                    var lib = Library.Load();
+                    next = Recipes.Combined(lib).Select(w => Recipes.Worst(w, lib))
+                        .FirstOrDefault(x => !x.State.Step.Optional && !planByHand.Contains(Recipes.StepKey(x.State.Step)) && CanDo(x.State));
+                }
+                catch (Exception e) when (e is IOException || e is FormatException || e is ModError) { return; }
+                if (next.Plan == null) return;
+                if (!tried.Add(Recipes.StepKey(next.State.Step) + "|" + next.State.Is + "|" + next.Plan.Id)) return;
+                // one to get by hand: the rest go on
+                if (!await PlanRun(next.Plan, next.State.Step) && !planByHand.Contains(Recipes.StepKey(next.State.Step))) return;
             }
         }
 
         /// <summary>The plan shown, as a card at the top of the download page.</summary>
         void PlanOnPage()
         {
+            if (planCheck) { Downloads.Children.Add(Card(CheckFound())); Downloads.Children.Add(new Border { Height = 20 }); return; }
             var plan = PlanNow();
             if (plan == null) return;
             Downloads.Children.Add(Card(PlanFound(plan)));
@@ -173,6 +286,7 @@ namespace QuickDeploy
             var names = left.Select(s => Recipes.In(s.Step.Name, Texts.Lang)).ToList();
             bool all = left.All(CanDo) && await PlanSteps(plan);
             if (all) { Foot(Texts.F("dep_updated_with", string.Join("、", names)), "Blue"); return; }
+            planCheck = false;
             foundPlan = plan;
             ShowPage("download");
             RenderDownloads();
@@ -226,8 +340,9 @@ namespace QuickDeploy
             return panel;
         }
 
-        /// <summary>A step: its number or a tick, its name and what it is for, where it stands, and its button.</summary>
-        UIElement PlanRow(Recipes.State st, int n, Recipes.Recipe plan)
+        /// <summary>A step: its number or a tick, its name and what it is for (by: the mods that need
+        /// it, on the check), where it stands, and its button.</summary>
+        UIElement PlanRow(Recipes.State st, int n, Recipes.Recipe plan, string by = null)
         {
             var lang = Texts.Lang;
             var s = st.Step;
@@ -258,7 +373,8 @@ namespace QuickDeploy
             }
             // pages: the way to a mod got by hand (its sites' pages too: a Nexus Mods page's own
             // button hands the file to this window), and to any other once its download failed
-            bool failed = planSaidStep == s && planSaid != null;
+            // by its key: the check and a list are built again for every drawing
+            bool failed = planSaidStep != null && planSaid != null && Recipes.StepKey(planSaidStep) == Recipes.StepKey(s);
             if (((st.Is == "missing" || st.Is == "old") && s.Plugin == null && (auto.Count == 0 || byHand)) || failed)
             {
                 var pages = s.Pages.Where(p => Recipes.Shown(p, lang)).Select(p => (Label: Recipes.In(p.Label, lang) ?? new Uri(p.Url).Host, p.Url)).ToList();
@@ -285,6 +401,7 @@ namespace QuickDeploy
             var name = Selectable.Text(Recipes.In(s.Name, lang) + (s.Optional ? Texts.Get("plan_optional") : ""), 14);
             name.FontWeight = FontWeights.SemiBold;
             words.Children.Add(name);
+            if (by != null) words.Children.Add(new TextBlock { Text = by, FontSize = 12, Foreground = B("Ink"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
             var note = Recipes.In(s.Note, lang);
             if (note != null) words.Children.Add(Small(note, new Thickness(0, 2, 0, 0)));
             // where it comes from, before anything is downloaded: a dependency a mod names is the

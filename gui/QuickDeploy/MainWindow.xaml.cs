@@ -183,6 +183,7 @@ namespace QuickDeploy
             TitleText.Text = Texts.Get("title");
             AddBtn.Content = Texts.Get("add");
             UpdatesBtn.Content = Texts.Get(checking ? "up_checking_btn" : "up_check");
+            CheckBtn.Content = Texts.Get("check_btn");
             RefreshBtn.Content = Texts.Get("refresh");
             DeployBtn.Content = Texts.Get("deploy");
             LaunchBtn.Content = Texts.Get("launch");
@@ -589,6 +590,20 @@ namespace QuickDeploy
                     later.Start();
                 };
                 tp.Start();
+                return;
+            }
+            if (page == "jobfoot")
+            {
+                // "jobfoot" (pictures only): 3 s after the start, a download with a long title in the
+                // footer, as it shows while a file comes (the user, 2026-11-29: it ran under the buttons)
+                var tj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                tj.Tick += (s, e) =>
+                {
+                    tj.Stop();
+                    job = new Job { Title = "Artoria 0-3 · v9 · 4K · 默认盔甲 / Default Armor · 原始颈长 / Original Neck · 优化版 / Optimized · SlotFix", Site = "Nexus Mods", Done = 296L << 20, Total = 786L << 20 };
+                    ShowJob();
+                };
+                tj.Start();
                 return;
             }
             if (page.StartsWith("filter:"))
@@ -10052,6 +10067,7 @@ namespace QuickDeploy
             // the profile in use, are chosen after it
             var was = Library.Load();
             var before = new HashSet<string>(was.Mods.Where(m => Profiles.InProfile(was, m)).Select(m => m.Id));
+            var pathWas = was.Mods.ToDictionary(m => m.Id, m => m.Path);
             int added = 0;
             mdl3Note = null;
             foreach (var p in many) if (await Act(() => Cli.Run("add", p), false)) added++;
@@ -10060,7 +10076,13 @@ namespace QuickDeploy
             var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
             // now, and again after the state read the adds started
             if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
-            if (added > 0) PlanAfterAdd();
+            if (added > 0)
+            {
+                // the mods this drop added or replaced, or that came from a file dropped again
+                var from = new HashSet<string>(many.Select(Paths.Abs), StringComparer.OrdinalIgnoreCase);
+                PlanAfterAdd(new HashSet<string>(now.Mods.Where(m => !pathWas.TryGetValue(m.Id, out var p)
+                    || !string.Equals(p, m.Path, StringComparison.OrdinalIgnoreCase) || (m.Source != null && from.Contains(m.Source))).Select(m => m.Id)));
+            }
             if (fresh.Count == 0) return;
             Current(fresh[0].Id);
             AdviseDrive(fresh);

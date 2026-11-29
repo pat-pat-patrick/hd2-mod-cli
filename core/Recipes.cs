@@ -613,19 +613,66 @@ namespace Hd2Mod
         }
 
         /// <summary>Every install list a mod of the library has (PlanFor), for the mods that are on
-        /// in the profile in use and for the target in use.</summary>
-        public static List<Recipe> Plans(Library lib, List<Recipe> list = null)
+        /// in the profile in use and for the target in use; of: only those mods' (by id).</summary>
+        public static List<Recipe> Plans(Library lib, List<Recipe> list = null, ICollection<string> of = null)
         {
             list = list ?? Kept();
             var out_ = new List<Recipe>();
             foreach (var m in lib.Mods)
             {
+                if (of != null && !of.Contains(m.Id)) continue;
                 if (!m.Enabled || !Profiles.InProfile(lib, m) || !Targets.Belongs(lib, m)) continue;
                 var p = PlanFor(lib, m, list);
                 if (p != null && !out_.Any(x => x.Id == p.Id)) out_.Add(p);
             }
             return out_;
         }
+
+        /// <summary>A dependency as the install lists in use name it: one row of the prerequisite
+        /// check, with every list that names it (By, each with its own step: its own version and
+        /// options).</summary>
+        public class Wanted
+        {
+            public List<(Recipe Plan, Step Step)> By = new List<(Recipe Plan, Step Step)>();
+            public Step Step => By[0].Step;
+        }
+
+        /// <summary>Every dependency of every install list in use (Plans), each once, in the lists'
+        /// order (what a dependency needs before it): which mods need which (the user, 2026-11-29:
+        /// one mod's list alone did not show it).</summary>
+        public static List<Wanted> Combined(Library lib, List<Recipe> list = null)
+        {
+            var out_ = new List<Wanted>();
+            var byKey = new Dictionary<string, Wanted>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in Plans(lib, list))
+                foreach (var s in p.Steps.Where(x => !x.Main))
+                {
+                    var k = StepKey(s);
+                    if (!byKey.TryGetValue(k, out var w)) { byKey[k] = w = new Wanted(); out_.Add(w); }
+                    w.By.Add((p, s));
+                }
+            return out_;
+        }
+
+        /// <summary>Where a dependency stands for the lists that name it: the first list whose need
+        /// is not met (a required one before an optional one), else the first; with that list, so
+        /// a step done is done for it (its version, its options, InstalledFor).</summary>
+        public static (Recipe Plan, State State) Worst(Wanted w, Library lib)
+        {
+            (Recipe Plan, State State) first = (null, null), optional = (null, null);
+            foreach (var (p, s) in w.By)
+            {
+                var st = StateOf(p, s, lib);
+                if (first.Plan == null) first = (p, st);
+                if (st.Done) continue;
+                if (!s.Optional) return (p, st);
+                if (optional.Plan == null) optional = (p, st);
+            }
+            return optional.Plan != null ? optional : first;
+        }
+
+        /// <summary>A state that still holds a mod back (as Unfinished counts it).</summary>
+        public static bool Lacking(State s) => !s.Step.Optional && (s.Is == "missing" || s.Is == "old" || s.Is == "off" || s.Is == "loader");
 
         /// <summary>The mods of the library whose install lists need this one (not as an optional
         /// step): on and in the profile in use only when onOnly. Their names, each once.</summary>
