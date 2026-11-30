@@ -36,6 +36,7 @@ namespace Hd2Mod.Tests
             PluginFiles.Folder = Path.Combine(Root, "no plugins");
             PluginFiles.OfficialJson = KeptList;          // the test home's copy: none until a test reads one
             PluginHost.Lang = () => "en";
+            ManagerLog.Where = "cli";              // a plugin command a test served names its log lines so (PluginProcess)
             PluginFiles.OfficialLocaleJson = KeptLocale;
             PluginFiles.CommunityJson = KeptCommunity;
             PluginFiles.ListUrl = null;                                       // never GitHub
