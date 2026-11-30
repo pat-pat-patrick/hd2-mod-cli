@@ -213,7 +213,9 @@ namespace QuickDeploy
             try
             {
                 bool github = m.Channel == "GitHub";
-                await BeginJob(m.Name, github ? "GitHub" : m.Channel ?? "");
+                // (2026-11-30) a member mod: its package, through the member's plugin, put in place by replace
+                bool member = u.Channel == MemberPackages.Channel;
+                await BeginJob(m.Name, member ? Texts.Get("site_members") : github ? "GitHub" : m.Channel ?? "");
                 string file = null, page = null, unpacked = null, withIt = null;
                 Mod mod = null;
                 try
@@ -221,16 +223,27 @@ namespace QuickDeploy
                     var progress = JobProgress();
                     var r = await Task.Run(() => Cli.Call(() =>
                     {
-                        if (github) file = Updates.FetchGitHub(u, progress);
+                        if (member) file = MemberPackages.Fetch(u.Download, Store.ModsDir(), progress);
+                        else if (github) file = Updates.FetchGitHub(u, progress);
                         else (file, page) = Sites.FetchUpdate(m.Id, u, progress);
                         return "";
                     }));
-                    if (r.Ok)
+                    if (r.Ok && member)
+                    {
+                        JobStage("add");
+                        r = await Queued(() => Cli.Call(() =>
+                        {
+                            MemberPackages.Put(m.Id, file);
+                            mod = System.Linq.Enumerable.FirstOrDefault(Library.Load().Mods, x => x.Id == m.Id);
+                            return Texts.F("up_done", mod?.Name ?? m.Name, u.Latest);
+                        }));
+                    }
+                    else if (r.Ok)
                     {
                         JobStage("unpack");
                         r = await Task.Run(() => Cli.Call(() => { unpacked = Ops.SourceFolder(file, Store.Config()); return ""; }));
                     }
-                    if (r.Ok)
+                    if (r.Ok && !member)
                     {
                         JobStage("add");
                         r = await Queued(() => Cli.Call(() =>

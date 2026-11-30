@@ -1581,6 +1581,7 @@ namespace Hd2Mod
             if (Updates.Learn(lib, out _)) lib.Save();
             var u = Updates.One(mod);
             if (u.Status != "update") throw new ModError(mod.Name + ": no newer version found (" + u.Status + (u.Why != null ? ", " + u.Why : "") + ")", "no_update");
+            if (u.Channel == MemberPackages.Channel) { MemberPackages.Apply(mod.Id, u.Download); o.WriteLine("updated: " + mod.Name + " " + u.Latest + " (member package)"); WithIt(mod.Id, o); return; }
             if (mod.GitHub != null) { o.WriteLine("updated: " + Updates.ApplyGitHub(mod.Id, u).Name + " " + u.Latest); WithIt(mod.Id, o); return; }
             if (mod.Nexus == null && mod.Page != null)
             {

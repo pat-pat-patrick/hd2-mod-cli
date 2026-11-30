@@ -848,6 +848,7 @@
   "plan_do_update": "更新",
   "plan_is_old": "版本过旧：需要 {0} 或更新，现在是 {1}。",
   "plan_from": "来源：{0}",
+  "site_members": "创作者网站（会员）",
   "plan_from_or": " 或 ",
   "plan_from_nexus_page": "这个 MOD 的 Nexus 页面在“Requirements”中列出了它。",
   "plan_is_hint": "MOD 库中没有找到。请打开页面确认是否需要；不会自动安装。",

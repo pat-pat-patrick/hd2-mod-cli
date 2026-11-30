@@ -865,6 +865,7 @@
   "plan_do_update": "Update",
   "plan_is_old": "Too old: {0} or newer is needed; this is {1}.",
   "plan_from": "From {0}",
+  "site_members": "the author's site (members)",
   "plan_from_or": " or ",
   "plan_from_nexus_page": "Listed under Requirements on the mod's Nexus Mods page.",
   "plan_is_hint": "Not found in the library. Open its page to check whether it is needed; it is not installed automatically.",

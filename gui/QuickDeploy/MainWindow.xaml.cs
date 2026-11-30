@@ -8066,6 +8066,8 @@ namespace QuickDeploy
         async void ApplyUpdate(ModRow m, UpdateInfo u)
         {
             if (busy) return;
+            // a member mod: its package from its author's site, through the member's plugin
+            if (u.Channel == MemberPackages.Channel) { FetchUpdate(m, u); return; }
             // GitHub, GameBanana, ModWorkshop, a direct link: downloaded with the window free, its
             // bar in the footer (FetchUpdate); a page without a file for us: the page
             if (m.Channel != null && m.Channel != "Nexus Mods")

@@ -310,7 +310,11 @@ namespace Hd2Mod
             var u = new UpdateInfo { ModId = m.Id, Name = m.Name, Channel = channel, Page = page };
             try
             {
-                if (m.Nexus != null)
+                // (2026-11-30) a member mod its author's site hands this member: checked there,
+                // whatever else it came from (a member's update is the member package)
+                if (MemberPackages.IsMemberMod(m) && MemberPackages.Offered() && MemberPackages.List() is var members && MemberPackages.Has(m, members))
+                    MemberPackages.Check(m, u, members);
+                else if (m.Nexus != null)
                 {
                     CheckNexus(m.Nexus, u);
                     if (save) SaveChecks();
