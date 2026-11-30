@@ -151,6 +151,17 @@ namespace Hd2Mod.Tests
             Assert.DoesNotContain(Deployed(), f => f.StartsWith(A));         // not even what lies in its own folder
             Assert.Equal("protected_no_plugin", Json.Str(Notes(Row("Prot")).Single(), "key"));
             Assert.DoesNotContain(Deploy.Plan(Library.Load()), w => w.Mod == "Prot");
+
+            // the official list names the license plugin for hd2_license.json: still said once
+            // (the user, 2026-11-30: "需要会员授权插件" and "需要“会员授权”插件" side by side)
+            PluginFiles.OfficialJson = () => @"{""format"": 1, ""plugins"": [{""file"": ""HD2QD.License.dll"", ""title"": ""Member licenses"",
+                ""repository"": ""someone/license"", ""api"": 2, ""wanted_by_file"": ""hd2_license.json"", ""versions"": []}]}";
+            Assert.Equal("protected_no_plugin", Json.Str(Notes(Row("Prot")).Single(), "key"));
+            // must die: an unprotected mod that ships the file still says the plugin is needed
+            var plain = Plain("Asks", "c" + B.Substring(1) + ".patch_0", "asks");
+            File.WriteAllText(Path.Combine(plain, "hd2_license.json"), "{}");
+            Cli("add", plain);
+            Assert.Equal("needs_plugin", Json.Str(Notes(Row("Asks")).Single(), "key"));
         }
 
         /// <summary>A session mod outside a session is withheld; a session puts it in by hard links

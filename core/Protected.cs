@@ -40,13 +40,16 @@ namespace Hd2Mod
         // the mode each mod folder's hd2_license.json declares, by the file's size and time
         static readonly Dictionary<string, (string Sig, string Mode)> declared = new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The file a protected mod ships its license terms in.</summary>
+        public const string LicenseFile = "hd2_license.json";
+
         /// <summary>The mode a protected mod declares ("deploy" or "session"); null for a mod that is
         /// not protected (no hd2_license.json, or one without "deploy": "game"). Read once while the
         /// file is unchanged.</summary>
         public static string ModeOf(string folder)
         {
             if (string.IsNullOrEmpty(folder)) return null;
-            var p = Path.Combine(folder, "hd2_license.json");
+            var p = Path.Combine(folder, LicenseFile);
             FileInfo fi;
             try { fi = new FileInfo(p); if (!fi.Exists) return null; }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) { return null; }

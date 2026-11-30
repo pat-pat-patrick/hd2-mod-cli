@@ -432,6 +432,10 @@ namespace Hd2Mod
             return notes;
         }
 
+        /// <summary>The official plugin a mod asks for by shipping this file (wanted_by_file), or null.</summary>
+        public static string WantedBy(string file) =>
+            Official().FirstOrDefault(p => string.Equals(p.WantedBy, file, StringComparison.OrdinalIgnoreCase))?.File;
+
         /// <summary>What a mod holds, as short tags drawn like the manager's own LUA tag: each
         /// added plugin's optional ModTags(modFolder, host), a list of {text, tip} in the host's
         /// language (the HellForge plugin: C, DLL, STATS for the kinds of HellForge mod; the user,

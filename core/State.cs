@@ -653,6 +653,17 @@ namespace Hd2Mod
                 // plugin decrypted them, once it has (the user, 2026-11-29: the sealed HUD lost LUA)
                 var scripts = exists ? HasLua(new DirectoryInfo(Protected.Of(m) is Protected.Source ps && ps.Ready ? ps.Folder : m.Path)) : (Lua: false, Loader: false);
                 var loaderKind = exists ? Loaders.KindOf(m) : null;
+                // what the added plugins say of it, and the official plugins it needs that are not
+                // added; a protected mod left out of the game, and why (Protected.Note). "Needs the
+                // license plugin" is said once: the protected mod's own words, not again as the
+                // official plugin its hd2_license.json asks for (the user, 2026-11-30: shown twice)
+                var pn = exists ? Protected.Note(lib, m) : null;
+                var plugNotes = exists ? PluginFiles.Notes(m.Path, pluginHost) : new List<Dictionary<string, object>>();
+                if (pn != null && Json.Str(pn, "key") == "protected_no_plugin")
+                {
+                    var license = PluginFiles.WantedBy(Protected.LicenseFile);
+                    plugNotes = plugNotes.Where(n => !(Json.Str(n, "key") == "needs_plugin" && string.Equals(Json.Str(n, "plugin"), license, StringComparison.OrdinalIgnoreCase))).ToList();
+                }
                 mods.Add(new Dictionary<string, object>
                 {
                     ["index"] = (long)index, ["id"] = m.Id, ["name"] = m.Name, ["real_name"] = m.RealName, ["enabled"] = m.Enabled, ["path"] = m.Path,
@@ -672,10 +683,8 @@ namespace Hd2Mod
                     ["tags"] = m.Tags.Cast<object>().ToList(), ["group"] = m.Group,
                     // what it holds, as the added plugins name it (C, DLL, STATS for HellForge's kinds)
                     ["plugin_tags"] = (exists ? PluginFiles.Tags(m.Path, pluginHost) : new List<Dictionary<string, object>>()).Cast<object>().ToList(),
-                    // what the added plugins say of it, and the official plugins it needs that are not added
-                    // a protected mod left out of the game, and why (Protected.Note)
-                    ["notes"] = AlteredNotes(check, m.Name).Concat(exists && Protected.Note(lib, m) is Dictionary<string, object> pn ? new[] { pn } : new Dictionary<string, object>[0])
-                        .Concat(exists ? PluginFiles.Notes(m.Path, pluginHost) : new List<Dictionary<string, object>>()).Cast<object>().ToList(),
+                    ["notes"] = AlteredNotes(check, m.Name).Concat(pn != null ? new[] { pn } : new Dictionary<string, object>[0])
+                        .Concat(plugNotes).Cast<object>().ToList(),
                     // large asset protection: "deploy" or "session" for a protected mod, else null
                     ["protected"] = exists ? Protected.ModeOf(m.Path) : null,
                     // the version kept for a rollback (Versions), and the newest one skipped
