@@ -108,15 +108,5 @@ namespace Hd2Mod
             try { return Put(modId, file); }
             finally { try { File.Delete(file); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } }
         }
-
-        /// <summary>The library's mod at this folder put in place by a downloaded package (the
-        /// plugin's card: host replace_in_library).</summary>
-        public static string PutAt(string folder, string file)
-        {
-            var lib = Library.Load();
-            var mod = lib.Mods.FirstOrDefault(m => !string.IsNullOrEmpty(m.Path) && string.Equals(Paths.Abs(m.Path).TrimEnd('\\'), Paths.Abs(folder).TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))
-                      ?? throw new ModError("no mod of the library is at " + folder, "gone", folder);
-            return Put(mod.Id, file);
-        }
     }
 }
