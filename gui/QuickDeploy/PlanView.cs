@@ -72,8 +72,10 @@ namespace QuickDeploy
                 });
             }
             catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return; }
-            if (planCheck) { RenderDownloads(); return; }
-            if (lacking.Count == 0) return;
+            // the check on screen: it shows the drop itself. Opened once and left, it is no answer:
+            // the drop still asks (the user, 2026-11-30: SHH dropped after a check asked nothing)
+            if (planCheck && DownloadPage.IsVisible) { RenderDownloads(); return; }
+            if (lacking.Count == 0) { if (planCheck) RenderDownloads(); return; }
             var lines = string.Join(Environment.NewLine, lacking.Select(r => "• " + Texts.F("check_ask_line", r.Name, string.Join(Texts.Get("check_sep"), r.By))));
             // HD2QD_PLAN_YES (pictures only): answered yes without the question
             if (Environment.GetEnvironmentVariable("HD2QD_PLAN_YES") == null

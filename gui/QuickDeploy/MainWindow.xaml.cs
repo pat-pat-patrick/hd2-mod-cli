@@ -10051,7 +10051,14 @@ namespace QuickDeploy
             var path = Environment.GetEnvironmentVariable("HD2QD_DROP_TEST");
             if (string.IsNullOrEmpty(path)) return;
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            t.Tick += async (s, e) => { t.Stop(); await DropPaths(new List<string> { path }); };
+            t.Tick += async (s, e) =>
+            {
+                t.Stop();
+                // HD2QD_DROP_AFTER_CHECK: the prerequisite check opened and left for the mod list
+                // first (the user, 2026-11-30: a drop asked nothing after that)
+                if (Environment.GetEnvironmentVariable("HD2QD_DROP_AFTER_CHECK") != null) { ShowCheck(); ShowPage("deploy"); }
+                await DropPaths(new List<string> { path });
+            };
             t.Start();
         }
 
