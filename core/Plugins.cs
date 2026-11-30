@@ -526,6 +526,9 @@ namespace Hd2Mod
                 ["target"] = (Func<string>)(() => Targets.Current(Library.Load())),
                 ["library"] = (Func<List<Dictionary<string, object>>>)(() => LibraryMods(Library.Load())),
                 ["add_to_library"] = (Func<string, string, bool, string>)AddToLibrary,
+                // (0.27.0) a plugin's own command in a process of its own, this program again:
+                // (plugin file, command, args, standard input) -> the started process (PluginProcess)
+                ["run_command"] = (Func<string, string, string[], string, System.Diagnostics.Process>)PluginFiles.RunCommand,
             };
         }
 

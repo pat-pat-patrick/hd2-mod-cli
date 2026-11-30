@@ -66,6 +66,28 @@ namespace Hd2Qd.Sample
         public static int Run(string command, string[] args, TextWriter o, Dictionary<string, object> host)
         {
             if (args.Contains("--fail")) throw new InvalidOperationException("asked to fail");
+            // run in a process of its own (host["run_command"]): what it was given, and exit code 3
+            if (command == "sample-stdin")
+            {
+                o.WriteLine("args " + string.Join("|", args));
+                o.WriteLine("stdin " + Console.In.ReadToEnd());
+                Console.Out.WriteLine("lang " + host["lang"] + " 64-bit " + Environment.Is64BitProcess);
+                return 3;
+            }
+            // sample-stdin started through host["run_command"], its output and exit code passed on
+            if (command == "sample-spawn")
+            {
+                var run = (Func<string, string, string[], string, System.Diagnostics.Process>)host["run_command"];
+                using (var p = run("HD2QD.Sample.dll", "sample-stdin", new[] { "a b", "c\"d", "e\\" }, "中文 stdin"))
+                {
+                    string line;
+                    while ((line = p.StandardOutput.ReadLine()) != null) o.WriteLine("child: " + line);
+                    var err = p.StandardError.ReadToEnd();
+                    p.WaitForExit();
+                    o.WriteLine("child exit " + p.ExitCode + (err.Length > 0 ? " err " + err.Trim() : "") + " pid " + p.Id + " parent " + System.Diagnostics.Process.GetCurrentProcess().Id);
+                }
+                return 0;
+            }
             o.WriteLine("echo " + string.Join(" ", args) + " in " + host["home"]);
             return 0;
         }

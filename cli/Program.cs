@@ -8,6 +8,8 @@ namespace Hd2Mod
     {
         static int Main(string[] args)
         {
+            // a plugin's command in a process of its own (host["run_command"])
+            if (PluginFiles.IsCommandStart(args)) return PluginFiles.ServeCommand(args);
             // mod names are often Chinese: UTF-8 to a console and to a pipe alike
             var utf8 = new UTF8Encoding(false);
             try { Console.OutputEncoding = utf8; }

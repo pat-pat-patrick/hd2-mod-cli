@@ -33,6 +33,9 @@ namespace QuickDeploy
         /// <summary>One window: a start while it runs brings it forward and ends.</summary>
         protected override void OnStartup(StartupEventArgs e)
         {
+            // a plugin's command in a process of its own (host["run_command"]): before anything a
+            // start does, no window and no hand-over to the window that runs
+            if (Hd2Mod.PluginFiles.IsCommandStart(e.Args)) { Shutdown(Hd2Mod.PluginFiles.ServeCommand(e.Args)); return; }
             Hd2Mod.PluginHost.Lang = () => Texts.Lang;      // plugins answer in the window's language
 #if HAS_NEXUS
             StartLink = e.Args.FirstOrDefault(a => a.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase));

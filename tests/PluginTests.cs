@@ -635,6 +635,41 @@ namespace Hd2Mod.Tests
             Cli("list");                                                          // still the manager's
         }
 
+        /// <summary>A plugin's command in a process of its own (--plugin-command, host["run_command"]):
+        /// its arguments, its standard input as UTF-8 and its exit code reach the plugin's Run as
+        /// they were given; only an added plugin, by its file name, never a path (this program never
+        /// loads a DLL it is handed); what the plugin throws is exit code 1.</summary>
+        [Fact]
+        public void A_plugins_command_runs_in_a_process_of_its_own()
+        {
+            (int Code, string Out, string Err) Serve(string input, params string[] argv)
+            {
+                var (i, o, e) = (Console.In, Console.Out, Console.Error);
+                var said = new StringWriter();
+                var err = new StringWriter();
+                try { return (PluginFiles.ServeCommand(new[] { PluginFiles.CommandFlag }.Concat(argv).ToArray(), new StringReader(input), said, err), said.ToString(), err.ToString()); }
+                finally { Console.SetIn(i); Console.SetOut(o); Console.SetError(e); }
+            }
+            Assert.Equal(2, Serve("", "HD2QD.Sample.dll", "sample-stdin").Code);          // not added
+            Assert.Throws<ModError>(() => PluginFiles.RunCommand("HD2QD.Sample.dll", "sample-stdin", null, null));
+            AddSample();
+            PluginHost.Lang = () => "zh-CN";
+            var r = Serve("中文 stdin", "HD2QD.Sample.dll", "sample-stdin", "a b", "c\"d");
+            Assert.Equal(3, r.Code);
+            Assert.Contains("args a b|c\"d", r.Out);
+            Assert.Contains("stdin 中文 stdin", r.Out);
+            Assert.Contains("lang zh-CN", r.Out);                                         // Console.Out is the same output
+            Assert.Equal(1, Serve("", "HD2QD.Sample.dll", "sample-echo", "--fail").Code);
+            Assert.Contains("asked to fail", Serve("", "HD2QD.Sample.dll", "sample-echo", "--fail").Err);
+            // a path, even to the added file itself, and a name that is not a plugin's: refused
+            Assert.Equal(2, Serve("", PluginFiles.PathOf("HD2QD.Sample.dll"), "sample-stdin").Code);
+            Assert.Equal(2, Serve("", @"..\plugins\HD2QD.Sample.dll", "sample-stdin").Code);
+            Assert.Equal(2, Serve("", "Sample.dll", "sample-stdin").Code);
+            Assert.Throws<ModError>(() => PluginFiles.RunCommand(PluginFiles.PathOf("HD2QD.Sample.dll"), "sample-stdin", null, null));
+            Assert.Equal(2, Serve("", "HD2QD.Sample.dll").Code);                          // no command
+            Assert.True(PluginHost.Make()["run_command"] is Func<string, string, string[], string, System.Diagnostics.Process>);
+        }
+
         /// <summary>A title-bar button only for an official plugin the official list gives one, proved
         /// by its SHA-256, not its name (the user, 2026-11-03: the title bar is the manager's own);
         /// drawn with the plugin's own app.ico; shown unless the player takes it away.</summary>
