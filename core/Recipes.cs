@@ -954,14 +954,21 @@ namespace Hd2Mod
         /// the Guid, a page with several files and no File to choose, a ModWorkshop author who
         /// turned mod managers off, Nexus Mods without its button) gives way to the next. The
         /// last one's refusal when none does; "recipe_manual" when there is none to try.</summary>
-        public static string Download(Step s, Action<long, long> progress)
+        public static string Download(Step s, Action<long, long> progress) => Download(s, progress, null);
+
+        /// <summary>The same; from: told where the file is being read from as each source is tried
+        /// (a site's name, or the host of the author's copy), for the window's download line: a
+        /// GitHub step is read from the author's copy first, so the line names that host, not
+        /// GitHub.</summary>
+        public static string Download(Step s, Action<long, long> progress, Action<string> from)
         {
             ModError last = null;
             foreach (var site in AutoSites(s))
             {
                 try
                 {
-                    if (site == "GitHub") return FromGitHub(s, progress);
+                    from?.Invoke(site);
+                    if (site == "GitHub") return FromGitHub(s, progress, from);
                     if (site == Sites.Banana || site == Sites.Workshop) return FromSite(s, site, progress);
                     if (site == "Nexus Mods") return FromNexus(s, progress);
                 }
@@ -1057,7 +1064,7 @@ namespace Hd2Mod
         /// <summary>The step's file from GitHub, its origin the release it is from (so its updates
         /// are checked there): the author's copy of the file the list names, when it is that very
         /// file (SHA-256); else the newest release file of the step's Guid on GitHub.</summary>
-        static string FromGitHub(Step s, Action<long, long> progress)
+        static string FromGitHub(Step s, Action<long, long> progress, Action<string> from = null)
         {
             var (owner, repo) = (s.GitHub.Split('/')[0], s.GitHub.Split('/')[1]);
             // the author's copy only when it is new enough
@@ -1066,15 +1073,18 @@ namespace Hd2Mod
                 var github = "https://github.com/" + s.GitHub + "/releases/download/" + Uri.EscapeDataString(s.Mirror.Tag) + "/" + Uri.EscapeDataString(s.Mirror.Asset);
                 var page = "https://github.com/" + s.GitHub + "/releases/tag/" + Uri.EscapeDataString(s.Mirror.Tag);
                 string got = null;
+                var copy = s.Mirror.Url ?? Mirror.ReleaseFile(s.GitHub, s.Mirror.Tag, s.Mirror.Asset);
                 try
                 {
-                    got = Sites.Download(s.Mirror.Url ?? Mirror.ReleaseFile(s.GitHub, s.Mirror.Tag, s.Mirror.Asset), page,
+                    from?.Invoke(new Uri(copy).Host);
+                    got = Sites.Download(copy, page,
                                          new PageRef { Version = s.Mirror.Tag, Name = s.Mirror.Asset }, Store.ModsDir(), progress, github);
                     if (Sha256(got) == s.Mirror.Sha256) return got;
                     ManagerLog.Warn("the author's copy of " + s.Mirror.Asset + " is not the file the list names: from GitHub instead");
                 }
                 catch (ModError e) { ManagerLog.Warn("the author's copy of " + s.Mirror.Asset + ": " + e.Message + " -- from GitHub instead"); }
                 if (got != null) try { File.Delete(got); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+                from?.Invoke("GitHub");
             }
             var a = GitHubUpdates.Newest(new GitHubRef { Owner = owner, Repo = repo }, s.Guid)
                     ?? throw new ModError("no release of " + s.GitHub + " holds " + In(s.Name, "en"), "recipe_no_release", s.GitHub);

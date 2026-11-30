@@ -493,7 +493,10 @@ namespace QuickDeploy
                     await BeginJob(Recipes.In(step.Name, Texts.Lang), auto[0]);
                     jobOn = true;
                     var progress = JobProgress();
-                    var got = await Task.Run(() => Cli.Call(() => { file = Recipes.Download(step, progress); return "install plan " + plan.Id + ": downloaded " + file; }));
+                    // the line names where the file is read from now: the author's copy first, then GitHub
+                    var j = job;
+                    Action<string> from = site => Dispatcher.BeginInvoke(new Action(() => { if (job == j && j.Site != site) { j.Site = site; ShowJob(); } }));
+                    var got = await Task.Run(() => Cli.Call(() => { file = Recipes.Download(step, progress, from); return "install plan " + plan.Id + ": downloaded " + file; }));
                     if (!got.Ok) { Said(got); return false; }
                     JobStage("add");
                 }
