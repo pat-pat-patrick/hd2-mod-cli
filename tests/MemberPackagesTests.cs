@@ -9,8 +9,8 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>Member packages (MemberPackages, 2026-11-30): a member mod its author's site hands
-    /// this member is checked there and updated from there; one not installed is never downloaded
+    /// <summary>Member packages (MemberPackages): a mod its author's site hands this
+    /// member, free or paid, is checked there and updated from there; one not installed is never downloaded
     /// here. The plugin's two calls are stood in for by TestList
     /// and TestFetch.</summary>
     public class MemberPackagesTests : Fixture
@@ -48,7 +48,8 @@ namespace Hd2Mod.Tests
             base.Dispose();
         }
 
-        static string Manifest(string guid) => "{\"Version\":1,\"Guid\":\"" + guid + "\",\"Name\":\"Super Holo HUD\"}";
+        static string Manifest(string guid, string targets = null) =>
+            "{\"Version\":1,\"Guid\":\"" + guid + "\",\"Name\":\"Super Holo HUD\"" + (targets == null ? "" : ",\"Targets\":[\"" + targets + "\"]") + "}";
 
         static string License => Json.Write(new Dictionary<string, object> { ["protocol"] = 1L, ["issuer"] = "license.example.org", ["name"] = "Author", ["key"] = Key });
 
@@ -64,11 +65,11 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A member mod in the library, its version in its folder's name.</summary>
-        Mod AddMember(string version, bool license = true, string guid = G)
+        Mod AddMember(string version, bool license = true, string guid = G, string targets = null)
         {
             var files = new Dictionary<string, byte[]> { [A + ".patch_0"] = Archive((1, 7)) };
             if (license) files["hd2_license.json"] = Bytes(License);
-            Cli("add", Mod("Super Holo HUD v" + version + " sealed keyed (Patreon)", files, Manifest(guid)), "--name", "Super Holo HUD v" + version);
+            Cli("add", Mod("Super Holo HUD v" + version + " sealed keyed (Patreon)", files, Manifest(guid, targets)), "--name", "Super Holo HUD v" + version);
             return Library.Load().Mods.Last();
         }
 
@@ -104,8 +105,9 @@ namespace Hd2Mod.Tests
         [Fact]
         public void A_mod_the_site_does_not_hand_this_member_is_not_checked_there()
         {
-            // a build of the same mod for another game (HellForge) shares the Guid but ships no license
-            var plain = AddMember("1.0.0", license: false);
+            // a build of the same mod for another game only (HellForge) shares the Guid
+            var plain = AddMember("1.0.0", license: false, targets: "HellForge");
+            Assert.Equal("hellforge", plain.For);
             Assert.NotEqual(MemberPackages.Channel, Updates.One(plain).Channel);
             // another author's member mod
             var other = AddMember("1.0.1", guid: "1f5366a3-557d-40ad-a821-553220c8588d");
@@ -118,6 +120,21 @@ namespace Hd2Mod.Tests
             Assert.NotEqual(MemberPackages.Channel, u.Channel);
             Assert.Equal("no_source", u.Status);
             Assert.Empty(fetched);
+        }
+
+        [Fact]
+        public void A_free_mod_the_site_lists_is_updated_from_there_too()
+        {
+            // must-pass: a free mod (no license) of the official game
+            var free = AddMember("1.0.0", license: false);
+            var u = Updates.One(free);
+            Assert.Equal(MemberPackages.Channel, u.Channel);
+            Assert.Equal("update", u.Status);
+            Assert.Contains("updated", Cli("update", free.Id));
+            Assert.Equal(new[] { G }, fetched);
+            // also when it says it is for the official game
+            Cli("remove", free.Id);
+            Assert.Equal(MemberPackages.Channel, Updates.One(AddMember("1.0.0", license: false, targets: "Official")).Channel);
         }
 
         [Fact]

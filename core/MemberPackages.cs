@@ -7,10 +7,10 @@ namespace Hd2Mod
 {
     /// <summary>A member mod's own zip, from its author's site, through the plugin that holds the
     /// member's sign-in (the Member licenses plugin 1.16.0 and later: Packages and PackageFetch).
-    /// So a member's paid mods that the library has are updated here as any other mod is (the
-    /// user, 2026-11-30, members only; 2026-12-01: update only, a mod not installed is never
-    /// downloaded here, install lists and their dependency checks unchanged). Nothing here when no
-    /// added plugin offers packages, or the member is not signed in: updated by hand, as before.</summary>
+    /// So a member's mods of that author that the library has, free or paid, are updated here as
+    /// any other mod is. Update only: a mod not installed is never downloaded here, and install
+    /// lists and their dependency checks are unchanged. Nothing here when no added plugin offers
+    /// packages, or the member is not signed in: updated by hand, as before.</summary>
     public static class MemberPackages
     {
         /// <summary>The channel an update check names (UpdateInfo.Channel).</summary>
@@ -45,12 +45,12 @@ namespace Hd2Mod
             return by;
         }
 
-        /// <summary>A mod of the library that is a member mod: it ships its license declaration.</summary>
-        public static bool IsMemberMod(Mod m)
-        {
-            try { return !string.IsNullOrEmpty(m.Path) && File.Exists(Path.Combine(m.Path, Protected.LicenseFile)); }
-            catch (ArgumentException) { return false; }
-        }
+        /// <summary>A mod of the library the author's site may update: any of the official game,
+        /// free or paid, update only, whichever site it came from; the site lists only the author's published mods. Not a build
+        /// for a plugin's target only (HellForge): those share the official build's Guid, and the
+        /// site's zips are the official game's.</summary>
+        public static bool MayUpdate(Mod m) =>
+            !string.IsNullOrEmpty(m.Path) && (m.For == null || string.Equals(m.For, "official", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Whether the site lists this mod (its manifest Guid) for this member.</summary>
         public static bool Has(Mod m, Dictionary<string, Dictionary<string, object>> list)
