@@ -43,14 +43,58 @@ namespace QuickDeploy
         /// added or not, are the Browse tab's (PluginStore.cs).</summary>
         void RenderPlugins()
         {
-            guideItems.Clear();
-            guideAsked = null;
+            int drawing = ++pluginsDrawn;
             // first drawn: Browse when nothing is added, so the page shows what can be (PluginStore.cs)
             if (pluginTab == null) pluginTab = PluginFiles.All().Count > 0 ? "added" : "browse";
-            if (pluginTab == "browse") { RenderBrowse(); return; }
-            RenderPluginCards();
+            if (pluginTab == "browse")
+            {
+                guideItems.Clear();
+                guideAsked = null;
+                RenderBrowse();
+                return;
+            }
+            var all = ByName(PluginFiles.All());
+            if (!all.Any(p => p.Type != null && PluginFiles.Kind(p.Type) == "panel")) { DrawAdded(all, null); return; }
+            DrawAddedAfterLibrary(drawing, all);
+        }
+
+        /// <summary>The page drawn again since a draw began (another tab, a plugin added, ...): that
+        /// draw is dropped.</summary>
+        int pluginsDrawn;
+
+        /// <summary>The Added tab once the library is read off the window's thread: a panel's card
+        /// may read it while it is drawn (host library(), which reads every mod's settings lists),
+        /// and a card may read it more than once, so it is read once, in the background. The cards
+        /// on show stay until the new ones are drawn.</summary>
+        async void DrawAddedAfterLibrary(int drawing, List<(string File, Type Type, string Why)> all)
+        {
+            List<Dictionary<string, object>> library;
+            try { library = await Task.Run(() => PluginHost.LibraryMods(Library.Load())); }
+            catch (Exception e) when (e is ModError || e is System.IO.IOException || e is UnauthorizedAccessException || e is FormatException)
+            {
+                library = null;              // the cards ask for it themselves, as before
+            }
+            if (drawing != pluginsDrawn) return;
+            DrawAdded(all, library);
+        }
+
+        void DrawAdded(List<(string File, Type Type, string Why)> all, List<Dictionary<string, object>> library)
+        {
+            guideItems.Clear();
+            guideAsked = null;
+            RenderPluginCards(all, library);
             RenderGuide();
         }
+
+        /// <summary>A copy of the library read for a drawing, for one call: a plugin may change
+        /// what it is given, and each call of host library() gives a list of its own.</summary>
+        static List<Dictionary<string, object>> CopyOf(List<Dictionary<string, object>> library) =>
+            library.Select(m =>
+            {
+                var c = new Dictionary<string, object>(m);
+                if (c.TryGetValue("settings", out var s) && s is List<object> l) c["settings"] = new List<object>(l);
+                return c;
+            }).ToList();
 
         /// <summary>No plugin added: a dashed area that says so and that .dll files dropped on the
         /// page are installed (the whole page takes the drop, PluginsPage_Drop).</summary>
@@ -69,11 +113,13 @@ namespace QuickDeploy
             return grid;
         }
 
-        void RenderPluginCards()
+        /// <summary>The Added tab's cards, of the plugins added (all, by the name shown in the
+        /// window's language). library: the library read for this drawing
+        /// (DrawAddedAfterLibrary), which a card's host library() gives while the cards are drawn;
+        /// called later (a click, a timer) it reads the library then, as it always did.</summary>
+        void RenderPluginCards(List<(string File, Type Type, string Why)> all, List<Dictionary<string, object>> library)
         {
             PluginsBox.Children.Clear();
-            // by the name shown, in the window's language (the user, 2026-11-03)
-            var all = ByName(PluginFiles.All());
             PluginsBox.Children.Add(PluginsHead());
             PluginsBox.Children.Add(Texts.Hints ? Small(Texts.Get("plugins_intro"), new Thickness(0, 4, 0, 20)) : new Border { Height = 16 });
             if (all.Count == 0)
@@ -84,6 +130,16 @@ namespace QuickDeploy
                 PluginsBox.Children.Add(go);
             }
             var host = all.Count > 0 ? PluginHostHere() : null;
+            bool drawingCards = true;
+            if (host != null && library != null && host["library"] is Func<List<Dictionary<string, object>>> live)
+                host["library"] = (Func<List<Dictionary<string, object>>>)(() => drawingCards ? CopyOf(library) : live());
+            try { DrawCards(all, host); }
+            finally { drawingCards = false; }
+            // what can be added is the Browse tab's (PluginStore.cs), not said here again
+        }
+
+        void DrawCards(List<(string File, Type Type, string Why)> all, Dictionary<string, object> host)
+        {
             bool first = true;
             foreach (var (file, type, why) in all)
             {
@@ -180,8 +236,6 @@ namespace QuickDeploy
                     Badge = badge != null ? Texts.Get(badge) : null, Hot = hot,
                 });
             }
-            // what can be added is the Browse tab's (PluginStore.cs), not said here again (the user,
-            // 2026-11-28: "这不重复了吗")
         }
 
         // ---------------------------------------------------------------- the guide
