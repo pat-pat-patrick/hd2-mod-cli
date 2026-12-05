@@ -17,16 +17,25 @@ namespace QuickDeploy
     /// would bring the system's own look.</summary>
     sealed class Bar : Grid
     {
+        /// <summary>A known share eases into place over 280 ms, not in a jump that makes a fast
+        /// download twitch; the slow packet shares this curve but not its length.</summary>
+        static readonly IEasingFunction FillEase = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut });
+        static IEasingFunction Frozen(CubicEase e) { e.Freeze(); return e; }
+
         readonly Border fill;
         readonly TranslateTransform slide = new TranslateTransform();
+        readonly double sweepSeconds;
         double? share = 0;
 
-        public Bar(double height)
+        /// <summary>The colour (a resource key) and, when no share is known, how long the packet
+        /// takes across: the footer's band is Yellow and slower than a download's bar.</summary>
+        public Bar(double height, string brushKey = "Blue", double sweepSeconds = 1.3)
         {
             Height = height;
+            this.sweepSeconds = sweepSeconds;
             ClipToBounds = true;
             Background = (Brush)Application.Current.Resources["Grid"];
-            fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Background = (Brush)Application.Current.Resources["Blue"], RenderTransform = slide, Width = 0 };
+            fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Background = (Brush)Application.Current.Resources[brushKey], RenderTransform = slide, Width = 0 };
             Children.Add(fill);
             SizeChanged += (s, e) => Draw();
         }
@@ -48,12 +57,16 @@ namespace QuickDeploy
             {
                 slide.BeginAnimation(TranslateTransform.XProperty, null);
                 slide.X = 0;
-                fill.Width = w * share.Value;
+                double to = w * share.Value;
+                if (Motion.On)
+                    fill.BeginAnimation(Border.WidthProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(280)) { EasingFunction = FillEase });
+                else { fill.BeginAnimation(Border.WidthProperty, null); fill.Width = to; }
                 return;
             }
+            fill.BeginAnimation(Border.WidthProperty, null);
             fill.Width = Math.Max(24, w * 0.3);
             if (!Motion.On) { slide.BeginAnimation(TranslateTransform.XProperty, null); slide.X = (w - fill.Width) / 2; return; }
-            slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-fill.Width, w, TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
+            slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-fill.Width, w, TimeSpan.FromSeconds(sweepSeconds)) { RepeatBehavior = RepeatBehavior.Forever });
         }
     }
 
@@ -114,6 +127,41 @@ namespace QuickDeploy
         double? JobShare() => job == null ? 0 : (job.Stage == "download" || job.Stage == "pack" || job.Stage == "restore") && job.Total > 0
                                                 ? job.Done / (double)job.Total : (double?)null;
 
+        /// <summary>The footer's band: a job always, a command once it has been busy 300 ms. The
+        /// one writer of its visibility, called by the busy timer, the command's end and ShowJob.
+        /// It fades out rather than snapping away, and takes no height from the footer.</summary>
+        void BandSet()
+        {
+            if (BandHost == null) return;
+            int busyMs = busy ? (int)(busyClock?.ElapsedMilliseconds ?? 0) : 0;
+            bool visible = DeployGate.BandVisible(busy, busyMs, job != null);
+            if (visible)
+            {
+                bandHide?.Stop();
+                bandVisible = true;
+                if (band == null)
+                {
+                    band = new Bar(6, "Yellow", 2.4);
+                    BandHost.Child = band;
+                }
+                band.Set(bandTestShare ?? (job != null ? JobShare() : null));
+                BandHost.Visibility = Visibility.Visible;
+                Motion.FadeTo(BandHost, 1, 120);
+            }
+            else if (bandVisible)
+            {
+                bandVisible = false;
+                Motion.FadeTo(BandHost, 0, 200);
+                bandHide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(210) };
+                bandHide.Tick += (s, e) =>
+                {
+                    bandHide.Stop();
+                    if (!bandVisible) BandHost.Visibility = Visibility.Collapsed;
+                };
+                bandHide.Start();
+            }
+        }
+
         /// <summary>The job as it stands, wherever it shows.</summary>
         void ShowJob()
         {
@@ -128,6 +176,7 @@ namespace QuickDeploy
             {
                 fetchLine = null;
                 if (footBar != null) footBar.Visibility = Visibility.Collapsed;
+                BandSet();
                 return;
             }
             var text = JobWords();
@@ -140,6 +189,7 @@ namespace QuickDeploy
                 bar.Set(share);
                 if (words != null) words.Text = JobWords(false);
             }
+            BandSet();
         }
 
         /// <summary>A bar and its words for a card, kept up to date while the job goes on.</summary>
