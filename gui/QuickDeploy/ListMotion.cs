@@ -28,6 +28,7 @@ namespace QuickDeploy
             RenderNav();
             RenderDetail();
             waiting++;
+            RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
             quietUntil = DateTime.Now.AddSeconds(1.5);
@@ -210,6 +211,7 @@ namespace QuickDeploy
             RenderDetail();
             Unstrike(drawn);
             waiting++;
+            RenderDeploy();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var r = await Queued(() => work != null ? Cli.Call(work) : Cli.Run(args));
             waiting--;

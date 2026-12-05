@@ -2979,6 +2979,10 @@ namespace QuickDeploy
         {
             busy = true;
             Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = false;
+            // the button does not just lose the pointer: it is grey at once, so a click cannot be
+            // sent into a busy window by the keyboard either (the user, 2026-12-06: a click on
+            // Deploy while an add/change was still finishing did nothing at all)
+            RenderDeploy();
             var slow = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
             slow.Tick += (s, e) =>
             {
@@ -3096,6 +3100,7 @@ namespace QuickDeploy
             if (id == selectedId)
                 foreach (var c in Motion.Under<CheckBox>(Detail).Where(x => x.Style == sw)) Motion.Slide(c);
             waiting++;
+            RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
             quietUntil = DateTime.Now.AddSeconds(1.5);
@@ -3171,7 +3176,26 @@ namespace QuickDeploy
         void SetEnabled(bool on)
         {
             Body.IsEnabled = on;
-            DeployBtn.IsEnabled = LaunchBtn.IsEnabled = on;
+            // Deploy is not a mirror of "no command is running": it also needs a state read as
+            // new as the library and no quick change still on its way. RenderDeploy is the one
+            // writer of that decision; SetEnabled only says the window is (not) held.
+            LaunchBtn.IsEnabled = on;
+            RenderDeploy();
+        }
+
+        /// <summary>The state on show is the library as it was when the last read began. While the
+        /// files have changed since, a deploy from this button would deploy a list the player has
+        /// not seen (the user, 2026-12-06: a click after an add did nothing).</summary>
+        bool StateCurrent() => st != null && readStamp != null && Written() == readStamp;
+
+        /// <summary>The one writer of the Deploy button: called by Render, by every command's
+        /// start and end, and by a quick change's start and end.</summary>
+        void RenderDeploy()
+        {
+            DeployBtn.IsEnabled = DeployGate.Enabled(busy, waiting, fromSaved, st?.Deploying != null,
+                                                    StateCurrent(), st?.OnOfficial ?? true,
+                                                    st?.TargetOffered ?? true, st?.TargetFound ?? true,
+                                                    st?.TargetRunning ?? false);
         }
 
         /// <summary>The library could not be read: what is on show is from before, so it goes
@@ -3207,10 +3231,11 @@ namespace QuickDeploy
                 if (!st.TargetOffered) Foot(Texts.F("target_no_plugin", st.Target), "Yellow");
                 else if (!st.TargetFound) Foot(Texts.F("target_not_found", st.TargetTitle), "Yellow");
                 else if (st.TargetRunning) Foot(Texts.F("target_running", st.TargetTitle), "Yellow");
-                else if (lastDone != null) Foot(Texts.F("done", lastDone), "Blue");
+                else if (DeployGate.ShowDone(st.Pending, (DateTime.Now - doneAt).TotalSeconds) && lastDone != null)
+                    Foot(Texts.F("done", lastDone), "Blue");
                 else if (st.Pending == 0) Foot(Texts.F("target_synced", st.TargetTitle), "Blue");
                 else Foot(Texts.F("target_pending", st.TargetTitle), "Yellow");
-                if (DateTime.Now - doneAt > TimeSpan.FromSeconds(10)) doneLine = null;
+                if ((DateTime.Now - doneAt).TotalSeconds >= DeployGate.DoneSeconds) doneLine = null;
                 return;
             }
             if (st.GameDir == null) Foot(Texts.Get("no_game"), "Yellow");
@@ -3225,7 +3250,8 @@ namespace QuickDeploy
             else if (st.Check.Wrong > 0) Foot(Texts.F("mismatch", st.Check.Wrong), "Yellow");
             // a download on its way: the list is free meanwhile, and a state read must not hide it
             else if (fetchLine != null) Foot(fetchLine, "Blue");
-            else if (lastDone != null) Foot(Texts.F("done", lastDone), "Blue");
+            else if (DeployGate.ShowDone(st.Pending, (DateTime.Now - doneAt).TotalSeconds) && lastDone != null)
+                Foot(Texts.F("done", lastDone), "Blue");
             // another program changed the game folder since the last deploy (the user,
             // 2026-11-03): the rows say which mods and how
             else if (st.Check.AlteredMods > 0 || st.Check.Added > 0)
@@ -3233,7 +3259,7 @@ namespace QuickDeploy
                                               st.Check.Added > 0 ? Texts.F("added_foot", st.Check.Added) : null }.Where(t => t != null)), "Yellow");
             else if (st.Pending == 0) Foot(Texts.Get("synced"), "Blue");
             else Foot(Texts.F("pending", st.Written, st.Moved, st.Deleted, Texts.Size(st.CopiedBytes)), "Yellow");
-            if (DateTime.Now - doneAt > TimeSpan.FromSeconds(10)) doneLine = null;
+            if ((DateTime.Now - doneAt).TotalSeconds >= DeployGate.DoneSeconds) doneLine = null;
         }
 
         // after a launch, the bottom line says the game runs while it does and goes back to the
@@ -3849,6 +3875,7 @@ namespace QuickDeploy
             loaderSwitching = true;
             RenderNav();
             waiting++;
+            RenderDeploy();
             var r = await Queued(() => Cli.Run("loader", x == null ? "none" : x.Id));
             waiting--;
             loaderSwitching = false;
@@ -4019,13 +4046,13 @@ namespace QuickDeploy
             SummaryText.Text = st.GameDir == null ? Texts.Get("no_game") : "";
             SummaryText.Visibility = st.GameDir == null ? Visibility.Visible : Visibility.Collapsed;
             DeployBtn.Content = st.Pending > 0 ? Texts.F("deploy_n", st.Pending) : Texts.Get("deploy");
-            DeployBtn.IsEnabled = st.Deploying == null && !fromSaved;   // two at once would undo each other; a saved list is not the library yet
+            RenderDeploy();
             if (!st.OnOfficial)
             {
                 SummaryText.Text = Texts.F("target_summary", st.TargetTitle ?? st.Target);
                 SummaryText.Visibility = Visibility.Visible;
                 // the target's game keeps the mods it started with (HellForge refuses changes then)
-                DeployBtn.IsEnabled = !fromSaved && st.TargetOffered && st.TargetFound && !st.TargetRunning;
+                RenderDeploy();
             }
             rowTarget = st.OnOfficial ? null : st.TargetTitle ?? st.Target;
             rowStates = st.OnOfficial ? null : st.TargetMods;
@@ -8692,6 +8719,7 @@ namespace QuickDeploy
         async void TagOrderSaved(string[] args)
         {
             waiting++;
+            RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
             quietUntil = DateTime.Now.AddSeconds(1.5);
@@ -9268,6 +9296,7 @@ namespace QuickDeploy
             var args = new List<string> { "tag-many", name };
             args.AddRange(mods.Select(m => m.Id));
             waiting++;
+            RenderDeploy();
             var r = await Queued(() => Cli.Run(args.ToArray()));
             waiting--;
             quietUntil = DateTime.Now.AddSeconds(1.5);
