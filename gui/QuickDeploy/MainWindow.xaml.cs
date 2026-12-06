@@ -61,6 +61,7 @@ namespace QuickDeploy
         // the last stage line the footer said in this operation, so the band's rise and the
         // operation's own stage boundary do not say the same stage twice
         string stageSaid;
+        int stageOp;
         // the staged operation's next steps, run by the state read it started and by no other:
         // a watcher's read must not move an operation's stages on. Null between operations.
         Action stageParsed, stageDrawn;
@@ -109,20 +110,22 @@ namespace QuickDeploy
         /// <summary>Starts an operation counted in stages, named in order: its clock starts at
         /// the click, its stage lines are said by <see cref="StageShow"/> once the band is up.
         /// The counting itself is never gated: only the footer's line waits.</summary>
-        void StageBegin(params string[] keys)
+        int StageBegin(params string[] keys)
         {
             stages.Begin(keys.Length);
             stageKeys = keys;
             stageDetail = null;
             stageSaid = null;
             stageShare = 0;
+            return ++stageOp;
         }
         /// <summary>The operation's business content, said on every stage line: the mod and the
         /// action, the file being added, the target. A stage line is never only i/N. Without a
         /// detail the stage in hand is said again with the one already known. Nothing is said
         /// until the band is up: a fast toggle under 300 ms keeps the footer's own line.</summary>
-        void StageShow(string detail = null)
+        void StageShow(string detail = null, int op = 0)
         {
+            if (op != 0 && op != stageOp) return;
             if (detail != null) stageDetail = detail;
             if (!StageFoot()) return;
             if (FootText.Text == stageSaid) return;     // the band's rise already said this stage
@@ -131,8 +134,9 @@ namespace QuickDeploy
         }
         /// <summary>A stage finished: the band's stage share moves to it. The stage now in hand
         /// is named by the operation's own <see cref="StageShow"/> at its next boundary.</summary>
-        void StageComplete()
+        void StageComplete(int op = 0)
         {
+            if (op != 0 && op != stageOp) return;
             if (!stages.Active) return;
             stages.Complete();
             stageShare = stages.Share;
@@ -141,8 +145,9 @@ namespace QuickDeploy
         /// <summary>The operation's last stage: the band keeps the final step while it fades out;
         /// the operation itself says the footer's line, as the state read's drawing did. The
         /// share is read before the model clears it.</summary>
-        void StageEnd()
+        void StageEnd(int op = 0)
         {
+            if (op != 0 && op != stageOp) return;
             if (!stages.Active) return;
             stageShare = stages.Share;
             stages.End();
@@ -3661,8 +3666,8 @@ namespace QuickDeploy
             // four counted stages, from the click: what the change implies drawn, its command,
             // the state read it starts and that read's drawing. Every line says what is being
             // changed, so no line is only i/N.
-            StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
-            StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off" : "stage_action_on", m.Name));
+            int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
+            StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off" : "stage_action_on", m.Name), op);
             NoteWork();
             local(m);
             m.Assumed = m.Enabled ? "pending" : "off";
@@ -3680,22 +3685,22 @@ namespace QuickDeploy
                 foreach (var c in Motion.Under<CheckBox>(row).Where(x => x.Style == sw)) Motion.Slide(c);
             if (id == selectedId)
                 foreach (var c in Motion.Under<CheckBox>(Detail).Where(x => x.Style == sw)) Motion.Slide(c);
-            StageComplete();            // the local change and its drawing are done
-            StageShow();                // the command is the stage in hand
+            StageComplete(op);            // the local change and its drawing are done
+            StageShow(null, op);                // the command is the stage in hand
             waiting++;
             NoteWork();
             RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
-            StageComplete();            // the command is done: the state read is the stage in hand
-            StageShow();
+            StageComplete(op);            // the command is done: the state read is the stage in hand
+            StageShow(null, op);
             NoteWork();
             quietUntil = DateTime.Now.AddSeconds(1.5);
             Refused(r);
             // its state read finishes the last two stages, and only this read: a watcher's
             // read of the same library moves nothing on
-            stageParsed = () => { StageComplete(); StageShow(); };     // the drawing is in hand
-            stageDrawn = () => { StageComplete(); StageEnd(); };
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };     // the drawing is in hand
+            stageDrawn = () => { StageComplete(op); StageEnd(op); };
             Refresh();
             NoteWork();
         }
