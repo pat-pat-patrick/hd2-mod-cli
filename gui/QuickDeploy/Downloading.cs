@@ -127,14 +127,15 @@ namespace QuickDeploy
         double? JobShare() => job == null ? 0 : (job.Stage == "download" || job.Stage == "pack" || job.Stage == "restore") && job.Total > 0
                                                 ? job.Done / (double)job.Total : (double?)null;
 
-        /// <summary>The footer's band: a job always, a command once it has been busy 300 ms. The
-        /// one writer of its visibility, called by the busy timer, the command's end and ShowJob.
-        /// It fades out rather than snapping away, and takes no height from the footer.</summary>
+        /// <summary>The footer's band: a job always, or a user operation with 300 ms or more of
+        /// aggregated active work. The one writer of its visibility, called by every step and by
+        /// the band's pulse. It fades out rather than snapping away, and takes no height.</summary>
         void BandSet()
         {
             if (BandHost == null) return;
-            int busyMs = busy ? (int)(busyClock?.ElapsedMilliseconds ?? 0) : 0;
-            bool visible = DeployGate.BandVisible(busy, busyMs, job != null);
+            int workMs = (int)work.ElapsedMs(NowMs());
+            bool visible = DeployGate.BandVisible(work.Active, workMs, job != null);
+            bool wasVisible = bandVisible;
             if (visible)
             {
                 bandHide?.Stop();
@@ -146,7 +147,7 @@ namespace QuickDeploy
                 }
                 band.Set(bandTestShare ?? (job != null ? JobShare() : null));
                 BandHost.Visibility = Visibility.Visible;
-                Motion.FadeTo(BandHost, 1, 120);
+                if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
             }
             else if (bandVisible)
             {

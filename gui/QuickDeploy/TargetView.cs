@@ -105,8 +105,16 @@ namespace QuickDeploy
         {
             var host = PluginHostHere();
             // what a long step does, in the foot while the deploy runs (HellForge compiling code mods:
-            // the user, 2026-11-12, "部署时编译，显示进度"); called from the deploy's thread
-            host["progress"] = (Action<string>)(t => Dispatcher.BeginInvoke(new Action(() => Foot(t, "Blue"))));
+            // the user, 2026-11-12, "部署时编译，显示进度"); called from the deploy's thread. Each
+            // message keeps the same operation's band alive; the plugin supplies text, not a share.
+            host["progress"] = (Action<string>)(t => Dispatcher.BeginInvoke(new Action(() => { NoteWork(); Foot(t, "Blue"); })));
+            // harness only: a fake target deploy that reports through the callback above,
+            // without a plugin, so the band's life on those messages can be measured.
+            if (harnessTargetDeploy != null)
+            {
+                _ = Task.Run(() => harnessTargetDeploy(host));
+                return Task.FromResult(true);
+            }
             var id = st.Target;
             return Act(() => Cli.Call(() =>
             {
