@@ -145,7 +145,10 @@ namespace QuickDeploy
                     band = new Bar(6, "Yellow", 2.4);
                     BandHost.Child = band;
                 }
-                band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null));
+                // a real share always outranks the stage count: a download/move job's bytes, an
+                // update check's i/n, the harness's known share; the stages fill only when none
+                // of them can say how much is done
+                band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare);
                 BandHost.Visibility = Visibility.Visible;
                 if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
             }
@@ -157,7 +160,11 @@ namespace QuickDeploy
                 bandHide.Tick += (s, e) =>
                 {
                     bandHide.Stop();
-                    if (!bandVisible) BandHost.Visibility = Visibility.Collapsed;
+                    if (!bandVisible)
+                    {
+                        BandHost.Visibility = Visibility.Collapsed;
+                        stageShare = null;      // the staged operation's last step has faded out
+                    }
                 };
                 bandHide.Start();
             }
