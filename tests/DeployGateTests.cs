@@ -53,9 +53,9 @@ namespace Hd2Mod.Tests
             Assert.False(DeployGate.ShowDone(pending: 0, doneAgeSeconds: 3.1));
         }
 
-        [Fact] public void Band_hidden_before_300ms() => Assert.False(DeployGate.BandVisible(true, 299, false));
-        [Fact] public void Band_shown_after_300ms_busy() => Assert.True(DeployGate.BandVisible(true, 300, false));
-        [Fact] public void Band_shown_for_a_download_job() => Assert.True(DeployGate.BandVisible(false, 0, true));
-        [Fact] public void Band_hidden_when_idle() => Assert.False(DeployGate.BandVisible(false, 0, false));
+        [Fact] public void Band_hidden_before_300ms() => Assert.False(DeployGate.BandVisible(workActive: true, workMs: 299, hasJob: false));
+        [Fact] public void Band_shown_after_300ms_of_work() => Assert.True(DeployGate.BandVisible(workActive: true, workMs: 300, hasJob: false));
+        [Fact] public void Band_shown_for_a_download_job() => Assert.True(DeployGate.BandVisible(workActive: false, workMs: 0, hasJob: true));
+        [Fact] public void Band_hidden_when_idle() => Assert.False(DeployGate.BandVisible(workActive: false, workMs: 0, hasJob: false));
     }
 }
