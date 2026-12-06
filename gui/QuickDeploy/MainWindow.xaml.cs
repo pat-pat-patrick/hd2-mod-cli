@@ -40,6 +40,14 @@ namespace QuickDeploy
         DateTime doneAt;
         // what the download under way is doing, while one is (NexusInstall)
         string fetchLine;
+        // HD2QD_CLICK_TEST=busyband: a known share for its fake command, so the band's fill can be
+        // read; null in the window's own work (a command's progress is not known)
+        double? bandTestShare;
+        // the footer's band: made on first use, driven by the one BandSet decision
+        Bar band;
+        bool bandVisible;
+        DispatcherTimer bandHide;
+        Stopwatch busyClock;
         /// <summary>The loader panel's i button: it opens the details (LoaderInfo).</summary>
         FrameworkElement loaderInfoBtn;
         /// <summary>The details, while open: the left column is drawn anew on every state, and the popup
@@ -2448,6 +2456,60 @@ namespace QuickDeploy
                 u.Start();
                 return;
             }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "busyband")
+            {
+                // "busyband": the footer band across a slow command. Record before, while busy
+                // past the 300 ms delay, and after it ends; the band must not move the footer.
+                // To HD2QD_WHEEL_OUT: before / during / after, each with visible, enabled,
+                // footerHeight and share.
+                var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
+                var lines = new List<string>();
+                string BandLine(string when)
+                {
+                    var host = FindName("BandHost") as FrameworkElement;
+                    bool visible = host != null && host.IsVisible && host.Opacity > 0.01;
+                    bool enabled = DeployBtn.IsEnabled;
+                    double height = -1;
+                    for (DependencyObject d = FootText; d != null; d = VisualTreeHelper.GetParent(d))
+                        if (d is Border b && DockPanel.GetDock(b) == Dock.Bottom) { height = b.ActualHeight; break; }
+                    string share = "-";
+                    var bar = host == null ? null : Motion.Under<Bar>(host).FirstOrDefault();
+                    if (bar != null)
+                    {
+                        var f = typeof(Bar).GetField("share", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                        object v = f?.GetValue(bar);
+                        share = v is double d ? d.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "unknown";
+                    }
+                    return when + "\tvisible=" + visible + "\tenabled=" + enabled + "\tfooterHeight="
+                           + height.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\tshare=" + share;
+                }
+                void Write()
+                {
+                    try { System.IO.File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n"); }
+                    catch (Exception x) { System.IO.File.WriteAllText(path, "harness failed: " + x); }
+                    Application.Current.Shutdown();
+                }
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandLine("before"));
+                    bandTestShare = 0.5;
+                    _ = Exec(() => { System.Threading.Thread.Sleep(1200); return new CliResult { Code = 0, Out = "" }; });
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1550) };
+                        after.Tick += (s3, e3) => { after.Stop(); bandTestShare = null; lines.Add(BandLine("after")); Write(); };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
             if (!int.TryParse(Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST"), out var n)) return;
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             t.Tick += (s, e) =>
@@ -2978,6 +3040,7 @@ namespace QuickDeploy
         async Task<CliResult> Exec(Func<CliResult> work)
         {
             busy = true;
+            busyClock = Stopwatch.StartNew();
             Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = false;
             // the button does not just lose the pointer: it is grey at once, so a click cannot be
             // sent into a busy window by the keyboard either (the user, 2026-12-06: a click on
@@ -2990,6 +3053,7 @@ namespace QuickDeploy
                 if (!busy) return;
                 SetEnabled(false);
                 Foot(Texts.Get("working"), "Blue");
+                BandSet();
             };
             slow.Start();
             CliResult r;
@@ -2999,8 +3063,10 @@ namespace QuickDeploy
                 slow.Stop();
                 quietUntil = DateTime.Now.AddSeconds(1.5);
                 busy = false;
+                busyClock?.Stop();
                 Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = true;
                 SetEnabled(true);
+                BandSet();
             }
             return r;
         }

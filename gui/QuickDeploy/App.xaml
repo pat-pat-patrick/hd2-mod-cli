@@ -116,6 +116,13 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="b" Property="Background" Value="{StaticResource Ink}"/>
               </Trigger>
+              <!-- disabled: a quiet, temporary pause rather than a hazard sign (rejected).
+                   Ground700/Muted, no glow, square corners, full size and badge intact. -->
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Background" Value="{StaticResource Ground700}"/>
+                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                <Setter TargetName="b" Property="Effect" Value="{x:Null}"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
