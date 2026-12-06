@@ -151,6 +151,14 @@ namespace QuickDeploy
                 band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare);
                 BandHost.Visibility = Visibility.Visible;
                 if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
+                // the footer's stage line rises with the band, never at the click: a fast
+                // toggle under 300 ms keeps the footer's own line, and an operation that has
+                // earned the band is named by the stage it is in, business detail and all
+                if (!wasVisible && StageFoot())
+                {
+                    stageSaid = FootText.Text;
+                    harnessStage?.Invoke(stageSaid);
+                }
             }
             else if (bandVisible)
             {

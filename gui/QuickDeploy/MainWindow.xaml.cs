@@ -58,6 +58,9 @@ namespace QuickDeploy
         string[] stageKeys;
         string stageDetail;
         double? stageShare;
+        // the last stage line the footer said in this operation, so the band's rise and the
+        // operation's own stage boundary do not say the same stage twice
+        string stageSaid;
         // the staged operation's next steps, run by the state read it started and by no other:
         // a watcher's read must not move an operation's stages on. Null between operations.
         Action stageParsed, stageDrawn;
@@ -104,22 +107,27 @@ namespace QuickDeploy
             if (!work.Active) bandPulse.Stop();
         }
         /// <summary>Starts an operation counted in stages, named in order: its clock starts at
-        /// the click, and its first stage line is shown by <see cref="StageShow"/>.</summary>
+        /// the click, its stage lines are said by <see cref="StageShow"/> once the band is up.
+        /// The counting itself is never gated: only the footer's line waits.</summary>
         void StageBegin(params string[] keys)
         {
             stages.Begin(keys.Length);
             stageKeys = keys;
             stageDetail = null;
+            stageSaid = null;
             stageShare = 0;
         }
         /// <summary>The operation's business content, said on every stage line: the mod and the
         /// action, the file being added, the target. A stage line is never only i/N. Without a
-        /// detail the stage in hand is said again with the one already known.</summary>
+        /// detail the stage in hand is said again with the one already known. Nothing is said
+        /// until the band is up: a fast toggle under 300 ms keeps the footer's own line.</summary>
         void StageShow(string detail = null)
         {
             if (detail != null) stageDetail = detail;
             if (!StageFoot()) return;
-            harnessStage?.Invoke(FootText.Text);
+            if (FootText.Text == stageSaid) return;     // the band's rise already said this stage
+            stageSaid = FootText.Text;
+            harnessStage?.Invoke(stageSaid);
         }
         /// <summary>A stage finished: the band's stage share moves to it. The stage now in hand
         /// is named by the operation's own <see cref="StageShow"/> at its next boundary.</summary>
@@ -140,14 +148,18 @@ namespace QuickDeploy
             stages.End();
             stageKeys = null;
             stageDetail = null;
+            stageSaid = null;
             NoteWork();
             if (!bandVisible) stageShare = null;   // no band is left to keep a last step for
         }
         /// <summary>The footer's line for the stage in hand: its counted place, its name and the
-        /// operation's real business content (never only i/N). False when no stage is in hand.</summary>
+        /// operation's real business content (never only i/N). False when no stage is in hand,
+        /// and while the band is down: the stage is said only once the operation has shown it is
+        /// worth waiting for (300 ms of work), the same threshold as the band, so a fast toggle
+        /// under 300 ms never flashes a stage line or a band.</summary>
         bool StageFoot()
         {
-            if (!stages.Active || stageKeys == null || stageDetail == null) return false;
+            if (!bandVisible || !stages.Active || stageKeys == null || stageDetail == null) return false;
             int i = Math.Min(stages.Current, stageKeys.Length);
             Foot(Texts.F("stage_line", i, stages.Total, Texts.Get(stageKeys[i - 1]), stageDetail), "Blue");
             return true;
@@ -2867,9 +2879,12 @@ namespace QuickDeploy
             }
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagechange")
             {
-                // "stagechange": one switch, its four counted stages and the band's stage fill.
-                // A fake command stands in for the real one. HD2QD_WHEEL_OUT: before / one line
-                // per stage as the footer says it / during / after.
+                // "stagechange": first a change whose whole work is under 300 ms (a command and
+                // a state read that return at once): neither the band nor a stage line may
+                // appear. Then one past 300 ms: the band comes up and the stage in hand is said
+                // from then on, never from the click. A fake command stands in for the real one.
+                // HD2QD_WHEEL_OUT: before / fast / fast_after / slow_early / one line per stage
+                // as the footer says it / during / after.
                 var lines = new List<string>();
                 var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                 before.Tick += (s, e) =>
@@ -2877,28 +2892,54 @@ namespace QuickDeploy
                     before.Stop();
                     lines.Add(BandFootLine("before"));
                     harnessStateJson = Cli.Run("state").Out;
-                    var mod = new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false };
-                    st.Mods.Add(mod);
                     harnessStage = line => lines.Add("stage\t" + line);
-                    harnessCmd = () => { System.Threading.Thread.Sleep(450); return new CliResult { Code = 0, Out = harnessStateJson }; };
-                    Change(mod.Id, c => c.Enabled = !c.Enabled, "enable", mod.Id);
-                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
-                    during.Tick += (s2, e2) =>
+                    // the fast change: no step of it reaches 300 ms, so no band and no stage line
+                    st.Mods.Add(new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false });
+                    harnessCmd = () => new CliResult { Code = 0, Out = harnessStateJson };
+                    Change("harness", c => c.Enabled = !c.Enabled, "enable", "harness");
+                    var fast = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                    fast.Tick += (s2, e2) =>
                     {
-                        during.Stop();
-                        lines.Add(BandFootLine("during"));
-                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
-                        after.Tick += (s3, e3) =>
+                        fast.Stop();
+                        lines.Add(BandFootLine("fast"));
+                        var settled = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+                        settled.Tick += (s3, e3) =>
                         {
-                            after.Stop();
-                            harnessStage = null;
-                            harnessCmd = null;
-                            lines.Add(BandFootLine("after"));
-                            HarnessFinish(lines);
+                            settled.Stop();
+                            lines.Add(BandFootLine("fast_after"));
+                            // the slow change: its command well past 300 ms, so the band appears
+                            // and the stage in hand is said once it does
+                            st.Mods.Add(new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false });
+                            harnessCmd = () => { System.Threading.Thread.Sleep(450); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                            Change("harness", c => c.Enabled = !c.Enabled, "enable", "harness");
+                            var early = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                            early.Tick += (s4, e4) =>
+                            {
+                                early.Stop();
+                                lines.Add(BandFootLine("slow_early"));
+                                var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                                during.Tick += (s5, e5) =>
+                                {
+                                    during.Stop();
+                                    lines.Add(BandFootLine("during"));
+                                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2400) };
+                                    after.Tick += (s6, e6) =>
+                                    {
+                                        after.Stop();
+                                        harnessStage = null;
+                                        harnessCmd = null;
+                                        lines.Add(BandFootLine("after"));
+                                        HarnessFinish(lines);
+                                    };
+                                    after.Start();
+                                };
+                                during.Start();
+                            };
+                            early.Start();
                         };
-                        after.Start();
+                        settled.Start();
                     };
-                    during.Start();
+                    fast.Start();
                 };
                 before.Start();
                 return;
@@ -2906,7 +2947,8 @@ namespace QuickDeploy
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stageadd")
             {
                 // "stageadd": two dropped files, their counted stages with the real file name and
-                // place (1/2, 2/2) and the band's stage fill. A fake add stands in for each file.
+                // place (1/2, 2/2) and the band's stage fill, said from the band's rise (a stage
+                // finished under 300 ms is not named). A fake add stands in for each file.
                 // HD2QD_WHEEL_OUT: before / one line per stage / during / after.
                 var lines = new List<string>();
                 var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -3181,6 +3223,7 @@ namespace QuickDeploy
                     stageDrawn = null;
                     stageKeys = null;
                     stageDetail = null;
+                    stageSaid = null;
                     stages.End();
                     stageShare = null;
                 }
