@@ -331,6 +331,7 @@
   "stage_removing": "Removing {0}",
   "stage_deleting": "Deleting {0}",
   "stage_deploy_game": "Deploying to the game folder ({0} pending files)",
+  "stage_deploy_files": "{0} of {1} files written",
   "stage_deploy_target": "Deploying to {0}",
   "stage_add_prepare": "Reading the library before adding {0} files",
   "stage_add_settle": "Choosing what came in ({0} mods in the library)",

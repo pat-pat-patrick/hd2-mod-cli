@@ -57,6 +57,10 @@ namespace QuickDeploy
         readonly StageProgress stages = new StageProgress();
         string stageDetail;
         double? stageShare;
+        // the stage in hand's own share (the deploy's files written of the whole): the band fills
+        // by the finished stages plus this part, so a long stage moves the bar while it runs
+        double stagePart;
+        string stagePartDetail;
         // the last stage line the footer said in this operation, so the band's rise and the
         // operation's own stage boundary do not say the same stage twice
         string stageSaid;
@@ -109,13 +113,26 @@ namespace QuickDeploy
         /// <summary>Starts an operation counted in stages, named in order: its clock starts at
         /// the click, its stage lines are said by <see cref="StageShow"/> once the band is up.
         /// The counting itself is never gated: only the footer's line waits.</summary>
-        int StageBegin(int total)
+        int StageBegin(int total) => StageBegin(Equal(total));
+
+        /// <summary>Starts an operation whose stages are not equally long: the deploy's own file
+        /// writes take most of the bar, so its second stage is given a larger weight.</summary>
+        int StageBegin(int[] weights)
         {
-            stages.Begin(total);
+            stages.Begin(weights);
             stageDetail = null;
             stageSaid = null;
             stageShare = 0;
+            stagePart = 0;
+            stagePartDetail = null;
             return ++stageOp;
+        }
+
+        static int[] Equal(int total)
+        {
+            var w = new int[Math.Max(0, total)];
+            for (int i = 0; i < w.Length; i++) w[i] = 1;
+            return w;
         }
         /// <summary>The operation's business content, said on every stage line: the mod and the
         /// action, the file being added, the target. A stage line is never only i/N. Without a
@@ -137,6 +154,8 @@ namespace QuickDeploy
             if (op != 0 && op != stageOp) return;
             if (!stages.Active) return;
             stages.Complete();
+            stagePart = 0;
+            stagePartDetail = null;
             stageShare = stages.Share;
             NoteWork();                 // a step of the operation: the band redraws its fill
         }
@@ -149,6 +168,8 @@ namespace QuickDeploy
             if (!stages.Active) return;
             stageShare = stages.Share;
             stages.End();
+            stagePart = 0;
+            stagePartDetail = null;
             stageDetail = null;
             stageSaid = null;
             NoteWork();
@@ -167,8 +188,22 @@ namespace QuickDeploy
         bool StageFoot()
         {
             if (!bandVisible || !stages.Active || stageDetail == null) return false;
-            Foot(Texts.F("stage_line", stages.Done, stages.Total, stageDetail), "Blue");
+            stageShare = Math.Min(1, stages.Share + stagePart * stages.WeightShare(stages.Done));
+            Foot(Texts.F("stage_line", stages.Done, stages.Total, stagePartDetail ?? stageDetail), "Blue");
             return true;
+        }
+
+        /// <summary>The stage in hand's own progress (the deploy's files written of the whole):
+        /// the band fills a part of the stage's own length, and the footer names the count. Zero
+        /// or less is ignored, and a stale operation's report moves nothing.</summary>
+        void StagePart(int done, int all, string detail = null, int op = 0)
+        {
+            if (op != 0 && op != stageOp) return;
+            if (!stages.Active) return;
+            stagePart = all <= 0 ? 0 : Math.Max(0, Math.Min(1, done / (double)all));
+            if (detail != null) stagePartDetail = detail;
+            StageFoot();
+            NoteWork();
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
         // read, a plugin target deploy and an update check, so their timing is deterministic.
@@ -3016,7 +3051,16 @@ namespace QuickDeploy
                     lines.Add(BandFootLine("before"));
                     if (st != null) st.Target = "official";
                     harnessStage = line => lines.Add("stage\t" + line);
-                    harnessDeploy = () => { System.Threading.Thread.Sleep(600); return "harness deploy"; };
+                    harnessDeploy = () =>
+                    {
+                        // the file progress the real deploy reports, at a known pace
+                        for (int i = 0; i <= 4; i++)
+                        {
+                            Dispatcher.Invoke(new Action(() => StagePart(i, 4, Texts.F("stage_deploy_files", Texts.N(i), Texts.N(4)))));
+                            if (i < 4) System.Threading.Thread.Sleep(120);
+                        }
+                        return "harness deploy";
+                    };
                     Deploy_Click(null, null);
                     // the four stages the operation was begun with, in order (准备 部署文件
                     // 读取状态 渲染): the footer names only those the band was up for, so the
@@ -10628,7 +10672,7 @@ namespace QuickDeploy
         {
             if (st != null && !st.OnOfficial) return await DeployToTarget();
             if (busy) return false;                 // Act would refuse at once, with no stages to end
-            int op = StageBegin(4);
+            int op = StageBegin(new[] { 1, 5, 1, 1 });
             StageShow(Texts.F("stage_deploy_game", Texts.N(st?.Pending ?? 0)), op);
             NoteWork();
             // the state read the command starts finishes the last two stages, and only it: a
@@ -10642,7 +10686,11 @@ namespace QuickDeploy
                 // protected mods decrypted into their stage first (Protected); a session's only while one is open
                 Protected.Prepare(lib, Session.IsOpen());
                 StageBoundary(op);              // the library is ready: writing the files is in hand
-                var said = harnessDeploy != null ? harnessDeploy() : DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir()));
+                // the deploy's own file count, said on the window's thread: the stage in hand
+                // moves the band and names the files written of the whole
+                Action<int, int> files = (i, n) => Dispatcher.BeginInvoke(new Action(() =>
+                    StagePart(i, n, Texts.F("stage_deploy_files", Texts.N(i), Texts.N(n)), op)));
+                var said = harnessDeploy != null ? harnessDeploy() : DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir(), progress: files));
                 StageBoundary(op);              // the files are written: the state read is in hand
                 return said;
             }), true);

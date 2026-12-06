@@ -11,6 +11,7 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 
 - Give each of the five operations a fixed, visible stage list.
 - Fill the band by completed stages; footer says "已完成 i/N · 业务内容".
+- Stages may be weighted: the deploy's own file writes take 5/8 of the bar (1/8, 5/8, 1/8, 1/8), and the deploy reports its real file count inside that stage so the bar moves while files are written.
 - Use real file/mod counts where they exist (add batch, delete batch); never invent a work percentage from unequal stages.
 - Keep the existing band geometry, 300ms threshold, 250ms gap and 200ms fade.
 - Keep downloads, update checks and move packages on their existing real-share fill.

@@ -460,13 +460,14 @@ namespace Hd2Mod
         }
 
         public static DeployResult Run(Library lib, string game, bool dryRun = false, bool copy = false, bool verify = false,
-                                       Action<string> log = null)
+                                       Action<string> log = null, Action<int, int> progress = null)
         {
             // one read of the library: each protected mod's plugin asked once (Protected.Of)
-            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log);
+            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log, progress);
         }
 
-        static DeployResult RunNow(Library lib, string game, bool dryRun, bool copy, bool verify, Action<string> log)
+        static DeployResult RunNow(Library lib, string game, bool dryRun, bool copy, bool verify, Action<string> log,
+                                   Action<int, int> progress)
         {
             var data = Data(game);
             Diff d;
@@ -494,9 +495,15 @@ namespace Hd2Mod
             NotWhileBusy();
             using (new Marked(game))
             {
-            foreach (var f in d.Deletes.Concat(d.Replaced)) File.Delete(Paths.Join(data, f));
-            foreach (var (a, _) in d.Moves) File.Move(Paths.Join(data, a), Paths.Join(data, a + TmpSuffix));
-            foreach (var (a, b) in d.Moves) File.Move(Paths.Join(data, a + TmpSuffix), Paths.Join(data, b));
+            // every file the deploy touches, in the order it touches them: the count a progress
+            // line can show is the real work, not the pending number the last read guessed
+            int work = d.Deletes.Count + d.Replaced.Count + d.Moves.Count + d.Writes.Count;
+            int touched = 0;
+            void Touch() { progress?.Invoke(++touched, work); }
+            progress?.Invoke(0, work);
+            foreach (var f in d.Deletes.Concat(d.Replaced)) { File.Delete(Paths.Join(data, f)); Touch(); }
+            foreach (var (a, _) in d.Moves) { File.Move(Paths.Join(data, a), Paths.Join(data, a + TmpSuffix)); Touch(); }
+            foreach (var (a, b) in d.Moves) { File.Move(Paths.Join(data, a + TmpSuffix), Paths.Join(data, b)); Touch(); }
             foreach (var w in d.Writes)
             {
                 var dst = Paths.Join(data, w.Name);
@@ -507,6 +514,7 @@ namespace Hd2Mod
                     r.Copied++;
                     r.CopiedBytes += Size(w.Src);
                 }
+                Touch();
             }
             // what a manager that purges and copies everything would have written, less what
             // this deploy copied: the running total shown as "saved"
