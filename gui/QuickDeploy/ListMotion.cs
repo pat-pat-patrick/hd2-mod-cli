@@ -194,7 +194,7 @@ namespace QuickDeploy
             // four counted stages from the click, as a switch has: the strike or fade and the
             // row taken away, the command, the state read it starts and that read's drawing.
             // Every line says which mod is going and how.
-            int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
+            int op = StageBegin(4);
             StageShow(Texts.F(strike ? "stage_deleting" : "stage_removing", m.Name), op);
             NoteWork();                 // the animation that follows is part of this operation
             var id = m.Id;
@@ -232,7 +232,7 @@ namespace QuickDeploy
             Refused(r);
             // its state read finishes the last two stages, and only this read
             stageParsed = () => { StageComplete(op); StageShow(null, op); };
-            stageDrawn = () => { StageComplete(op); StageEnd(op); };
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
             Refresh();
             NoteWork();
         }

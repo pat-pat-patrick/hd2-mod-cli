@@ -10,7 +10,7 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 ## Goals
 
 - Give each of the five operations a fixed, visible stage list.
-- Fill the band by completed stages; footer says "阶段 i/N：阶段名".
+- Fill the band by completed stages; footer says "已完成 i/N · 业务内容".
 - Use real file/mod counts where they exist (add batch, delete batch); never invent a work percentage from unequal stages.
 - Keep the existing band geometry, 300ms threshold, 250ms gap and 200ms fade.
 - Keep downloads, update checks and move packages on their existing real-share fill.
@@ -27,7 +27,7 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 
 - `core/StageProgress.cs` is a pure state machine: `Begin(total)`, `Complete()`, `End()`, `Active`, `Done`, `Total`, `Share`.
 - `Share` is `Done / Total` (clamped); the band uses it as a stepped fill.
-- Footer text comes from `Texts.F("stage_line", i, n, stageName, businessDetail)`; both languages get the key and the business-detail key.
+- Footer text comes from `Texts.F("stage_line", Done, Total, businessDetail)`; both languages get the key and the business-detail key.
 - Stage names are defined in the GUI, not core:
   - general: 准备, 执行命令, 读取状态, 渲染
   - add: 准备, 添加文件, 整理库
@@ -39,18 +39,18 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 
 The footer never shows only `i/N`. Every stage line has both the stage count and the real business content, using `stage_line`:
 
-- English: `Step {0}/{1}: {2} · {3}`
-- Chinese: `阶段 {0}/{1}：{2} · {3}`
+- English: `Done {0}/{1} · {2}`
+- Chinese: `已完成 {0}/{1} · {2}`
 
-`{2}` is the stage name (`准备`, `执行命令`, `读取状态`, `渲染`); `{3}` is the actual business detail for this step. Examples:
+`{0}` is finished stages and `{1}` the total; `{2}` is the actual business detail for this step. The stage name is internal only and is not shown. Examples:
 
-- Toggle: `阶段 2/4：执行命令 · 启用 Appearance` (or `停用 Appearance`).
-- Add: `阶段 2/5：添加文件 · 添加 Cape 1.2 (1/2)`; the add stage includes the file name and the real file index/count.
-- Remove/delete: `阶段 2/4：执行命令 · 移除 Cape` (or `删除 Cape`).
-- Official deploy: `阶段 2/4：部署文件 · 部署到游戏目录（N 个待部署文件）`; the count is the current pending file count, not an invented percentage.
-- Plugin deploy target (部署目标): `阶段 2/4：插件部署 · 部署到 HellForge`; if the plugin sends a `host["progress"]` message, append that message after the target name.
+- Toggle: `已完成 1/4 · 启用 Appearance` (or `停用 Appearance`).
+- Add: `已完成 1/4 · 添加 Cape 1.2 (1/2)`; the add stage includes the file name and the real file index/count.
+- Remove/delete: `已完成 1/4 · 移除 Cape` (or `删除 Cape`).
+- Official deploy: `已完成 1/4 · 部署到游戏目录（N 个待部署文件）`; the count is the current pending file count, not an invented percentage.
+- Plugin deploy target (部署目标): `已完成 1/4 · 部署到 HellForge`; if the plugin sends a `host["progress"]` message, append that message after the target name.
 
-When a stage has no additional business detail (for example `准备`), `{3}` still names the concrete operation, never just a number. No stage line may be only `2/4`.
+Every stage line names the concrete operation, never just a number. No stage line may be only `1/4`.
 
 Business-detail keys (both languages):
 
@@ -148,7 +148,7 @@ Total: 4. The plugin supplies text, not a count; no percent or ETA is shown. Thi
 ## Constraints
 
 - .NET Framework 4.8 / WPF; no new package.
-- New text keys: `stage_line` and the stage names above, in both `en.json` and `zh-CN.json`.
+- New text keys: `stage_line` and the business-detail keys above, in both `en.json` and `zh-CN.json`; stage names are not user-facing text.
 - Do not change command semantics, deploy-button rules, band geometry or footer height.
 - Full suite and Release build must pass.
 - Verify at 1440×900 and 1200×600, both languages.

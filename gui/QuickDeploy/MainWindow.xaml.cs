@@ -55,7 +55,6 @@ namespace QuickDeploy
         // on its last step: the model clears its own share when the operation ends. A real
         // byte share always outranks it.
         readonly StageProgress stages = new StageProgress();
-        string[] stageKeys;
         string stageDetail;
         double? stageShare;
         // the last stage line the footer said in this operation, so the band's rise and the
@@ -110,10 +109,9 @@ namespace QuickDeploy
         /// <summary>Starts an operation counted in stages, named in order: its clock starts at
         /// the click, its stage lines are said by <see cref="StageShow"/> once the band is up.
         /// The counting itself is never gated: only the footer's line waits.</summary>
-        int StageBegin(params string[] keys)
+        int StageBegin(int total)
         {
-            stages.Begin(keys.Length);
-            stageKeys = keys;
+            stages.Begin(total);
             stageDetail = null;
             stageSaid = null;
             stageShare = 0;
@@ -151,7 +149,6 @@ namespace QuickDeploy
             if (!stages.Active) return;
             stageShare = stages.Share;
             stages.End();
-            stageKeys = null;
             stageDetail = null;
             stageSaid = null;
             NoteWork();
@@ -169,9 +166,8 @@ namespace QuickDeploy
         /// under 300 ms never flashes a stage line or a band.</summary>
         bool StageFoot()
         {
-            if (!bandVisible || !stages.Active || stageKeys == null || stageDetail == null) return false;
-            int i = Math.Min(stages.Current, stageKeys.Length);
-            Foot(Texts.F("stage_line", i, stages.Total, Texts.Get(stageKeys[i - 1]), stageDetail), "Blue");
+            if (!bandVisible || !stages.Active || stageDetail == null) return false;
+            Foot(Texts.F("stage_line", stages.Done, stages.Total, stageDetail), "Blue");
             return true;
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
@@ -2923,6 +2919,7 @@ namespace QuickDeploy
                         {
                             settled.Stop();
                             lines.Add(BandFootLine("fast_after"));
+                            int fastStageCount = lines.Count(x => x.StartsWith("stage\t"));
                             // the slow change: its command well past 300 ms, so the band appears
                             // and the stage in hand is said once it does
                             st.Mods.Add(new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false });
@@ -2949,8 +2946,8 @@ namespace QuickDeploy
                                         // one says every stage from the one in hand, each line
                                         // counted and named, and the last one is 4/4
                                         var said = lines.Where(x => x.StartsWith("stage\t")).ToList();
-                                        lines.Add("strict\tfast_said=" + said.TakeWhile(x => !x.Contains("2/4")).Count()
-                                                  + "\tslow_stages=" + said.Count
+                                        lines.Add("strict\tfast_said=" + fastStageCount
+                                                  + "\tslow_stages=" + (said.Count - fastStageCount)
                                                   + "\tlast_is_final=" + (said.Count > 0 && said[said.Count - 1].Contains("4/4")));
                                         HarnessFinish(lines);
                                     };
@@ -3024,7 +3021,7 @@ namespace QuickDeploy
                     // the four stages the operation was begun with, in order (准备 部署文件
                     // 读取状态 渲染): the footer names only those the band was up for, so the
                     // wiring itself is recorded here as well
-                    lines.Add("keys\t" + string.Join("|", (stageKeys ?? new string[0]).Select(k2 => Texts.Get(k2))));
+                    lines.Add("total	" + stages.Total);
                     var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
                     during.Tick += (s2, e2) =>
                     {
@@ -3080,7 +3077,7 @@ namespace QuickDeploy
                     _ = DeployToTarget();
                     // the four stages the operation was begun with, in order (解析插件 插件部署
                     // 读取状态 渲染), whatever the footer's 300 ms gate names
-                    lines.Add("keys\t" + string.Join("|", (stageKeys ?? new string[0]).Select(k2 => Texts.Get(k2))));
+                    lines.Add("total	" + stages.Total);
                     var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
                     during.Tick += (s2, e2) =>
                     {
@@ -3271,7 +3268,7 @@ namespace QuickDeploy
             if (refreshing) { refreshAgain = true; return; }
             refreshing = true;
             NoteWork();
-            if (st == null) Foot(Texts.Get("reading"), "Muted");
+            if (st == null || fromSaved) Foot(Texts.Get("reading"), "Muted");
             try
             {
                 do
@@ -3343,8 +3340,7 @@ namespace QuickDeploy
                 {
                     stageParsed = null;
                     stageDrawn = null;
-                    stageKeys = null;
-                    stageDetail = null;
+                            stageDetail = null;
                     stageSaid = null;
                     stages.End();
                     stageShare = null;
@@ -3783,7 +3779,7 @@ namespace QuickDeploy
             // four counted stages, from the click: what the change implies drawn, its command,
             // the state read it starts and that read's drawing. Every line says what is being
             // changed, so no line is only i/N.
-            int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
+            int op = StageBegin(4);
             StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off"
                 : args.Length > 0 && args[0] == "enable" ? "stage_action_on" : "stage_updating", m.Name), op);
             NoteWork();
@@ -3818,7 +3814,7 @@ namespace QuickDeploy
             // its state read finishes the last two stages, and only this read: a watcher's
             // read of the same library moves nothing on
             stageParsed = () => { StageComplete(op); StageShow(null, op); };     // the drawing is in hand
-            stageDrawn = () => { StageComplete(op); StageEnd(op); };
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
             Refresh();
             NoteWork();
         }
@@ -10632,13 +10628,13 @@ namespace QuickDeploy
         {
             if (st != null && !st.OnOfficial) return await DeployToTarget();
             if (busy) return false;                 // Act would refuse at once, with no stages to end
-            int op = StageBegin("stage_prepare", "stage_deploy", "stage_state", "stage_render");
+            int op = StageBegin(4);
             StageShow(Texts.F("stage_deploy_game", Texts.N(st?.Pending ?? 0)), op);
             NoteWork();
             // the state read the command starts finishes the last two stages, and only it: a
             // watcher's read of the same library is not the one these callbacks are armed for
             stageParsed = () => { StageComplete(op); StageShow(null, op); };   // the drawing is in hand
-            stageDrawn = () => { StageComplete(op); StageEnd(op); };
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
             int reads = readsStarted;
             bool ok = await Act(() => Cli.Call(() =>
             {
@@ -10861,10 +10857,7 @@ namespace QuickDeploy
             // the drop's own stages, from the first file: the library read before the adds, each
             // file added with its real name and place in the batch, then the library settled and
             // what came in chosen. A real count of files, never a percentage.
-            var keys = new List<string> { "stage_prepare" };
-            for (int i = 0; i < many.Count; i++) keys.Add("stage_add");
-            keys.Add("stage_settle");
-            int op = StageBegin(keys.ToArray());
+            int op = StageBegin(many.Count + 2);
             StageShow(Texts.F("stage_add_prepare", many.Count), op);
             // the mods shown before: new ones, and ones the library had that the drop put into
             // the profile in use, are chosen after it
@@ -10893,7 +10886,7 @@ namespace QuickDeploy
             }
             if (fresh.Count == 0)
             {
-                StageComplete(op); StageEnd(op);
+                StageComplete(op); StageShow(null, op); StageEnd(op);
                 if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
                 NoteWork();
                 return;

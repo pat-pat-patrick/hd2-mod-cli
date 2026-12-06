@@ -116,7 +116,7 @@ namespace QuickDeploy
                 return true;
             }
             if (busy) return false;                 // Act would refuse at once, with no stages to end
-            int op = StageBegin("stage_target", "stage_plugin", "stage_state", "stage_render");
+            int op = StageBegin(4);
             string where = Texts.F("stage_deploy_target", st?.TargetTitle ?? st?.Target ?? Texts.Get("target_official"));
             string pluginSaid = null;
             StageShow(where, op);
@@ -135,7 +135,7 @@ namespace QuickDeploy
             var id = st.Target;
             // the state read the command starts finishes the last two stages, and only it
             stageParsed = () => { StageComplete(op); StageShow(null, op); };   // the drawing is in hand
-            stageDrawn = () => { StageComplete(op); StageEnd(op); };
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
             int reads = readsStarted;
             bool ok = await Act(() => Cli.Call(() =>
             {

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Stage text format: `阶段 {0}/{1}：{2} · {3}` / `Step {0}/{1}: {2} · {3}`; the last field is the real business content (mod name, file name/count, pending files, target name/plugin text). Never show only `i/N`.
+- Stage text format: `已完成 {0}/{1} · {2}` / `Done {0}/{1} · {2}`; `{0}` is finished stages, `{1}` the total, `{2}` the real business content (mod name, file name/count, pending files, target name/plugin text). Never show only `i/N`.
 - No `%` for stage progress; real byte/item share outranks stage share.
 - Stage share is `Done / Total`, clamped; fill uses the existing 280ms ease.
 - Band still appears only after 300ms, stays through final render + 250ms grace, fades 200ms; footer height unchanged.
@@ -26,7 +26,7 @@
 
 - A single fast toggle under 300ms must not show a stage or band. Test: `stagechange` before/during; assert every visible stage line also contains the mod name and action.
 - Add with N files must use a real N in its add stage and not call it a percent. Test: `stageadd` with two files; assert file names and `1/2`/`2/2`.
-- Deploy and plugin deploy target (部署目标) must show their own stage names plus real business content, never only `i/N`. Test: `stagedeploy` and `stagetarget`; assert pending count and target/plugin text.
+- Deploy and plugin deploy target (部署目标) must show completed-stage counts plus real business content, never only `i/N`. Test: `stagedeploy` and `stagetarget`; assert pending count and target/plugin text.
 - A state read/render must advance the last stage once, not once per background refresh. Test: harness callback counts.
 - Stage share must not override update-check or download real share. Test: `updateband`/`jobfollow` regression.
 
@@ -99,7 +99,7 @@ State is `active`, `done`, `total`; `Current = active ? Math.Min(total, done + 1
 
 - [ ] **Step 3: Implement plumbing**
 
-Add `StageProgress stages`, `string[] stageKeys`, `double? stageShare`; `StageBegin`/`StageComplete`/`StageShow`/`StageEnd`; `BandSet` uses `bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare` so a real byte share outranks stage share; `PulseBand` condition includes `stages.Active`; add `stage_line`, `stage_action_on`, `stage_action_off`, `stage_adding`, `stage_removing`, `stage_deleting`, `stage_deploy_game`, `stage_deploy_target`, `stage_reading`, `stage_drawing`, `stage_preparing`, `stage_settling` in both languages. `StageShow` must always include the operation's real business detail, never only `i/N`, and a stage fill shows no percent.
+Add `StageProgress stages`, `double? stageShare`; `StageBegin`/`StageComplete`/`StageShow`/`StageEnd`; `BandSet` uses `bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare` so a real byte share outranks stage share; `PulseBand` condition includes `stages.Active`; add `stage_line`, `stage_action_on`, `stage_action_off`, `stage_adding`, `stage_removing`, `stage_deleting`, `stage_deploy_game`, `stage_deploy_target`, `stage_add_prepare`, `stage_add_settle` in both languages. `StageShow` must always include the operation's real business detail, never only `i/N`, and a stage fill shows no percent.
 
 - [ ] **Step 4: Wire `Change` and `Gone`**
 
