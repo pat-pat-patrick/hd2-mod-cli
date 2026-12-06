@@ -194,8 +194,8 @@ namespace QuickDeploy
             // four counted stages from the click, as a switch has: the strike or fade and the
             // row taken away, the command, the state read it starts and that read's drawing.
             // Every line says which mod is going and how.
-            StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
-            StageShow(Texts.F(strike ? "stage_deleting" : "stage_removing", m.Name));
+            int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
+            StageShow(Texts.F(strike ? "stage_deleting" : "stage_removing", m.Name), op);
             NoteWork();                 // the animation that follows is part of this operation
             var id = m.Id;
             var drawn = strike ? await StrikeOut(id) : new List<(Border, Strike)>();
@@ -216,23 +216,23 @@ namespace QuickDeploy
             RenderNav();
             RenderDetail();
             Unstrike(drawn);
-            StageComplete();            // the animation and the row's going are done
-            StageShow();                // the remove/delete itself is the stage in hand
+            StageComplete(op);          // the animation and the row's going are done
+            StageShow(null, op);        // the remove/delete itself is the stage in hand
             waiting++;
             NoteWork();
             RenderDeploy();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var r = await Queued(() => work != null ? Cli.Call(work) : Cli.Run(args));
             waiting--;
-            StageComplete();            // the remove/delete itself is done
-            StageShow();
+            StageComplete(op);          // the remove/delete itself is done
+            StageShow(null, op);
             NoteWork();
             quietUntil = DateTime.Now.AddSeconds(1.5);
             if (r.Ok && work != null) lastDone = Texts.F("took", Last(r.Out), Seconds(clock.Elapsed.TotalSeconds));
             Refused(r);
             // its state read finishes the last two stages, and only this read
-            stageParsed = () => { StageComplete(); StageShow(); };
-            stageDrawn = () => { StageComplete(); StageEnd(); };
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };
+            stageDrawn = () => { StageComplete(op); StageEnd(op); };
             Refresh();
             NoteWork();
         }

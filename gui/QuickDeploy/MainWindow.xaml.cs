@@ -10716,23 +10716,23 @@ namespace QuickDeploy
             var keys = new List<string> { "stage_prepare" };
             for (int i = 0; i < many.Count; i++) keys.Add("stage_add");
             keys.Add("stage_settle");
-            StageBegin(keys.ToArray());
-            StageShow(Texts.Get("stage_preparing"));
+            int op = StageBegin(keys.ToArray());
+            StageShow(Texts.Get("stage_preparing"), op);
             // the mods shown before: new ones, and ones the library had that the drop put into
             // the profile in use, are chosen after it
             var was = Library.Load();
             var before = new HashSet<string>(was.Mods.Where(m => Profiles.InProfile(was, m)).Select(m => m.Id));
             var pathWas = was.Mods.ToDictionary(m => m.Id, m => m.Path);
-            StageComplete();            // the library as it was is read
+            StageComplete(op);          // the library as it was is read
             int added = 0;
             mdl3Note = null;
             for (int i = 0; i < many.Count; i++)
             {
-                StageShow(Texts.F("stage_adding", IOPath.GetFileName(many[i].TrimEnd('\\', '/')), i + 1, many.Count));
+                StageShow(Texts.F("stage_adding", IOPath.GetFileName(many[i].TrimEnd('\\', '/')), i + 1, many.Count), op);
                 if (await Act(() => Cli.Run("add", many[i]), false)) added++;
-                StageComplete();        // this file is in
+                StageComplete(op);      // this file is in
             }
-            StageShow(Texts.Get("stage_settling"));
+            StageShow(Texts.Get("stage_settling"), op);
             var now = Library.Load();
             var fresh = now.Mods.Where(m => Profiles.InProfile(now, m) && !before.Contains(m.Id)).ToList();
             var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
@@ -10745,15 +10745,15 @@ namespace QuickDeploy
             }
             if (fresh.Count == 0)
             {
-                StageComplete(); StageEnd();
+                StageComplete(op); StageEnd(op);
                 if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
                 NoteWork();
                 return;
             }
             Current(fresh[0].Id);
             AdviseDrive(fresh);
-            StageComplete();            // the new library is settled and what came in is shown
-            StageEnd();
+            StageComplete(op);          // the new library is settled and what came in is shown
+            StageEnd(op);
             if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
             NoteWork();
         }
