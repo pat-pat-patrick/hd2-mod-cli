@@ -129,7 +129,8 @@ namespace QuickDeploy
             {
                 pluginSaid = t;
                 NoteWork();
-                StageShow(pluginSaid == null ? where : where + " · " + pluginSaid, op);
+                // an empty message leaves the target alone rather than a dangling separator
+                StageShow(string.IsNullOrEmpty(pluginSaid) ? where : where + " · " + pluginSaid, op);
             })));
             var id = st.Target;
             // the state read the command starts finishes the last two stages, and only it

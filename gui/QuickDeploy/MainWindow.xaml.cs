@@ -2945,6 +2945,13 @@ namespace QuickDeploy
                                         harnessStage = null;
                                         harnessCmd = null;
                                         lines.Add(BandFootLine("after"));
+                                        // the strict shape: a fast change says nothing; the slow
+                                        // one says every stage from the one in hand, each line
+                                        // counted and named, and the last one is 4/4
+                                        var said = lines.Where(x => x.StartsWith("stage\t")).ToList();
+                                        lines.Add("strict\tfast_said=" + said.TakeWhile(x => !x.Contains("2/4")).Count()
+                                                  + "\tslow_stages=" + said.Count
+                                                  + "\tlast_is_final=" + (said.Count > 0 && said[said.Count - 1].Contains("4/4")));
                                         HarnessFinish(lines);
                                     };
                                     after.Start();
@@ -10858,7 +10865,7 @@ namespace QuickDeploy
             for (int i = 0; i < many.Count; i++) keys.Add("stage_add");
             keys.Add("stage_settle");
             int op = StageBegin(keys.ToArray());
-            StageShow(Texts.Get("stage_preparing"), op);
+            StageShow(Texts.F("stage_add_prepare", many.Count), op);
             // the mods shown before: new ones, and ones the library had that the drop put into
             // the profile in use, are chosen after it
             var was = Library.Load();
@@ -10873,8 +10880,8 @@ namespace QuickDeploy
                 if (await Act(() => Cli.Run("add", many[i]), false)) added++;
                 StageComplete(op);      // this file is in
             }
-            StageShow(Texts.Get("stage_settling"), op);
             var now = Library.Load();
+            StageShow(Texts.F("stage_add_settle", now.Mods.Count), op);
             var fresh = now.Mods.Where(m => Profiles.InProfile(now, m) && !before.Contains(m.Id)).ToList();
             var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
             if (added > 0)
