@@ -164,13 +164,15 @@ namespace QuickDeploy
         }
 
         /// <summary>The update check's real i/n: an honest share for the band, with the percent
-        /// and the count still to go in the footer. Nothing about the time is guessed.</summary>
-        void UpdateProgress(int i, int n)
+        /// and the count still to go in the footer. Nothing about the time is guessed. An
+        /// automatic check (atStart) keeps only the footer: it must not show the band.</summary>
+        void UpdateProgress(int i, int n, bool atStart)
         {
-            bandShare = n > 0 ? i / (double)n : 0;
             int pct = n > 0 ? i * 100 / n : 0;
             Foot(Texts.F("up_progress", i, n, pct, n - i), "Blue");
-            NoteWork();                 // the check is one operation, and this is a step of it
+            if (atStart) return;            // the window's own check says it in the footer only
+            bandShare = n > 0 ? i / (double)n : 0;
+            NoteWork();                     // notes the step, then BandSet draws the known share
         }
 
         /// <summary>The job as it stands, wherever it shows.</summary>

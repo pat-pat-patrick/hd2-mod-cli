@@ -2714,7 +2714,7 @@ namespace QuickDeploy
                         System.Threading.Thread.Sleep(300);       // let 4/4 be drawn before the check ends
                         return new List<UpdateInfo>();
                     };
-                    CheckAll(true);
+                    CheckAll(false);        // a user check: notes work and carries the known share
                     var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
                     after.Tick += (s2, e2) =>
                     {
@@ -7988,7 +7988,7 @@ namespace QuickDeploy
         {
             if (checking || busy) return;
             checking = true;
-            NoteWork();                 // the check is one operation, from its first step on
+            if (!atStart) NoteWork();       // the check is one operation, from its first step on; an automatic check is silent
             UpdatesBtn.Content = Texts.Get("up_checking_btn");
             UpdatesBtn.IsEnabled = false;
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -8008,7 +8008,7 @@ namespace QuickDeploy
                 // then what Nexus Mods knows the archives as (Fingerprints)
                 (lib, known) = await Fingerprinted(lib, null);
                 foreach (var m in lib.Mods) was[m.Id] = CheckedAs(m.Path, m.Nexus?.Version ?? m.GitHub?.Tag, Origins.Of(m).Page);
-                Action<int, int> progress = (i, n) => Dispatcher.BeginInvoke(new Action(() => UpdateProgress(i, n)));
+                Action<int, int> progress = (i, n) => Dispatcher.BeginInvoke(new Action(() => UpdateProgress(i, n, atStart)));
                 found = await Task.Run(() =>
                 {
                     // harness only: a fake check reports i/n through the callback above
