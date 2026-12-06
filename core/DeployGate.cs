@@ -12,9 +12,10 @@ namespace Hd2Mod
                && (onOfficial || (targetOffered && targetFound && !targetRunning));
 
         /// <summary>Whether the footer's progress band is worth showing: a download job always,
-        /// or a command that has been busy 300ms or more — less than that is a flicker.</summary>
-        public static bool BandVisible(bool busy, int busyMs, bool hasJob)
-            => hasJob || (busy && busyMs >= 300);
+        /// or an aggregated user operation with 300ms or more of active work — less than that
+        /// is a flicker.</summary>
+        public static bool BandVisible(bool workActive, int workMs, bool hasJob)
+            => hasJob || (workActive && workMs >= 300);
 
         /// <summary>How long a "Done: ..." line holds the footer once it no longer hides work to
         /// deploy. Three seconds is long enough to read, short enough not to look like the state.</summary>

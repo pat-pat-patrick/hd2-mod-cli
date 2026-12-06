@@ -127,6 +127,7 @@ namespace QuickDeploy
             finally { EndJob(); }
             if (!r.Ok) { Dialog.Tell(this, MoveWhy(r)); return; }
             Refresh();
+            NoteWork();     // the restore's own job ended; putting its files in place did not
 
             // the plugins it held, as plugin files are added: the official list first, so an
             // official release goes in without a question
@@ -136,6 +137,7 @@ namespace QuickDeploy
                 try { await Task.Run(() => PluginFiles.RefreshList(lang)); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
                 AddPlugins(res.Plugins);
+                NoteWork();     // the plugin adds are part of the same operation
                 try { Directory.Delete(MovePack.Held, true); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }

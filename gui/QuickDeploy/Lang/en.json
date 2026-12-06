@@ -1009,7 +1009,7 @@
   "remove": "Remove from the library",
   "up_check": "Check for updates",
   "up_checking_btn": "Checking…",
-  "up_progress": "Checking for updates: {0} / {1}",
+  "up_progress": "Checking for updates: {0} / {1} ({2}%, {3} left)",
   "up_check_row_tip": "Check this mod for a newer version.",
   "up_row_update": "newer version",
   "up_row_get": "Version {0} is available: click to install.",

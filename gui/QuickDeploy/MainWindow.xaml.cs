@@ -32,6 +32,9 @@ namespace QuickDeploy
         // the details show is selectedId, which is also where a Shift range starts
         readonly HashSet<string> picked = new HashSet<string>();
         bool busy, overMax, acrylic, checking;
+        // true only while a user-triggered check runs: the automatic check at start must stay
+        // silent, so it may not keep a work scope alive through its slow library/network steps
+        bool userChecking;
         // what was just done, for the bottom line: said by every state read in the next 10 s, so
         // the read the folder watcher starts after our own write does not put "pending" over it
         // at once (the MDL3 drop picture, 2026-11-01)
@@ -43,11 +46,54 @@ namespace QuickDeploy
         // HD2QD_CLICK_TEST=busyband: a known share for its fake command, so the band's fill can be
         // read; null in the window's own work (a command's progress is not known)
         double? bandTestShare;
+        // the update check's real i/n share of the band; cleared when the check ends. Otherwise
+        // the band's fill comes only from a download/move job's real bytes.
+        double? bandShare;
         // the footer's band: made on first use, driven by the one BandSet decision
         Bar band;
         bool bandVisible;
         DispatcherTimer bandHide;
-        Stopwatch busyClock;
+        // one user operation as one span of active work: short steps add up instead of each
+        // being timed on its own. The GUI supplies the milliseconds; core keeps no clock.
+        readonly WorkScope work = new WorkScope();
+        readonly DispatcherTimer bandPulse = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        static readonly long clockBase = Stopwatch.GetTimestamp();
+        static long NowMs() => (long)((Stopwatch.GetTimestamp() - clockBase) * 1000.0 / Stopwatch.Frequency);
+        /// <summary>One step of a user operation: keep its scope alive and let the band decide.</summary>
+        void NoteWork()
+        {
+            long now = NowMs();
+            work.Tick(now, 250);        // drop a scope left idle since the last operation
+            work.Note(now);
+            if (!bandPulse.IsEnabled)
+            {
+                bandPulse.Tick -= PulseBand;   // one handler even after a hide and a re-show
+                bandPulse.Tick += PulseBand;
+                bandPulse.Start();
+            }
+            BandSet();
+        }
+        /// <summary>While a scope is open, keep it alive across a command, a quick change or a
+        /// state read (their steps can be far apart); once nothing has happened for the grace,
+        /// <see cref="WorkScope.Tick"/> closes it and the band fades after the final render.</summary>
+        void PulseBand(object sender, EventArgs e)
+        {
+            long now = NowMs();
+            // a user check is one operation even between its i/n messages (library load,
+            // fingerprints, each mod's network check): keep its scope alive across those steps
+            // or the 250 ms grace closes it and every later message starts over at elapsed 0
+            if (busy || waiting > 0 || refreshing || userChecking) work.Note(now);
+            work.Tick(now, 250);
+            BandSet();
+            if (!work.Active) bandPulse.Stop();
+        }
+        // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
+        // read, a plugin target deploy and an update check, so their timing is deterministic.
+        // Null in normal use.
+        static Func<CliResult> harnessCmd;
+        static Action<Dictionary<string, object>> harnessTargetDeploy;
+        // the fake check reports i/n through the callback the real check would have used
+        static Func<Action<int, int>, List<UpdateInfo>> harnessUpdateCheck;
         /// <summary>The loader panel's i button: it opens the details (LoaderInfo).</summary>
         FrameworkElement loaderInfoBtn;
         /// <summary>The details, while open: the left column is drawn anew on every state, and the popup
@@ -317,6 +363,46 @@ namespace QuickDeploy
 
         // the switch of each row on screen, for the click test
         readonly Dictionary<string, CheckBox> switches = new Dictionary<string, CheckBox>();
+
+        // ------------------------------------------------- HD2QD_CLICK_TEST band measurement
+
+        /// <summary>One line describing the footer band at an instant, for the operation
+        /// harnesses: whether it shows, the Deploy button, the footer's height and the share.</summary>
+        string BandLine(string when)
+        {
+            var host = FindName("BandHost") as FrameworkElement;
+            bool visible = host != null && host.IsVisible && host.Opacity > 0.01;
+            bool enabled = DeployBtn.IsEnabled;
+            double height = -1;
+            for (DependencyObject d = FootText; d != null; d = VisualTreeHelper.GetParent(d))
+                if (d is Border b && DockPanel.GetDock(b) == Dock.Bottom) { height = b.ActualHeight; break; }
+            string share = "-";
+            var bar = host == null ? null : Motion.Under<Bar>(host).FirstOrDefault();
+            if (bar != null)
+            {
+                var f = typeof(Bar).GetField("share", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                object v = f?.GetValue(bar);
+                share = v is double d ? d.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "unknown";
+            }
+            return when + "\tvisible=" + visible + "\tenabled=" + enabled + "\tfooterHeight="
+                   + height.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\tshare=" + share;
+        }
+
+        /// <summary>The band line plus the footer's words, for the update-check harness.</summary>
+        string BandFootLine(string when) => BandLine(when) + "\tfoot=" + FootText.Text;
+
+        /// <summary>Write the harness's lines to HD2QD_WHEEL_OUT and close the window.</summary>
+        void HarnessFinish(List<string> lines)
+        {
+            var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
+            try { System.IO.File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n"); }
+            catch (Exception x) { System.IO.File.WriteAllText(path, "harness failed: " + x); }
+            Application.Current.Shutdown();
+        }
+
+        /// <summary>A real state read's text, cached once for the harness's fake state read so
+        /// the real parse/render steps still run (the band must survive them).</summary>
+        string harnessStateJson;
 
         /// <summary>HD2QD_CLICK_TEST=N (tests only): 3 s after the start, the switch of mod
         /// N is clicked the way a click does it, so a test outside can time what follows.</summary>
@@ -2462,33 +2548,7 @@ namespace QuickDeploy
                 // past the 300 ms delay, and after it ends; the band must not move the footer.
                 // To HD2QD_WHEEL_OUT: before / during / after, each with visible, enabled,
                 // footerHeight and share.
-                var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var lines = new List<string>();
-                string BandLine(string when)
-                {
-                    var host = FindName("BandHost") as FrameworkElement;
-                    bool visible = host != null && host.IsVisible && host.Opacity > 0.01;
-                    bool enabled = DeployBtn.IsEnabled;
-                    double height = -1;
-                    for (DependencyObject d = FootText; d != null; d = VisualTreeHelper.GetParent(d))
-                        if (d is Border b && DockPanel.GetDock(b) == Dock.Bottom) { height = b.ActualHeight; break; }
-                    string share = "-";
-                    var bar = host == null ? null : Motion.Under<Bar>(host).FirstOrDefault();
-                    if (bar != null)
-                    {
-                        var f = typeof(Bar).GetField("share", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-                        object v = f?.GetValue(bar);
-                        share = v is double d ? d.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "unknown";
-                    }
-                    return when + "\tvisible=" + visible + "\tenabled=" + enabled + "\tfooterHeight="
-                           + height.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\tshare=" + share;
-                }
-                void Write()
-                {
-                    try { System.IO.File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n"); }
-                    catch (Exception x) { System.IO.File.WriteAllText(path, "harness failed: " + x); }
-                    Application.Current.Shutdown();
-                }
                 var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                 before.Tick += (s, e) =>
                 {
@@ -2502,10 +2562,240 @@ namespace QuickDeploy
                         during.Stop();
                         lines.Add(BandLine("during"));
                         var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1550) };
-                        after.Tick += (s3, e3) => { after.Stop(); bandTestShare = null; lines.Add(BandLine("after")); Write(); };
+                        after.Tick += (s3, e3) => { after.Stop(); bandTestShare = null; lines.Add(BandLine("after")); HarnessFinish(lines); };
                         after.Start();
                     };
                     during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "busyflow")
+            {
+                // "busyflow": three quick changes 80 ms apart, each command and state read
+                // faked so no single step reaches 300 ms. One band must cover all three and
+                // hide after the last render; to HD2QD_WHEEL_OUT: before / during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    var mod = new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false };
+                    st.Mods.Add(mod);
+                    harnessCmd = () => { System.Threading.Thread.Sleep(80); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Change(mod.Id, c => c.Enabled = !c.Enabled, i % 2 == 0 ? "enable" : "disable", mod.Id);
+                        if (i < 2) System.Threading.Thread.Sleep(80);
+                    }
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessCmd = null;
+                            lines.Add(BandLine("after"));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "deployband")
+            {
+                // "deployband": a 450 ms deploy command and a 450 ms state read, faked so the
+                // band must run from the click through both. To HD2QD_WHEEL_OUT: click /
+                // during_command / after_refresh / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    st.Target = "official";
+                    harnessCmd = () => { System.Threading.Thread.Sleep(450); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    Deploy_Click(null, null);
+                    lines.Add(BandLine("click"));
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandLine("during_command"));
+                        var refreshed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+                        refreshed.Tick += (s3, e3) =>
+                        {
+                            refreshed.Stop();
+                            lines.Add(BandLine("after_refresh"));
+                            var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+                            after.Tick += (s4, e4) =>
+                            {
+                                after.Stop();
+                                harnessCmd = null;
+                                lines.Add(BandLine("after"));
+                                HarnessFinish(lines);
+                            };
+                            after.Start();
+                        };
+                        refreshed.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "targetband")
+            {
+                // "targetband": a fake target deploy that reports progress through the real
+                // host["progress"] callback every 150 ms for 900 ms, without a plugin. One
+                // band must run through the messages and hide after. HD2QD_WHEEL_OUT:
+                // before / during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandLine("before"));
+                    harnessTargetDeploy = host =>
+                    {
+                        var report = (Action<string>)host["progress"];
+                        for (int i = 1; i <= 6; i++)
+                        {
+                            System.Threading.Thread.Sleep(150);
+                            report("compiling " + i);
+                        }
+                    };
+                    _ = DeployToTarget();
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(550) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessTargetDeploy = null;
+                            lines.Add(BandLine("after"));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "updateband")
+            {
+                // "updateband": a fake check reports 0/4 .. 4/4 through the real progress
+                // callback. The band must carry the known share and the footer the percent and
+                // the count left. HD2QD_WHEEL_OUT: before / 0/4 .. 4/4 / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    Updates.AtStart = false;         // no second check at five seconds
+                    lines.Add(BandFootLine("before"));
+                    harnessUpdateCheck = progress =>
+                    {
+                        for (int i = 0; i <= 4; i++)
+                        {
+                            int step = i;
+                            progress(step, 4);
+                            // recorded after the progress it describes has been drawn
+                            Dispatcher.BeginInvoke(new Action(() => lines.Add(BandFootLine(step + "/4"))), DispatcherPriority.ContextIdle);
+                            // a realistically slow check: each step is farther apart than the
+                            // 250 ms scope grace, so a fresh scope per message could never reach
+                            // 300 ms. The user check must carry one scope across the lot.
+                            System.Threading.Thread.Sleep(320);
+                        }
+                        System.Threading.Thread.Sleep(300);       // let 4/4 be drawn before the check ends
+                        return new List<UpdateInfo>();
+                    };
+                    CheckAll(false);        // a user check: notes work and carries the known share
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3000) };
+                    after.Tick += (s2, e2) =>
+                    {
+                        after.Stop();
+                        lines.Add(BandFootLine("after"));
+                        harnessUpdateCheck = null;
+                        HarnessFinish(lines);
+                    };
+                    after.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "jobfollow")
+            {
+                // "jobfollow": a job with fake bytes ends, then a follow-up Exec and Refresh.
+                // The band must live through the job boundary and both steps, then fade.
+                // HD2QD_WHEEL_OUT: before / during_job / after_job / after_refresh / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    Updates.AtStart = false;
+                    lines.Add(BandLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessCmd = () => { System.Threading.Thread.Sleep(250); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    _ = BeginJob("Harness download", "site");
+                    var progress = JobProgress();
+                    int step = 0;
+                    var feed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                    feed.Tick += (s2, e2) =>
+                    {
+                        step++;
+                        progress(step * 200, 1000);
+                        if (step < 5) return;
+                        feed.Stop();
+                        var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                        during.Tick += (s3, e3) =>
+                        {
+                            during.Stop();
+                            lines.Add(BandLine("during_job"));
+                            EndJob();
+                            // read after the fade window a hidden band would already be gone
+                            var boundary = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+                            boundary.Tick += (s4, e4) =>
+                            {
+                                boundary.Stop();
+                                lines.Add(BandLine("after_job"));
+                                _ = Act(() => new CliResult { Code = 0, Out = "" }, false);
+                                var refreshed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
+                                refreshed.Tick += (s5, e5) =>
+                                {
+                                    refreshed.Stop();
+                                    lines.Add(BandLine("after_refresh"));
+                                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
+                                    after.Tick += (s6, e6) =>
+                                    {
+                                        after.Stop();
+                                        harnessCmd = null;
+                                        lines.Add(BandLine("after"));
+                                        HarnessFinish(lines);
+                                    };
+                                    after.Start();
+                                };
+                                refreshed.Start();
+                            };
+                            boundary.Start();
+                        };
+                        during.Start();
+                    };
+                    feed.Start();
                 };
                 before.Start();
                 return;
@@ -2660,7 +2950,14 @@ namespace QuickDeploy
         async Task<T> Queued<T>(Func<T> work)
         {
             await gate.WaitAsync();
-            try { return await Task.Run(work); }
+            try
+            {
+                // harness only: a timed fake command, so an operation's steps can be measured
+                // without the real CLI (the real parse/render after it still runs).
+                if (harnessCmd != null && typeof(T) == typeof(CliResult))
+                    return (T)(object)await Task.Run(harnessCmd);
+                return await Task.Run(work);
+            }
             finally { gate.Release(); }
         }
 
@@ -2670,6 +2967,7 @@ namespace QuickDeploy
         {
             if (refreshing) { refreshAgain = true; return; }
             refreshing = true;
+            NoteWork();
             if (st == null) Foot(Texts.Get("reading"), "Muted");
             try
             {
@@ -2687,6 +2985,7 @@ namespace QuickDeploy
                         // any more, so it is taken away rather than left standing there looking
                         // current, and the reading goes on until it works (the user, 2026-10-25)
                         Lost(Last(r.Message));
+                        NoteWork();
                         return;
                     }
                     Found();
@@ -2696,7 +2995,7 @@ namespace QuickDeploy
                     if (waiting > 0) { refreshAgain = true; await Task.Delay(250); continue; }
                     State read;
                     try { read = Cli.ReadState(r.Out); }
-                    catch (FormatException e) { Foot(Texts.F("failed", e.Message), "Yellow"); return; }
+                    catch (FormatException e) { Foot(Texts.F("failed", e.Message), "Yellow"); NoteWork(); return; }
                     // the scripts not read yet: what was known of them stays on show until they are
                     if (read.LuaPending && st?.Lua != null)
                     {
@@ -2710,6 +3009,7 @@ namespace QuickDeploy
                     fromSaved = false;
                     Mark("state parsed");
                     Render();
+                    NoteWork();                 // the state read and its render end the operation
                     Mark("rendered");
                     SwitchShown(readNo);
                     RememberTitles();
@@ -3039,8 +3339,8 @@ namespace QuickDeploy
         /// move to the top, a rename, Prefer this; the user, 2026-11-06: "列表闪来闪去").</summary>
         async Task<CliResult> Exec(Func<CliResult> work)
         {
+            NoteWork();
             busy = true;
-            busyClock = Stopwatch.StartNew();
             Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = false;
             // the button does not just lose the pointer: it is grey at once, so a click cannot be
             // sent into a busy window by the keyboard either (the user, 2026-12-06: a click on
@@ -3063,10 +3363,9 @@ namespace QuickDeploy
                 slow.Stop();
                 quietUntil = DateTime.Now.AddSeconds(1.5);
                 busy = false;
-                busyClock?.Stop();
                 Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = true;
                 SetEnabled(true);
-                BandSet();
+                NoteWork();
             }
             return r;
         }
@@ -3099,6 +3398,7 @@ namespace QuickDeploy
             if (Refused(r)) return false;
             if (done && r.Ok) lastDone = Texts.F("took", Last(r.Out), Seconds(clock.Elapsed.TotalSeconds));
             Refresh();
+            NoteWork();                 // the state read it started is part of this operation
             var m3 = Mdl3Said(out bool bad);
             if (m3 != null)
             {
@@ -3149,6 +3449,7 @@ namespace QuickDeploy
             var m = st?.Mods.FirstOrDefault(x => x.Id == id);
             if (m == null || busy) return;
             if (args.Length > 0 && args[0] == "disable" && !DependentsAgree(id, "dep_off_ask", "dep_off_go")) return;
+            NoteWork();
             local(m);
             m.Assumed = m.Enabled ? "pending" : "off";
             // its translation packs go off with it and come back with it, as the command line does
@@ -3166,12 +3467,15 @@ namespace QuickDeploy
             if (id == selectedId)
                 foreach (var c in Motion.Under<CheckBox>(Detail).Where(x => x.Style == sw)) Motion.Slide(c);
             waiting++;
+            NoteWork();
             RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
+            NoteWork();
             quietUntil = DateTime.Now.AddSeconds(1.5);
             Refused(r);
             Refresh();
+            NoteWork();
         }
 
         /// <summary>Says a refusal; true when it took over (the game folder is asked for).</summary>
@@ -7693,6 +7997,8 @@ namespace QuickDeploy
         {
             if (checking || busy) return;
             checking = true;
+            userChecking = !atStart;   // only the user's check is a visible operation; the window's own is not
+            if (!atStart) NoteWork();       // the check is one operation, from its first step on; an automatic check is silent
             UpdatesBtn.Content = Texts.Get("up_checking_btn");
             UpdatesBtn.IsEnabled = false;
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -7712,13 +8018,21 @@ namespace QuickDeploy
                 // then what Nexus Mods knows the archives as (Fingerprints)
                 (lib, known) = await Fingerprinted(lib, null);
                 foreach (var m in lib.Mods) was[m.Id] = CheckedAs(m.Path, m.Nexus?.Version ?? m.GitHub?.Tag, Origins.Of(m).Page);
-                found = await Task.Run(() => Updates.Check(lib, (i, n) =>
-                    Dispatcher.BeginInvoke(new Action(() => Foot(Texts.F("up_progress", i, n), "Blue"))), learn: false));
+                Action<int, int> progress = (i, n) => Dispatcher.BeginInvoke(new Action(() => UpdateProgress(i, n, atStart)));
+                found = await Task.Run(() =>
+                {
+                    // harness only: a fake check reports i/n through the callback above
+                    if (harnessUpdateCheck != null) { harnessUpdateCheck(progress); return new List<UpdateInfo>(); }
+                    return Updates.Check(lib, progress, learn: false);
+                });
             }
             catch (Exception x) when (x is ModError || x is IOException || x is FormatException || x is UnauthorizedAccessException) { failed = x.Message; }
             finally
             {
                 checking = false;
+                userChecking = false;   // the check is over: let its scope close and the band fade
+                bandShare = null;       // the check's i/n is over: give the band back to the sweep
+                BandSet();
                 UpdatesBtn.IsEnabled = true;
                 UpdatesBtn.Content = Texts.Get("up_check");
             }
@@ -9959,6 +10273,7 @@ namespace QuickDeploy
 
         void Deploy_Click(object sender, RoutedEventArgs e)
         {
+            NoteWork();                 // the deploy's clock starts at the click, before any branch
             if (st != null && !st.OnOfficial) _ = DeployNow();
             else if (st != null && st.GameDir == null) ChooseGame();
             else _ = DeployNow();
@@ -10164,6 +10479,7 @@ namespace QuickDeploy
         async Task DropPaths(List<string> many)
         {
             if (busy) return;
+            NoteWork();                 // every file, and the library work after them, is one operation
             // a migration package is the whole library, not a mod: imported on its own
             var move = many.FirstOrDefault(IsMovePack);
             if (move != null) { RestoreMove(move); return; }
@@ -10187,9 +10503,10 @@ namespace QuickDeploy
                 PlanAfterAdd(new HashSet<string>(now.Mods.Where(m => !pathWas.TryGetValue(m.Id, out var p)
                     || !string.Equals(p, m.Path, StringComparison.OrdinalIgnoreCase) || (m.Source != null && from.Contains(m.Source))).Select(m => m.Id)));
             }
-            if (fresh.Count == 0) return;
+            if (fresh.Count == 0) { NoteWork(); return; }
             Current(fresh[0].Id);
             AdviseDrive(fresh);
+            NoteWork();
         }
 
         const string ArchivePatterns = "*.zip;*.7z;*.rar;*.tar;*.gz;*.xz";

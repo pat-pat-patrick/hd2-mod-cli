@@ -127,14 +127,15 @@ namespace QuickDeploy
         double? JobShare() => job == null ? 0 : (job.Stage == "download" || job.Stage == "pack" || job.Stage == "restore") && job.Total > 0
                                                 ? job.Done / (double)job.Total : (double?)null;
 
-        /// <summary>The footer's band: a job always, a command once it has been busy 300 ms. The
-        /// one writer of its visibility, called by the busy timer, the command's end and ShowJob.
-        /// It fades out rather than snapping away, and takes no height from the footer.</summary>
+        /// <summary>The footer's band: a job always, or a user operation with 300 ms or more of
+        /// aggregated active work. The one writer of its visibility, called by every step and by
+        /// the band's pulse. It fades out rather than snapping away, and takes no height.</summary>
         void BandSet()
         {
             if (BandHost == null) return;
-            int busyMs = busy ? (int)(busyClock?.ElapsedMilliseconds ?? 0) : 0;
-            bool visible = DeployGate.BandVisible(busy, busyMs, job != null);
+            int workMs = (int)work.ElapsedMs(NowMs());
+            bool visible = DeployGate.BandVisible(work.Active, workMs, job != null);
+            bool wasVisible = bandVisible;
             if (visible)
             {
                 bandHide?.Stop();
@@ -144,9 +145,9 @@ namespace QuickDeploy
                     band = new Bar(6, "Yellow", 2.4);
                     BandHost.Child = band;
                 }
-                band.Set(bandTestShare ?? (job != null ? JobShare() : null));
+                band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null));
                 BandHost.Visibility = Visibility.Visible;
-                Motion.FadeTo(BandHost, 1, 120);
+                if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
             }
             else if (bandVisible)
             {
@@ -160,6 +161,18 @@ namespace QuickDeploy
                 };
                 bandHide.Start();
             }
+        }
+
+        /// <summary>The update check's real i/n: an honest share for the band, with the percent
+        /// and the count still to go in the footer. Nothing about the time is guessed. An
+        /// automatic check (atStart) keeps only the footer: it must not show the band.</summary>
+        void UpdateProgress(int i, int n, bool atStart)
+        {
+            int pct = n > 0 ? i * 100 / n : 0;
+            Foot(Texts.F("up_progress", i, n, pct, n - i), "Blue");
+            if (atStart) return;            // the window's own check says it in the footer only
+            bandShare = n > 0 ? i / (double)n : 0;
+            NoteWork();                     // notes the step, then BandSet draws the known share
         }
 
         /// <summary>The job as it stands, wherever it shows.</summary>
@@ -189,7 +202,9 @@ namespace QuickDeploy
                 bar.Set(share);
                 if (words != null) words.Text = JobWords(false);
             }
-            BandSet();
+            // a job's bytes are work too: carry their span into the operation so the band lives
+            // past EndJob and the install/deploy/refresh that follows it, not just while the job runs
+            NoteWork();
         }
 
         /// <summary>A bar and its words for a card, kept up to date while the job goes on.</summary>
@@ -248,6 +263,7 @@ namespace QuickDeploy
             jobTicker?.Stop();
             jobTicker = null;
             job = null;
+            NoteWork();     // the job ended, the user's operation did not: keep the same band
             ShowJob();
             fetchGate.Release();
             if (shownPage == "download") RenderDownloads();

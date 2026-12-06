@@ -191,6 +191,7 @@ namespace QuickDeploy
         async Task Gone(ModRow m, bool strike, Func<string> work, string[] args)
         {
             if (st == null || busy) return;
+            NoteWork();                 // the animation that follows is part of this operation
             var id = m.Id;
             var drawn = strike ? await StrikeOut(id) : new List<(Border, Strike)>();
             if (!strike) await Task.WhenAll(RowsShowing(id).Select(r => Motion.Out(r, 140)));
@@ -211,14 +212,17 @@ namespace QuickDeploy
             RenderDetail();
             Unstrike(drawn);
             waiting++;
+            NoteWork();
             RenderDeploy();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var r = await Queued(() => work != null ? Cli.Call(work) : Cli.Run(args));
             waiting--;
+            NoteWork();
             quietUntil = DateTime.Now.AddSeconds(1.5);
             if (r.Ok && work != null) lastDone = Texts.F("took", Last(r.Out), Seconds(clock.Elapsed.TotalSeconds));
             Refused(r);
             Refresh();
+            NoteWork();
         }
     }
 }
