@@ -322,6 +322,7 @@
   "stage_plugin": "插件部署",
   "stage_action_on": "启用 {0}",
   "stage_action_off": "停用 {0}",
+  "stage_updating": "更新 {0}",
   "stage_adding": "添加 {0}（{1}/{2}）",
   "stage_removing": "移除 {0}",
   "stage_deleting": "删除 {0}",

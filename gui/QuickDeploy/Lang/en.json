@@ -335,6 +335,7 @@
   "stage_plugin": "Deploying through the plugin",
   "stage_action_on": "Enabling {0}",
   "stage_action_off": "Disabling {0}",
+  "stage_updating": "Updating {0}",
   "stage_adding": "Adding {0} ({1}/{2})",
   "stage_removing": "Removing {0}",
   "stage_deleting": "Deleting {0}",

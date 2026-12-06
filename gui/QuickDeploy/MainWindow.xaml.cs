@@ -3777,7 +3777,8 @@ namespace QuickDeploy
             // the state read it starts and that read's drawing. Every line says what is being
             // changed, so no line is only i/N.
             int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
-            StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off" : "stage_action_on", m.Name), op);
+            StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off"
+                : args.Length > 0 && args[0] == "enable" ? "stage_action_on" : "stage_updating", m.Name), op);
             NoteWork();
             local(m);
             m.Assumed = m.Enabled ? "pending" : "off";
