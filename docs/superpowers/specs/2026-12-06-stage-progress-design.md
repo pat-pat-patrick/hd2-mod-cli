@@ -94,7 +94,7 @@ Source: `gui/QuickDeploy/ListMotion.cs:191`.
 | 3 | `stage_state` | state read parsed |
 | 4 | `stage_render` | render done |
 
-Total: 4. A batch delete uses the same four stages for its single command. The confirm dialog happens before the stage clock starts.
+Total: 4. A batch delete uses the same four stages for its single command. A confirm dialog always happens before the stage clock starts.
 
 ### Add (`DropPaths`)
 
@@ -138,7 +138,8 @@ Total: 4. The plugin supplies text, not a count; no percent or ETA is shown. Thi
 
 ## Interaction with the existing band
 
-- Stage share is used only when no real `bandShare` or job share exists: `bandTestShare ?? bandShare ?? stageShare ?? job share`.
+- Stage share is used only when no real share exists: `bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare`. A real byte share (a job's `JobShare()`) and a real `bandShare` both outrank the stage share, so a stage share never masks a real download/move byte share.
+- When the fill is a stage share, neither the footer nor the band shows a percent; the existing real-share `up_progress` percent rule is unchanged.
 - The band still appears only after 300ms and stays through the final render plus the 250ms grace.
 - `StageProgress.Share` changes only on stage boundaries; the existing 280ms fill easing animates the step.
 - The footer stage line replaces the plain "Working…" line during a staged operation; the "Done" and pending lines still follow the existing rules after the operation.

@@ -16,7 +16,8 @@
 - No `%` for stage progress; real byte/item share outranks stage share.
 - Stage share is `Done / Total`, clamped; fill uses the existing 280ms ease.
 - Band still appears only after 300ms, stays through final render + 250ms grace, fades 200ms; footer height unchanged.
-- Real `bandShare` and job share outrank stage share: `bandTestShare ?? bandShare ?? stageShare ?? job share`.
+- Stage share is used only when no real share exists: `bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare`; a real byte share always outranks the stage share, never the other way round.
+- When the fill is a stage share, show no percent in the footer or on the band; the real-share `up_progress` percent rule is unchanged.
 - No stage progress for automatic background work; no fake ETA; no new progress for a single fast toggle under 300ms.
 - Both `en.json` and `zh-CN.json` updated together.
 - Full suite and Release build must pass.
@@ -98,7 +99,7 @@ State is `active`, `done`, `total`; `Current = active ? Math.Min(total, done + 1
 
 - [ ] **Step 3: Implement plumbing**
 
-Add `StageProgress stages`, `string[] stageKeys`, `double? stageShare`; `StageBegin`/`StageComplete`/`StageShow`/`StageEnd`; `BandSet` uses `bandTestShare ?? bandShare ?? stageShare ?? job share`; `PulseBand` condition includes `stages.Active`; add `stage_line`, `stage_action_on`, `stage_action_off`, `stage_adding`, `stage_removing`, `stage_deleting`, `stage_deploy_game`, `stage_deploy_target`, `stage_reading`, `stage_drawing`, `stage_preparing`, `stage_settling` in both languages. `StageShow` must always include the operation's real business detail, never only `i/N`.
+Add `StageProgress stages`, `string[] stageKeys`, `double? stageShare`; `StageBegin`/`StageComplete`/`StageShow`/`StageEnd`; `BandSet` uses `bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare` so a real byte share outranks stage share; `PulseBand` condition includes `stages.Active`; add `stage_line`, `stage_action_on`, `stage_action_off`, `stage_adding`, `stage_removing`, `stage_deleting`, `stage_deploy_game`, `stage_deploy_target`, `stage_reading`, `stage_drawing`, `stage_preparing`, `stage_settling` in both languages. `StageShow` must always include the operation's real business detail, never only `i/N`, and a stage fill shows no percent.
 
 - [ ] **Step 4: Wire `Change` and `Gone`**
 
