@@ -32,6 +32,9 @@ namespace QuickDeploy
         // the details show is selectedId, which is also where a Shift range starts
         readonly HashSet<string> picked = new HashSet<string>();
         bool busy, overMax, acrylic, checking;
+        // true only while a user-triggered check runs: the automatic check at start must stay
+        // silent, so it may not keep a work scope alive through its slow library/network steps
+        bool userChecking;
         // what was just done, for the bottom line: said by every state read in the next 10 s, so
         // the read the folder watcher starts after our own write does not put "pending" over it
         // at once (the MDL3 drop picture, 2026-11-01)
@@ -76,7 +79,10 @@ namespace QuickDeploy
         void PulseBand(object sender, EventArgs e)
         {
             long now = NowMs();
-            if (busy || waiting > 0 || refreshing) work.Note(now);
+            // a user check is one operation even between its i/n messages (library load,
+            // fingerprints, each mod's network check): keep its scope alive across those steps
+            // or the 250 ms grace closes it and every later message starts over at elapsed 0
+            if (busy || waiting > 0 || refreshing || userChecking) work.Note(now);
             work.Tick(now, 250);
             BandSet();
             if (!work.Active) bandPulse.Stop();
@@ -2709,13 +2715,16 @@ namespace QuickDeploy
                             progress(step, 4);
                             // recorded after the progress it describes has been drawn
                             Dispatcher.BeginInvoke(new Action(() => lines.Add(BandFootLine(step + "/4"))), DispatcherPriority.ContextIdle);
-                            System.Threading.Thread.Sleep(120);
+                            // a realistically slow check: each step is farther apart than the
+                            // 250 ms scope grace, so a fresh scope per message could never reach
+                            // 300 ms. The user check must carry one scope across the lot.
+                            System.Threading.Thread.Sleep(320);
                         }
                         System.Threading.Thread.Sleep(300);       // let 4/4 be drawn before the check ends
                         return new List<UpdateInfo>();
                     };
                     CheckAll(false);        // a user check: notes work and carries the known share
-                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3000) };
                     after.Tick += (s2, e2) =>
                     {
                         after.Stop();
@@ -7988,6 +7997,7 @@ namespace QuickDeploy
         {
             if (checking || busy) return;
             checking = true;
+            userChecking = !atStart;   // only the user's check is a visible operation; the window's own is not
             if (!atStart) NoteWork();       // the check is one operation, from its first step on; an automatic check is silent
             UpdatesBtn.Content = Texts.Get("up_checking_btn");
             UpdatesBtn.IsEnabled = false;
@@ -8020,6 +8030,7 @@ namespace QuickDeploy
             finally
             {
                 checking = false;
+                userChecking = false;   // the check is over: let its scope close and the band fade
                 bandShare = null;       // the check's i/n is over: give the band back to the sweep
                 BandSet();
                 UpdatesBtn.IsEnabled = true;
