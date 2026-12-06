@@ -20,7 +20,7 @@ The goal is to show one continuous band for a user-level operation, not for one 
 - `gui/QuickDeploy/MainWindow.xaml.cs:10164-10198` — `DropPaths` loops `Act(Cli.Run("add", p))`; each `Exec` is short and ends with `busy=false`, so the band hides between files.
 - `gui/QuickDeploy/MainWindow.xaml.cs:2669-2735` — `Refresh()` performs a queued `Cli.Run("state")`, parses, renders, and may loop while `waiting > 0`. Its duration is not part of any progress signal today.
 - `gui/QuickDeploy/MainWindow.xaml.cs:9960-9973` — `Deploy_Click` → `DeployNow` → `Act` → `Exec`. The official deploy body loads the library, prepares protected/session mods, runs `Deploy.Run`, and builds the footer message; none of these stages signal the band.
-- `gui/QuickDeploy/TargetView.cs:104-120` — target deploy installs `host["progress"]` as a footer callback only; it does not signal the band or provide a share. `PluginTargets.Deploy` can be long (e.g. compiling code mods), but `BusySet` is not called from the callback.
+- `gui/QuickDeploy/TargetView.cs:104-120` — plugin deploy target (部署目标) installs `host["progress"]` as a footer callback only; it does not signal the band or provide a share. `PluginTargets.Deploy` can be long (e.g. compiling code mods), but `BusySet` is not called from the callback.
 - `gui/QuickDeploy/MainWindow.xaml.cs:3090-3109` — after `Exec` returns, `Act` handles refusals, sets `lastDone`, calls `Refresh()`, and merges the MDL3 note after the state read. `BandSet` only saw the `Exec` window.
 
 ## Fixed flow shapes
@@ -89,7 +89,7 @@ No wall-clock dependency lives in core; the GUI supplies milliseconds.
 - `DeployGate.BandVisible` keeps the same rule `hasJob || (workActive && workMs >= 300)` but its first two arguments are renamed to `workActive` / `workMs` to reflect the new source.
 - `BandSet()` computes `active = work.Active || job != null`, `workMs = work.ElapsedMs(NowMs())`, and shows the band through the existing `Bar`.
 - For a deploy, the delay before show is measured from `Deploy_Click`, not from the first `Exec` tick. A short command plus a slow state read can therefore still reach 300ms and show a band. If the user lacks a game folder and `ChooseGame()` opens a picker, that dialog is the user's own wait and is not counted as manager work.
-- Target deploy's `host["progress"]` callback calls `NoteWork()` on each progress message, so a plugin that works for seconds keeps the same band alive. The message remains in the footer; the band keeps the 2400ms packet because the plugin supplies text, not a share.
+- Plugin deploy target (部署目标)'s `host["progress"]` callback calls `NoteWork()` on each progress message, so a plugin that works for seconds keeps the same band alive. The message remains in the footer; the band keeps the 2400ms packet because the plugin supplies text, not a share.
 - A 60ms `bandPulse` timer runs while the band is visible. Each tick calls `work.Tick(NowMs(), 250)` then `BandSet()`. The 250ms grace bridges gaps between steps and between `Exec` and `Refresh`; after the final step the band fades out over 200ms as today.
 - Known share remains only for `job`; all other work uses the 2400ms Yellow packet.
 
@@ -119,7 +119,7 @@ The Deploy button continues to use `DeployGate.Enabled(busy, waiting, fromSaved,
 The user approved the first eight items of the progress audit. In this design:
 
 1. Official deploy: band from click through `Exec`, MDL3/refusal handling, `Refresh`, render.
-2. Target deploy: same, with every plugin `host["progress"]` message keeping the operation alive.
+2. Plugin deploy target (部署目标): same, with every plugin `host["progress"]` message keeping the operation alive.
 3. Launch with pending changes: all deploy preparation and launch hand-off steps are one operation.
 4. Add/import: every file in `DropPaths`, plus final `Library.Load`/`PlanAfterAdd`/`AdviseDrive`, is one operation.
 5. Remove/delete: `Gone` animation, local mutation, command, `Refresh`, render; multi-remove is one operation.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the footer progress band represent the full user operation across deploy, target deploy, launch, add, remove, downloads, update checks, and move packages.
+**Goal:** Make the footer progress band represent the full user operation across deploy, plugin deploy target (部署目标), launch, add, remove, downloads, update checks, and move packages.
 
 **Architecture:** Add a pure `WorkScope` in core; signal every click/step with `NoteWork()`; `BandSet()` reads aggregated work time and an optional honest share. The existing 6px Yellow overlay, 2400ms sweep, 280ms known-share fill, and 200ms fade stay unchanged.
 
@@ -55,7 +55,7 @@
 
 ---
 
-### Task 3: Wire deploy, target deploy, launch, add, remove
+### Task 3: Wire deploy, plugin deploy target (部署目标), launch, add, remove
 
 **Files:** `gui/QuickDeploy/MainWindow.xaml.cs`, `gui/QuickDeploy/ListMotion.cs`, `gui/QuickDeploy/TargetView.cs`, `gui/QuickDeploy/Downloading.cs`.
 **Interfaces:** Consumes `WorkScope`, `DeployGate.BandVisible(workActive, workMs, hasJob)`; produces harness `busyflow`, `deployband`, `targetband`.
