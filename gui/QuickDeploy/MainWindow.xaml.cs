@@ -43,6 +43,9 @@ namespace QuickDeploy
         // HD2QD_CLICK_TEST=busyband: a known share for its fake command, so the band's fill can be
         // read; null in the window's own work (a command's progress is not known)
         double? bandTestShare;
+        // the update check's real i/n share of the band; cleared when the check ends. Otherwise
+        // the band's fill comes only from a download/move job's real bytes.
+        double? bandShare;
         // the footer's band: made on first use, driven by the one BandSet decision
         Bar band;
         bool bandVisible;
@@ -79,9 +82,12 @@ namespace QuickDeploy
             if (!work.Active) bandPulse.Stop();
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
-        // read and a plugin target deploy, so their timing is deterministic. Null in normal use.
+        // read, a plugin target deploy and an update check, so their timing is deterministic.
+        // Null in normal use.
         static Func<CliResult> harnessCmd;
         static Action<Dictionary<string, object>> harnessTargetDeploy;
+        // the fake check reports i/n through the callback the real check would have used
+        static Func<Action<int, int>, List<UpdateInfo>> harnessUpdateCheck;
         /// <summary>The loader panel's i button: it opens the details (LoaderInfo).</summary>
         FrameworkElement loaderInfoBtn;
         /// <summary>The details, while open: the left column is drawn anew on every state, and the popup
@@ -375,6 +381,9 @@ namespace QuickDeploy
             return when + "\tvisible=" + visible + "\tenabled=" + enabled + "\tfooterHeight="
                    + height.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "\tshare=" + share;
         }
+
+        /// <summary>The band line plus the footer's words, for the update-check harness.</summary>
+        string BandFootLine(string when) => BandLine(when) + "\tfoot=" + FootText.Text;
 
         /// <summary>Write the harness's lines to HD2QD_WHEEL_OUT and close the window.</summary>
         void HarnessFinish(List<string> lines)
@@ -2676,6 +2685,108 @@ namespace QuickDeploy
                         after.Start();
                     };
                     during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "updateband")
+            {
+                // "updateband": a fake check reports 0/4 .. 4/4 through the real progress
+                // callback. The band must carry the known share and the footer the percent and
+                // the count left. HD2QD_WHEEL_OUT: before / 0/4 .. 4/4 / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    Updates.AtStart = false;         // no second check at five seconds
+                    lines.Add(BandFootLine("before"));
+                    harnessUpdateCheck = progress =>
+                    {
+                        for (int i = 0; i <= 4; i++)
+                        {
+                            int step = i;
+                            progress(step, 4);
+                            // recorded after the progress it describes has been drawn
+                            Dispatcher.BeginInvoke(new Action(() => lines.Add(BandFootLine(step + "/4"))), DispatcherPriority.ContextIdle);
+                            System.Threading.Thread.Sleep(120);
+                        }
+                        System.Threading.Thread.Sleep(300);       // let 4/4 be drawn before the check ends
+                        return new List<UpdateInfo>();
+                    };
+                    CheckAll(true);
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+                    after.Tick += (s2, e2) =>
+                    {
+                        after.Stop();
+                        lines.Add(BandFootLine("after"));
+                        harnessUpdateCheck = null;
+                        HarnessFinish(lines);
+                    };
+                    after.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "jobfollow")
+            {
+                // "jobfollow": a job with fake bytes ends, then a follow-up Exec and Refresh.
+                // The band must live through the job boundary and both steps, then fade.
+                // HD2QD_WHEEL_OUT: before / during_job / after_job / after_refresh / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    Updates.AtStart = false;
+                    lines.Add(BandLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessCmd = () => { System.Threading.Thread.Sleep(250); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    _ = BeginJob("Harness download", "site");
+                    var progress = JobProgress();
+                    int step = 0;
+                    var feed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                    feed.Tick += (s2, e2) =>
+                    {
+                        step++;
+                        progress(step * 200, 1000);
+                        if (step < 5) return;
+                        feed.Stop();
+                        var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                        during.Tick += (s3, e3) =>
+                        {
+                            during.Stop();
+                            lines.Add(BandLine("during_job"));
+                            EndJob();
+                            // read after the fade window a hidden band would already be gone
+                            var boundary = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+                            boundary.Tick += (s4, e4) =>
+                            {
+                                boundary.Stop();
+                                lines.Add(BandLine("after_job"));
+                                _ = Act(() => new CliResult { Code = 0, Out = "" }, false);
+                                var refreshed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
+                                refreshed.Tick += (s5, e5) =>
+                                {
+                                    refreshed.Stop();
+                                    lines.Add(BandLine("after_refresh"));
+                                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
+                                    after.Tick += (s6, e6) =>
+                                    {
+                                        after.Stop();
+                                        harnessCmd = null;
+                                        lines.Add(BandLine("after"));
+                                        HarnessFinish(lines);
+                                    };
+                                    after.Start();
+                                };
+                                refreshed.Start();
+                            };
+                            boundary.Start();
+                        };
+                        during.Start();
+                    };
+                    feed.Start();
                 };
                 before.Start();
                 return;
@@ -7877,6 +7988,7 @@ namespace QuickDeploy
         {
             if (checking || busy) return;
             checking = true;
+            NoteWork();                 // the check is one operation, from its first step on
             UpdatesBtn.Content = Texts.Get("up_checking_btn");
             UpdatesBtn.IsEnabled = false;
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -7896,13 +8008,20 @@ namespace QuickDeploy
                 // then what Nexus Mods knows the archives as (Fingerprints)
                 (lib, known) = await Fingerprinted(lib, null);
                 foreach (var m in lib.Mods) was[m.Id] = CheckedAs(m.Path, m.Nexus?.Version ?? m.GitHub?.Tag, Origins.Of(m).Page);
-                found = await Task.Run(() => Updates.Check(lib, (i, n) =>
-                    Dispatcher.BeginInvoke(new Action(() => Foot(Texts.F("up_progress", i, n), "Blue"))), learn: false));
+                Action<int, int> progress = (i, n) => Dispatcher.BeginInvoke(new Action(() => UpdateProgress(i, n)));
+                found = await Task.Run(() =>
+                {
+                    // harness only: a fake check reports i/n through the callback above
+                    if (harnessUpdateCheck != null) { harnessUpdateCheck(progress); return new List<UpdateInfo>(); }
+                    return Updates.Check(lib, progress, learn: false);
+                });
             }
             catch (Exception x) when (x is ModError || x is IOException || x is FormatException || x is UnauthorizedAccessException) { failed = x.Message; }
             finally
             {
                 checking = false;
+                bandShare = null;       // the check's i/n is over: give the band back to the sweep
+                BandSet();
                 UpdatesBtn.IsEnabled = true;
                 UpdatesBtn.Content = Texts.Get("up_check");
             }

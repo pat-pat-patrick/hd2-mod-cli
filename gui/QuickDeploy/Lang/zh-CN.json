@@ -989,7 +989,7 @@
   "remove": "从库中移除",
   "up_check": "检查更新",
   "up_checking_btn": "正在检查…",
-  "up_progress": "正在检查更新：{0} / {1}",
+  "up_progress": "正在检查更新：{0} / {1}（{2}%，剩余 {3}）",
   "up_check_row_tip": "检查该 mod 是否有新版本。",
   "up_row_update": "有新版本",
   "up_row_get": "有新版本 {0}，点击安装。",

@@ -145,7 +145,7 @@ namespace QuickDeploy
                     band = new Bar(6, "Yellow", 2.4);
                     BandHost.Child = band;
                 }
-                band.Set(bandTestShare ?? (job != null ? JobShare() : null));
+                band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null));
                 BandHost.Visibility = Visibility.Visible;
                 if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
             }
@@ -161,6 +161,16 @@ namespace QuickDeploy
                 };
                 bandHide.Start();
             }
+        }
+
+        /// <summary>The update check's real i/n: an honest share for the band, with the percent
+        /// and the count still to go in the footer. Nothing about the time is guessed.</summary>
+        void UpdateProgress(int i, int n)
+        {
+            bandShare = n > 0 ? i / (double)n : 0;
+            int pct = n > 0 ? i * 100 / n : 0;
+            Foot(Texts.F("up_progress", i, n, pct, n - i), "Blue");
+            NoteWork();                 // the check is one operation, and this is a step of it
         }
 
         /// <summary>The job as it stands, wherever it shows.</summary>
@@ -190,7 +200,9 @@ namespace QuickDeploy
                 bar.Set(share);
                 if (words != null) words.Text = JobWords(false);
             }
-            BandSet();
+            // a job's bytes are work too: carry their span into the operation so the band lives
+            // past EndJob and the install/deploy/refresh that follows it, not just while the job runs
+            NoteWork();
         }
 
         /// <summary>A bar and its words for a card, kept up to date while the job goes on.</summary>
@@ -249,6 +261,7 @@ namespace QuickDeploy
             jobTicker?.Stop();
             jobTicker = null;
             job = null;
+            NoteWork();     // the job ended, the user's operation did not: keep the same band
             ShowJob();
             fetchGate.Release();
             if (shownPage == "download") RenderDownloads();
