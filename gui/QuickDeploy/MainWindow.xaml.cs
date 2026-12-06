@@ -49,6 +49,25 @@ namespace QuickDeploy
         // the update check's real i/n share of the band; cleared when the check ends. Otherwise
         // the band's fill comes only from a download/move job's real bytes.
         double? bandShare;
+        // the operation in hand counted in stages (a switch, an add, a remove, a deploy): the
+        // stage names in order, the thing being worked on, which every stage line carries, and
+        // the band's share of finished stages. Kept after the last stage so the band fades out
+        // on its last step: the model clears its own share when the operation ends. A real
+        // byte share always outranks it.
+        readonly StageProgress stages = new StageProgress();
+        string[] stageKeys;
+        string stageDetail;
+        double? stageShare;
+        // the last stage line the footer said in this operation, so the band's rise and the
+        // operation's own stage boundary do not say the same stage twice
+        string stageSaid;
+        int stageOp;
+        // the staged operation's next steps, run by the state read it started and by no other:
+        // a watcher's read must not move an operation's stages on. Null between operations.
+        Action stageParsed, stageDrawn;
+        // HD2QD_CLICK_TEST stage harnesses only: every stage line as the footer says it, so a
+        // test outside can read the whole sequence. Null in normal use.
+        Action<string> harnessStage;
         // the footer's band: made on first use, driven by the one BandSet decision
         Bar band;
         bool bandVisible;
@@ -81,11 +100,79 @@ namespace QuickDeploy
             long now = NowMs();
             // a user check is one operation even between its i/n messages (library load,
             // fingerprints, each mod's network check): keep its scope alive across those steps
-            // or the 250 ms grace closes it and every later message starts over at elapsed 0
-            if (busy || waiting > 0 || refreshing || userChecking) work.Note(now);
+            // or the 250 ms grace closes it and every later message starts over at elapsed 0.
+            // The stages in hand are one operation too, however far apart their ends are.
+            if (busy || waiting > 0 || refreshing || userChecking || stages.Active) work.Note(now);
             work.Tick(now, 250);
             BandSet();
             if (!work.Active) bandPulse.Stop();
+        }
+        /// <summary>Starts an operation counted in stages, named in order: its clock starts at
+        /// the click, its stage lines are said by <see cref="StageShow"/> once the band is up.
+        /// The counting itself is never gated: only the footer's line waits.</summary>
+        int StageBegin(params string[] keys)
+        {
+            stages.Begin(keys.Length);
+            stageKeys = keys;
+            stageDetail = null;
+            stageSaid = null;
+            stageShare = 0;
+            return ++stageOp;
+        }
+        /// <summary>The operation's business content, said on every stage line: the mod and the
+        /// action, the file being added, the target. A stage line is never only i/N. Without a
+        /// detail the stage in hand is said again with the one already known. Nothing is said
+        /// until the band is up: a fast toggle under 300 ms keeps the footer's own line.</summary>
+        void StageShow(string detail = null, int op = 0)
+        {
+            if (op != 0 && op != stageOp) return;
+            if (detail != null) stageDetail = detail;
+            if (!StageFoot()) return;
+            if (FootText.Text == stageSaid) return;     // the band's rise already said this stage
+            stageSaid = FootText.Text;
+            harnessStage?.Invoke(stageSaid);
+        }
+        /// <summary>A stage finished: the band's stage share moves to it. The stage now in hand
+        /// is named by the operation's own <see cref="StageShow"/> at its next boundary.</summary>
+        void StageComplete(int op = 0)
+        {
+            if (op != 0 && op != stageOp) return;
+            if (!stages.Active) return;
+            stages.Complete();
+            stageShare = stages.Share;
+            NoteWork();                 // a step of the operation: the band redraws its fill
+        }
+        /// <summary>The operation's last stage: the band keeps the final step while it fades out;
+        /// the operation itself says the footer's line, as the state read's drawing did. The
+        /// share is read before the model clears it.</summary>
+        void StageEnd(int op = 0)
+        {
+            if (op != 0 && op != stageOp) return;
+            if (!stages.Active) return;
+            stageShare = stages.Share;
+            stages.End();
+            stageKeys = null;
+            stageDetail = null;
+            stageSaid = null;
+            NoteWork();
+            if (!bandVisible) stageShare = null;   // no band is left to keep a last step for
+        }
+        /// <summary>A stage boundary the command reached off the window's thread (the deploy's
+        /// work runs outside the window): counted and said on the window's thread, in the order
+        /// the command reached it. A stale operation's boundary moves nothing.</summary>
+        void StageBoundary(int op) =>
+            Dispatcher.BeginInvoke(new Action(() => { StageComplete(op); StageShow(null, op); }));
+        /// <summary>The footer's line for the stage in hand: its counted place, its name and the
+        /// operation's real business content (never only i/N). False when no stage is in hand,
+        /// and while the band is down: the stage is said only once the operation has shown it is
+        /// worth waiting for (300 ms of work), the same threshold as the band, so a fast toggle
+        /// under 300 ms never flashes a stage line or a band.</summary>
+        bool StageFoot()
+        {
+            if (!bandVisible || !stages.Active || stageKeys == null || stageDetail == null) return false;
+            int i = Math.Min(stages.Current, stageKeys.Length);
+            Foot(Texts.F("stage_line", i, stages.Total, Texts.Get(stageKeys[i - 1]), stageDetail), "Blue");
+            return true;
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
         // read, a plugin target deploy and an update check, so their timing is deterministic.
@@ -94,6 +181,12 @@ namespace QuickDeploy
         static Action<Dictionary<string, object>> harnessTargetDeploy;
         // the fake check reports i/n through the callback the real check would have used
         static Func<Action<int, int>, List<UpdateInfo>> harnessUpdateCheck;
+        // stage harnesses only: stand-ins for a deploy's own long calls (the one that writes to a
+        // game folder, the ones that need a plugin), so the deploy's stages can be timed without
+        // writing anywhere or adding a plugin. Null in normal use.
+        static Func<string> harnessDeploy;
+        static Func<Dictionary<string, object>, PluginTargets.Offer> harnessTargetResolve;
+        static Func<Dictionary<string, object>, Dictionary<string, object>> harnessPluginTarget;
         /// <summary>The loader panel's i button: it opens the details (LoaderInfo).</summary>
         FrameworkElement loaderInfoBtn;
         /// <summary>The details, while open: the left column is drawn anew on every state, and the popup
@@ -2800,6 +2893,209 @@ namespace QuickDeploy
                 before.Start();
                 return;
             }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagechange")
+            {
+                // "stagechange": first a change whose whole work is under 300 ms (a command and
+                // a state read that return at once): neither the band nor a stage line may
+                // appear. Then one past 300 ms: the band comes up and the stage in hand is said
+                // from then on, never from the click. A fake command stands in for the real one.
+                // HD2QD_WHEEL_OUT: before / fast / fast_after / slow_early / one line per stage
+                // as the footer says it / during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    // the fast change: no step of it reaches 300 ms, so no band and no stage line
+                    st.Mods.Add(new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false });
+                    harnessCmd = () => new CliResult { Code = 0, Out = harnessStateJson };
+                    Change("harness", c => c.Enabled = !c.Enabled, "enable", "harness");
+                    var fast = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                    fast.Tick += (s2, e2) =>
+                    {
+                        fast.Stop();
+                        lines.Add(BandFootLine("fast"));
+                        var settled = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+                        settled.Tick += (s3, e3) =>
+                        {
+                            settled.Stop();
+                            lines.Add(BandFootLine("fast_after"));
+                            // the slow change: its command well past 300 ms, so the band appears
+                            // and the stage in hand is said once it does
+                            st.Mods.Add(new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false });
+                            harnessCmd = () => { System.Threading.Thread.Sleep(450); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                            Change("harness", c => c.Enabled = !c.Enabled, "enable", "harness");
+                            var early = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                            early.Tick += (s4, e4) =>
+                            {
+                                early.Stop();
+                                lines.Add(BandFootLine("slow_early"));
+                                var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                                during.Tick += (s5, e5) =>
+                                {
+                                    during.Stop();
+                                    lines.Add(BandFootLine("during"));
+                                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2400) };
+                                    after.Tick += (s6, e6) =>
+                                    {
+                                        after.Stop();
+                                        harnessStage = null;
+                                        harnessCmd = null;
+                                        lines.Add(BandFootLine("after"));
+                                        HarnessFinish(lines);
+                                    };
+                                    after.Start();
+                                };
+                                during.Start();
+                            };
+                            early.Start();
+                        };
+                        settled.Start();
+                    };
+                    fast.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stageadd")
+            {
+                // "stageadd": two dropped files, their counted stages with the real file name and
+                // place (1/2, 2/2) and the band's stage fill, said from the band's rise (a stage
+                // finished under 300 ms is not named). A fake add stands in for each file.
+                // HD2QD_WHEEL_OUT: before / one line per stage / during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessCmd = () => { System.Threading.Thread.Sleep(300); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    _ = DropPaths(new List<string> { @"C:\harness\Cape 1.2.zip", @"C:\harness\Cape 1.3.zip" });
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(520) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandFootLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2300) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessStage = null;
+                            harnessCmd = null;
+                            lines.Add(BandFootLine("after"));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagedeploy")
+            {
+                // "stagedeploy": the official deploy's four counted stages. A fake Deploy.Run
+                // stands in for the one step that writes to a game folder; the library load and
+                // the state read are the real ones. Every stage line names where it deploys and
+                // how many files wait. HD2QD_WHEEL_OUT: before / one line per stage / during /
+                // after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    if (st != null) st.Target = "official";
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessDeploy = () => { System.Threading.Thread.Sleep(600); return "harness deploy"; };
+                    Deploy_Click(null, null);
+                    // the four stages the operation was begun with, in order (准备 部署文件
+                    // 读取状态 渲染): the footer names only those the band was up for, so the
+                    // wiring itself is recorded here as well
+                    lines.Add("keys\t" + string.Join("|", (stageKeys ?? new string[0]).Select(k2 => Texts.Get(k2))));
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandFootLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessStage = null;
+                            harnessDeploy = null;
+                            lines.Add(BandFootLine("after"));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagetarget")
+            {
+                // "stagetarget": the 部署目标's four counted stages. A fake plugin whose lookup
+                // takes past the band's 300 ms, and whose deploy reports host["progress"] words
+                // (a plugin supplies text, not a share): every stage line says the target and
+                // the plugin's last words. HD2QD_WHEEL_OUT: before / one line per stage /
+                // during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    st.Target = "hellforge";
+                    st.TargetTitle = "HellForge";
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessTargetResolve = host =>
+                    {
+                        System.Threading.Thread.Sleep(350);
+                        return new PluginTargets.Offer { Id = "hellforge", Title = "HellForge", Found = true };
+                    };
+                    harnessPluginTarget = host =>
+                    {
+                        var report = (Action<string>)host["progress"];
+                        for (int i = 1; i <= 6; i++)
+                        {
+                            System.Threading.Thread.Sleep(150);
+                            report("compiling " + i);
+                        }
+                        return new Dictionary<string, object> { ["said"] = "harness target deploy" };
+                    };
+                    _ = DeployToTarget();
+                    // the four stages the operation was begun with, in order (解析插件 插件部署
+                    // 读取状态 渲染), whatever the footer's 300 ms gate names
+                    lines.Add("keys\t" + string.Join("|", (stageKeys ?? new string[0]).Select(k2 => Texts.Get(k2))));
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandFootLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessStage = null;
+                            harnessTargetResolve = null;
+                            harnessPluginTarget = null;
+                            lines.Add(BandFootLine("after"));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
             if (!int.TryParse(Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST"), out var n)) return;
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             t.Tick += (s, e) =>
@@ -3008,9 +3304,20 @@ namespace QuickDeploy
                     stateJson = r.Out;
                     fromSaved = false;
                     Mark("state parsed");
+                    // the operation's own read, never a watcher's: one stage each for the read
+                    // parsed and for the drawing it ends, and once only
+                    var parsed = stageParsed;
+                    stageParsed = null;
+                    parsed?.Invoke();
                     Render();
                     NoteWork();                 // the state read and its render end the operation
                     Mark("rendered");
+                    var drawn = stageDrawn;
+                    stageDrawn = null;
+                    // a staged operation keeps the footer while its stages are in hand: a read of
+                    // its own that only follows another step says the stage in hand again
+                    if (drawn == null && stages.Active) StageFoot();
+                    drawn?.Invoke();
                     SwitchShown(readNo);
                     RememberTitles();
                     if (!st.OnOfficial && !st.TargetOffered) FallBack(st.Target);
@@ -3019,7 +3326,23 @@ namespace QuickDeploy
                     if (st.LuaPending) WarmLua();
                 } while (refreshAgain);
             }
-            finally { refreshing = false; }
+            finally
+            {
+                refreshing = false;
+                // a read that ended without reaching the stages it was armed for (a failure, a
+                // lost library) ends the operation there: its own line stays in the footer, and
+                // no later watcher's read moves a stage on
+                if (stageParsed != null || stageDrawn != null)
+                {
+                    stageParsed = null;
+                    stageDrawn = null;
+                    stageKeys = null;
+                    stageDetail = null;
+                    stageSaid = null;
+                    stages.End();
+                    stageShare = null;
+                }
+            }
             CollectWhenIdle();
             IntegritySoon();
             if (!setupDone)
@@ -3352,7 +3675,8 @@ namespace QuickDeploy
                 slow.Stop();
                 if (!busy) return;
                 SetEnabled(false);
-                Foot(Texts.Get("working"), "Blue");
+                // a staged operation says its own line: the plain working line would put it out
+                if (!stages.Active) Foot(Texts.Get("working"), "Blue");
                 BandSet();
             };
             slow.Start();
@@ -3449,6 +3773,12 @@ namespace QuickDeploy
             var m = st?.Mods.FirstOrDefault(x => x.Id == id);
             if (m == null || busy) return;
             if (args.Length > 0 && args[0] == "disable" && !DependentsAgree(id, "dep_off_ask", "dep_off_go")) return;
+            // four counted stages, from the click: what the change implies drawn, its command,
+            // the state read it starts and that read's drawing. Every line says what is being
+            // changed, so no line is only i/N.
+            int op = StageBegin("stage_local", "stage_command", "stage_state", "stage_render");
+            StageShow(Texts.F(args.Length > 0 && args[0] == "disable" ? "stage_action_off"
+                : args.Length > 0 && args[0] == "enable" ? "stage_action_on" : "stage_updating", m.Name), op);
             NoteWork();
             local(m);
             m.Assumed = m.Enabled ? "pending" : "off";
@@ -3466,14 +3796,22 @@ namespace QuickDeploy
                 foreach (var c in Motion.Under<CheckBox>(row).Where(x => x.Style == sw)) Motion.Slide(c);
             if (id == selectedId)
                 foreach (var c in Motion.Under<CheckBox>(Detail).Where(x => x.Style == sw)) Motion.Slide(c);
+            StageComplete(op);            // the local change and its drawing are done
+            StageShow(null, op);                // the command is the stage in hand
             waiting++;
             NoteWork();
             RenderDeploy();
             var r = await Queued(() => Cli.Run(args));
             waiting--;
+            StageComplete(op);            // the command is done: the state read is the stage in hand
+            StageShow(null, op);
             NoteWork();
             quietUntil = DateTime.Now.AddSeconds(1.5);
             Refused(r);
+            // its state read finishes the last two stages, and only this read: a watcher's
+            // read of the same library moves nothing on
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };     // the drawing is in hand
+            stageDrawn = () => { StageComplete(op); StageEnd(op); };
             Refresh();
             NoteWork();
         }
@@ -10279,13 +10617,43 @@ namespace QuickDeploy
             else _ = DeployNow();
         }
 
-        Task<bool> DeployNow() => st != null && !st.OnOfficial ? DeployToTarget() : Act(() => Cli.Call(() =>
+        /// <summary>The official deploy: four counted stages from the click — the library made
+        /// ready, the files written, the state read it starts and that read's drawing. Every
+        /// stage line says where it deploys and how many files wait (the read's pending count at
+        /// the click), so no line is only i/N. The write itself is one stage here.</summary>
+        async Task<bool> DeployNow()
         {
-            var lib = Library.Load();
-            // protected mods decrypted into their stage first (Protected); a session's only while one is open
-            Protected.Prepare(lib, Session.IsOpen());
-            return DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir()));
-        }), true);
+            if (st != null && !st.OnOfficial) return await DeployToTarget();
+            if (busy) return false;                 // Act would refuse at once, with no stages to end
+            int op = StageBegin("stage_prepare", "stage_deploy", "stage_state", "stage_render");
+            StageShow(Texts.F("stage_deploy_game", Texts.N(st?.Pending ?? 0)), op);
+            NoteWork();
+            // the state read the command starts finishes the last two stages, and only it: a
+            // watcher's read of the same library is not the one these callbacks are armed for
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };   // the drawing is in hand
+            stageDrawn = () => { StageComplete(op); StageEnd(op); };
+            int reads = readsStarted;
+            bool ok = await Act(() => Cli.Call(() =>
+            {
+                var lib = Library.Load();
+                // protected mods decrypted into their stage first (Protected); a session's only while one is open
+                Protected.Prepare(lib, Session.IsOpen());
+                StageBoundary(op);              // the library is ready: writing the files is in hand
+                var said = harnessDeploy != null ? harnessDeploy() : DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir()));
+                StageBoundary(op);              // the files are written: the state read is in hand
+                return said;
+            }), true);
+            // a deploy refused before its state read (no game folder, the player sent to choose
+            // one) never reaches the stages that read would finish: end them here rather than
+            // leave the band counting an operation nothing will move on
+            if (stages.Active && !refreshing && readsStarted == reads)
+            {
+                stageParsed = null;
+                stageDrawn = null;
+                StageEnd(op);
+            }
+            return ok;
+        }
 
         string DeploySaid(DeployResult r)
         {
@@ -10483,19 +10851,32 @@ namespace QuickDeploy
             // a migration package is the whole library, not a mod: imported on its own
             var move = many.FirstOrDefault(IsMovePack);
             if (move != null) { RestoreMove(move); return; }
+            // the drop's own stages, from the first file: the library read before the adds, each
+            // file added with its real name and place in the batch, then the library settled and
+            // what came in chosen. A real count of files, never a percentage.
+            var keys = new List<string> { "stage_prepare" };
+            for (int i = 0; i < many.Count; i++) keys.Add("stage_add");
+            keys.Add("stage_settle");
+            int op = StageBegin(keys.ToArray());
+            StageShow(Texts.Get("stage_preparing"), op);
             // the mods shown before: new ones, and ones the library had that the drop put into
             // the profile in use, are chosen after it
             var was = Library.Load();
             var before = new HashSet<string>(was.Mods.Where(m => Profiles.InProfile(was, m)).Select(m => m.Id));
             var pathWas = was.Mods.ToDictionary(m => m.Id, m => m.Path);
+            StageComplete(op);          // the library as it was is read
             int added = 0;
             mdl3Note = null;
-            foreach (var p in many) if (await Act(() => Cli.Run("add", p), false)) added++;
+            for (int i = 0; i < many.Count; i++)
+            {
+                StageShow(Texts.F("stage_adding", IOPath.GetFileName(many[i].TrimEnd('\\', '/')), i + 1, many.Count), op);
+                if (await Act(() => Cli.Run("add", many[i]), false)) added++;
+                StageComplete(op);      // this file is in
+            }
+            StageShow(Texts.Get("stage_settling"), op);
             var now = Library.Load();
             var fresh = now.Mods.Where(m => Profiles.InProfile(now, m) && !before.Contains(m.Id)).ToList();
             var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
-            // now, and again after the state read the adds started
-            if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
             if (added > 0)
             {
                 // the mods this drop added or replaced, or that came from a file dropped again
@@ -10503,9 +10884,18 @@ namespace QuickDeploy
                 PlanAfterAdd(new HashSet<string>(now.Mods.Where(m => !pathWas.TryGetValue(m.Id, out var p)
                     || !string.Equals(p, m.Path, StringComparison.OrdinalIgnoreCase) || (m.Source != null && from.Contains(m.Source))).Select(m => m.Id)));
             }
-            if (fresh.Count == 0) { NoteWork(); return; }
+            if (fresh.Count == 0)
+            {
+                StageComplete(op); StageEnd(op);
+                if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
+                NoteWork();
+                return;
+            }
             Current(fresh[0].Id);
             AdviseDrive(fresh);
+            StageComplete(op);          // the new library is settled and what came in is shown
+            StageEnd(op);
+            if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
             NoteWork();
         }
 
