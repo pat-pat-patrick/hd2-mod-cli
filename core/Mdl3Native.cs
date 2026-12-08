@@ -9,7 +9,7 @@ using System.Text;
 
 namespace Hd2Mod
 {
-    /// <summary>MDL3's native part, installed by the manager (the user, 2026-10-31: a player who
+    /// <summary>MDL3's native part, installed by the manager (a player who
     /// never had MDL drags its zip in and the rest is done, and later versions of MDL3 too). An
     /// MDL3 package carries BUILD.json and Native\&lt;dll&gt;; its own install.ps1 copies the DLL
     /// to %LOCALAPPDATA%\MDL3 beside config.json and install-state.json. That is done here in the
@@ -30,15 +30,15 @@ namespace Hd2Mod
     ///   system's ANSI code page (assumed: MDL3's own notes say the game's os.getenv and io.open use
     ///   it, and PUC Lua's loadlib is LoadLibraryA), while config.json is UTF-8. So a path is written
     ///   as it is when it is ASCII or that code page is UTF-8 (65001); else as its 8.3 short name when
-    ///   that is ASCII. A short name keeps Chinese characters (proven 2026-11-01: a folder named
+    ///   that is ASCII. A short name keeps Chinese characters (proven: a folder named
     ///   with two of them has itself as its short name), so for most Chinese Windows user names
     ///   there is none: the DLL then goes to a folder of this program's under %ProgramData%, whose
     ///   path is ASCII, and config.json names it there (players with Chinese user names were
-    ///   refused, 2026-11-01). A game folder with no such path is left out of config.json: the boot
+    ///   refused otherwise). A game folder with no such path is left out of config.json: the boot
     ///   then finds the game from its working folder. MDL3's own folder itself is reached through
     ///   os.getenv, so its path has to be one the code page can write; when it is not, MDL3 up to
     ///   dev.32 cannot run there and nothing is installed.
-    /// - MDL3 3.0.0-dev.33 (2026-11-04, its README and install.ps1) keeps its files under
+    /// - MDL3 3.0.0-dev.33 (its README and install.ps1) keeps its files under
     ///   %ProgramData% instead when the code page cannot write %LOCALAPPDATA%: MDL3\ (DLL,
     ///   config.json, logs) and MDL\Helldivers2 (settings, loose mods), with the rest of the
     ///   folders below. Its native host is told about that place in %LOCALAPPDATA%\MDL3\sys-paths.txt
@@ -153,8 +153,8 @@ namespace Hd2Mod
         /// <summary>The MDL3 version of the package an archive sits in (its folder, or the one above
         /// when the archive is in an option folder), "" when BUILD.json names none; null when it is in
         /// none. What makes a package MDL3's is its native DLL: a DLL in Native\ signed by MDL3's
-        /// publisher (the user, 2026-11-01: the DLL is what counts). BUILD.json only gives the
-        /// version. The boot's text is not asked: dev.25 (2026-11-01) ships it obfuscated, without
+        /// publisher. BUILD.json only gives the
+        /// version. The boot's text is not asked: dev.25 ships it obfuscated, without
         /// the first line that named it.</summary>
         public static string VersionOf(string archive)
         {

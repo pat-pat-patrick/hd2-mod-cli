@@ -9,13 +9,13 @@ using Hd2Mod;
 namespace QuickDeploy
 {
     /// <summary>Where the library deploys (core Targets, PluginTargets): a switch beside Deploy,
-    /// shown only when a plugin offers a target (the user, 2026-11-11: "官方 | HellForge"). Each
+    /// shown only when a plugin offers a target ("官方 | HellForge"). Each
     /// target keeps its own list, so the list, its conflicts and its options are the target's;
     /// Deploy, Purge and Launch go to the target in use.</summary>
     public partial class MainWindow
     {
         /// <summary>The switch between the targets, at the top of the left column, above the
-        /// library (the user, 2026-11-11: beside Deploy it did not share its height, and the place was
+        /// library (beside Deploy it did not share its height, and the place was
         /// wrong); each target as wide as the other. Null when no plugin offers a target.</summary>
         UIElement TargetSwitch()
         {
@@ -38,14 +38,14 @@ namespace QuickDeploy
             }
             return new Border
             {
-                BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 5, 0, 20),   // 5: level with the list's Group | Order bar (measured 2026-11-11)
+                BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 5, 0, 20),   // 5: level with the list's Group | Order bar
                 ToolTip = Texts.Get("target_switch_tip"), Child = row,
             };
         }
 
         /// <summary>A target switch on its way: the target chosen, until the first state read begun
         /// after it is drawn. Meanwhile the switch shows it lit, the bottom line says so and the
-        /// list is dimmed (the user, 2026-11-19: the read takes seconds, and with nothing changing
+        /// list is dimmed (the read takes seconds, and with nothing changing
         /// the switch looked broken or stuck).</summary>
         string switchingTo, switchingTitle;
         int switchReadFrom;
@@ -53,7 +53,8 @@ namespace QuickDeploy
         // save alone is milliseconds, and "0.07 s" after a wait of seconds read as untrue)
         readonly System.Diagnostics.Stopwatch switchClock = new System.Diagnostics.Stopwatch();
 
-        async void SwitchTarget(string id, string title)
+        /// <summary>then: what is done to the library after the switch, in the same save.</summary>
+        async void SwitchTarget(string id, string title, Action<Library> then = null)
         {
             if (busy || switchingTo != null) return;
             Mark("switch target: clicked");
@@ -70,6 +71,7 @@ namespace QuickDeploy
             {
                 var lib = Library.Load();
                 Targets.Switch(lib, id);
+                then?.Invoke(lib);
                 lib.Save();
                 Mark("switch target: saved");
                 return Texts.F("target_switched", title);
@@ -163,8 +165,8 @@ namespace QuickDeploy
         /// <summary>The target's game, as its plugin starts it; changes not deployed yet first, when asked.</summary>
         async Task LaunchTarget()
         {
-            // every launch and what came of it in the log (the user, 2026-11-12: "点 HellForge 启动
-            // 启动不起来", and the log said nothing)
+            // every launch and what came of it in the log (a HellForge launch failed, and the log
+            // said nothing)
             if (st.TargetRunning) { ManagerLog.Info("launch " + st.Target + ": a session is already running"); Dialog.Tell(this, Texts.F("target_running", st.TargetTitle)); return; }
             if (st.Pending > 0)
             {
@@ -240,7 +242,7 @@ namespace QuickDeploy
 
         /// <summary>Whether a mod's target is worth saying: always while a plugin offers a target;
         /// without one (the plugin removed), only for a mod made for a target no plugin offers,
-        /// which is off and locked, so the player sees why (the user, 2026-11-12: with the HellForge
+        /// which is off and locked, so the player sees why (with the HellForge
         /// plugin removed, its switch and words stayed).</summary>
         bool ShowFor(ModRow m) => m.For != null && st != null && (st.TargetOffers.Count > 0 || m.For != "official");
 
@@ -269,6 +271,41 @@ namespace QuickDeploy
             }), true, () => { if (switched) Dialog.Tell(this, said); else fellBackFrom = null; });
             // the window busy with something else: Act did nothing, so the next reading tries again
             if (act.IsCompleted && !act.Result) fellBackFrom = null;
+        }
+
+        /// <summary>Why a library mod is not in the list shown, as a sentence after a dialog's text
+        /// ("" when it is shown): made for another target, or outside the profile in use.</summary>
+        string HiddenNote(ModRow m)
+        {
+            if (m == null || st == null || m.Loader || InScope(m)) return "";
+            if (ForElsewhere(m)) return "\n\n" + Texts.F("hidden_for", m.Name, TargetName(m.For));
+            return "\n\n" + Texts.F("hidden_outside", m.Name, ProfileName(st.Profile ?? ""));
+        }
+
+        /// <summary>A mod dropped in again whose name a hidden library mod has (the list shows no
+        /// row to right-click): its way back offered instead. Made for another target: a switch
+        /// there, the mod put into that target's profile in use when outside it. Outside the
+        /// profile in use: put into it. False when the mod is shown (the usual answer is said).</summary>
+        bool DupeHidden(string name)
+        {
+            var m = st?.Mods.FirstOrDefault(x => x.Name == name);
+            if (m == null || m.Loader || InScope(m)) return false;
+            if (ForElsewhere(m))
+            {
+                var where = TargetName(m.For);
+                if (!Dialog.Ask(this, Texts.F("add_dupe_for", name, where), Texts.F("add_dupe_switch", where))) return true;
+                var id = m.Id;
+                SwitchTarget(m.For, where, lib =>
+                {
+                    var mod = lib.Mods.FirstOrDefault(x => x.Id == id);
+                    if (mod != null && lib.ProfilesOn && !Profiles.InProfile(lib, mod)) Profiles.Add(lib, new[] { mod });
+                });
+                return true;
+            }
+            var profile = ProfileName(st.Profile ?? "");
+            if (Dialog.Ask(this, Texts.F("add_dupe_outside", name, profile), Texts.F("pf_add", profile)))
+                _ = Act(() => Cli.Run("profile-add", m.Id), false);
+            return true;
         }
 
         /// <summary>"仅官方", "仅 HellForge": in Chinese a Latin name gets a space before it.</summary>
@@ -323,7 +360,7 @@ namespace QuickDeploy
             if (st == null || (st.TargetOffers.Count == 0 && !ShowFor(m))) return null;
             var other = m.Pair == null ? null : st.Mods.FirstOrDefault(x => x.Id == m.Pair);
             // its manifest says which targets it is for ("Targets"): nothing to choose, so no
-            // card (the user, 2026-11-15); its row says it ("仅限 HellForge"), and its other build
+            // card; its row says it ("仅限 HellForge"), and its other build
             // is still named
             if (m.ForDeclared && other == null) return null;
             var box = new StackPanel();
@@ -361,7 +398,7 @@ namespace QuickDeploy
                 row.Children.Add(rb);
             }
             // the space under the heading outside the frame: inside it, it pushed the choices down
-            // from the frame's top (the user, 2026-11-28)
+            // from the frame's top
             box.Children.Add(new Border { BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Margin = new Thickness(0, 8, 0, 0), Child = row });
             box.Children.Add(Small(Texts.Get("for_note"), new Thickness(0, 8, 0, 0)));
         }
@@ -382,7 +419,8 @@ namespace QuickDeploy
             foreach (var o in st?.TargetOffers ?? new List<(string Id, string Title, bool Found, string Why)>())
                 answers.Add((Texts.F("add_as_build", o.Title), new[] { "add", parts[1], "--for", o.Id }));
             var labels = answers.Select(x => x.Text).Concat(new[] { Texts.Get("cancel") }).ToArray();
-            int pick = Dialog.Choose(this, Texts.F("add_same_mod", file, string.Join(Texts.Get("sep_list"), names)), labels);
+            var hidden = string.Concat(ids.Select(id => HiddenNote(st?.Mods.FirstOrDefault(m => m.Id == id))));
+            int pick = Dialog.Choose(this, Texts.F("add_same_mod", file, string.Join(Texts.Get("sep_list"), names)) + hidden, labels);
             if (pick < 0 || pick >= answers.Count) return new CliResult { Code = 0, Out = "" };
             var args = answers[pick].Args;
             return await Exec(() => Cli.Run(args));

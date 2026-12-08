@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>A mod from GitHub checked against the repository's releases (the user, 2026-11-12:
+    /// <summary>A mod from GitHub checked against the repository's releases (for example
     /// MDL3-preview). Neither the tag nor GitHub's "latest" release is trusted: there, tags are
     /// names (Normal, BugFix, AH_SB), two releases share one commit so "latest" is a tie, and
     /// one release carries two mods (BFV Hit and Kill Feedback beside MDL3, listed first), so the
@@ -17,7 +17,7 @@ namespace Hd2Mod
     ///   1. which archive is this mod: the Guid in the manifest.json inside it (read with HTTP
     ///      ranges, about 64 KB, kept per file), the same as the installed folder's; without one,
     ///      the same file name once its digits are left out; without that, the only archive of
-    ///      its release. File names change (the user, 2026-11-12), the Guid does not (MDL3 dev.43,
+    ///      its release. File names change, the Guid does not (MDL3 dev.43,
     ///      47, 52, 57: all b0ae9d35-...).
     ///   2. which is newest: the time GitHub received the file, which no tag or edit changes.
     ///   3. what version: the tag when it holds a number, else the version in the file's name.

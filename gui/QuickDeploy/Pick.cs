@@ -7,7 +7,7 @@ using System.Windows.Interop;
 namespace QuickDeploy
 {
     /// <summary>The system's own windows for choosing a file or a folder, in their normal
-    /// size (the user, 2026-10-24: "太小了"): the shell's IFileDialog — resizable, with the
+    /// size: the shell's IFileDialog — resizable, with the
     /// navigation pane, the places bar and search — in place of the small tree the old
     /// folder browser draws. The file window is WinForms's, which uses IFileDialog on its
     /// own; the folder window asks for IFileDialog here, because WinForms's does not.</summary>
@@ -17,8 +17,8 @@ namespace QuickDeploy
         public static string File(Window owner, string title, string kind, string patterns) =>
             Choose(owner, title, kind, patterns, false)?[0];
 
-        /// <summary>One or more existing files, in the order the window gives them (the user,
-        /// 2026-11-08: adding mods from archives took only one at a time); null: cancelled.</summary>
+        /// <summary>One or more existing files, in the order the window gives them (adding
+        /// mods from archives took only one at a time); null: cancelled.</summary>
         public static string[] Files(Window owner, string title, string kind, string patterns) =>
             Choose(owner, title, kind, patterns, true);
 
@@ -55,8 +55,8 @@ namespace QuickDeploy
         /// <summary>One existing folder; start: the folder it opens in, when it is still there.</summary>
         public static string Folder(Window owner, string title, string start = null) => Folders(owner, title, start, false)?[0];
 
-        /// <summary>One or more existing folders, with Ctrl or Shift (the user's issue 13,
-        /// 2026-11-07: adding mods from folders took only one at a time); null: cancelled.</summary>
+        /// <summary>One or more existing folders, with Ctrl or Shift (issue 13:
+        /// adding mods from folders took only one at a time); null: cancelled.</summary>
         public static string[] Folders(Window owner, string title, string start = null) => Folders(owner, title, start, true);
 
         static string[] Folders(Window owner, string title, string start, bool many)

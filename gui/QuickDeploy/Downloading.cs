@@ -70,8 +70,8 @@ namespace QuickDeploy
         }
     }
 
-    /// <summary>Every download the window makes, one at a time and with the window free (the user,
-    /// 2026-11-23: "都改，用进度条"): a Nexus Mods file, a mod's update from GitHub, GameBanana,
+    /// <summary>Every download the window makes, one at a time and with the window free:
+    /// a Nexus Mods file, a mod's update from GitHub, GameBanana,
     /// ModWorkshop or a direct link, a file added from Find a mod. Each goes the same way:
     /// downloaded with its progress, unpacked, then put in the library in the changes' turn; the
     /// stage and a bar show in the footer, on the download page's card and, for Find a mod, in
@@ -120,7 +120,7 @@ namespace QuickDeploy
                                        : Texts.F("dl_progress_n", j.Site, Texts.Size(j.Done));
                     break;
             }
-            // the progress first: a long title is what the footer cuts short (the user, 2026-11-29)
+            // the progress first: a long title is what the footer cuts short
             return title && !string.IsNullOrEmpty(j.Title) ? what + " · " + j.Title : what;
         }
 
@@ -294,7 +294,7 @@ namespace QuickDeploy
             try
             {
                 bool github = m.Channel == "GitHub";
-                // (2026-11-30) a member mod: its package, through the member's plugin, put in place by replace
+                // a member mod: its package, through the member's plugin, put in place by replace
                 bool member = u.Channel == MemberPackages.Channel;
                 await BeginJob(m.Name, member ? Texts.Get("site_members") : github ? "GitHub" : m.Channel ?? "");
                 string file = null, page = null, unpacked = null, withIt = null;

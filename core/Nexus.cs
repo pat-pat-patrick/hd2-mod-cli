@@ -50,8 +50,8 @@ namespace Hd2Mod
 
         /// <summary>The name every request carries. A build anyone else makes from this source
         /// says so, because the name is registered with Nexus Mods for the builds published here
-        /// and their log would otherwise show ours for a program we did not make (the user,
-        /// 2026-10-25). Our own builds name themselves in a part of their own (private/, kept out
+        /// and their log would otherwise show ours for a program we did not make.
+        /// Our own builds name themselves in a part of their own (private/, kept out
         /// of the repository).</summary>
         public static readonly string AppName = Named();
 
@@ -86,7 +86,7 @@ namespace Hd2Mod
 
 
         /// <summary>One request to Nexus Mods' public GraphQL API (v2), where what a page shows to
-        /// anyone can be read with no key or sign-in, in every build (the user, 2026-11-03: update
+        /// anyone can be read with no key or sign-in, in every build (update
         /// checks with no registration): its data, or the first error Nexus Mods gives, in its words.</summary>
         public static Dictionary<string, object> PostGraphQL(string query, Dictionary<string, object> variables)
         {
@@ -121,7 +121,7 @@ namespace Hd2Mod
         static partial void AccountOf(string credential, ref (string Name, bool Premium)? account);
 
         // Nexus Mods' site button (Mod Manager Download) and API (v1), for the player signed in
-        // with OAuth and PKCE (NexusOAuth; Nexus Mods' API policy and their reply, 2026-10-27).
+        // with OAuth and PKCE (NexusOAuth; Nexus Mods' API policy and their reply).
         // Every request names the application and its version, and is made only for what the
         // player started. Only builds made with HAS_NEXUS have any of it.
 
@@ -210,8 +210,8 @@ namespace Hd2Mod
 
         /// <summary>A file downloaded whole into dest, or not at all. A connection that ends early
         /// gives no error on .NET Framework, only the end of the stream: the bytes are counted
-        /// against the length the server gave, and a short file is thrown away (the user,
-        /// 2026-11-01: 7z downloads failed to unpack now and then; a 7z keeps its index at the
+        /// against the length the server gave, and a short file is thrown away (for example,
+        /// 7z downloads failed to unpack now and then; a 7z keeps its index at the
         /// end, so a cut-off one cannot be read at all).</summary>
         internal static void Fetch(string uri, string dest, Action<long, long> progress = null)
         {
@@ -285,7 +285,7 @@ namespace Hd2Mod
 
         /// <summary>The first half of Install: the download and its unpacking, which take long for
         /// a big file and touch nothing but a new folder, so the window lets the player go on
-        /// meanwhile (the user, 2026-10-30). unpacking: called once the download is whole.</summary>
+        /// meanwhile. unpacking: called once the download is whole.</summary>
         public static Fetched Fetch(NxmLink link, string key, Action<long, long> progress = null, Action unpacking = null)
         {
             var f = new Fetched { Link = link, Clock = System.Diagnostics.Stopwatch.StartNew() };
@@ -330,7 +330,7 @@ namespace Hd2Mod
             }
         }
 
-        /// <summary>Every download so far, newest first (all of them, as Vortex keeps them: the user, 2026-10-25): time, Nexus mod and file,
+        /// <summary>Every download so far, newest first (all of them, as Vortex keeps them): time, Nexus mod and file,
         /// the mod's name, result (added, replaced, failed), bytes, seconds, why it failed.</summary>
         public static List<Dictionary<string, object>> History() =>
             Json.List(Store.Load("nexus.json"), "history").OfType<Dictionary<string, object>>().ToList();
@@ -356,8 +356,8 @@ namespace Hd2Mod
 
 
         /// <summary>Which of the library's mods from the same Nexus page a download is a new version
-        /// of, else null (a mod of its own). A page can hold several files that are each a mod (the
-        /// user, 2026-11-24: Transmog's Foundation, Cache and Style Library replaced each other in
+        /// of, else null (a mod of its own). A page can hold several files that are each a mod (for example,
+        /// Transmog's Foundation, Cache and Style Library replaced each other in
         /// turn), so the page alone does not say it; the file's line does, as the update check reads
         /// it from the public API (Updates.Line): the same file, or one sharing its group or name.
         /// A mod whose file is not known (added from a file, matched to the page) or no longer on

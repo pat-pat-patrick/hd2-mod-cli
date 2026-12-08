@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>The move package (MovePack; the user, 2026-11-25: "一键搬迁"): one computer's whole
+    /// <summary>The move package (MovePack): one computer's whole
     /// setup packed into a file, put in place on another with every path made over.</summary>
     public class MovePackTests : Fixture
     {

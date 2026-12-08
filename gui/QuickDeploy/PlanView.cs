@@ -12,7 +12,7 @@ using Hd2Mod;
 namespace QuickDeploy
 {
     /// <summary>An install plan on the download page (Recipes). Offered once a mod that has one is
-    /// added and something it needs is missing (the user, 2026-11-28: after the package is dropped
+    /// added and something it needs is missing (after the package is dropped
     /// in; a member package says by itself which platform it is from, so nothing guesses): each
     /// step with where it stands and the one button that moves it on, Install all for the steps
     /// that need no hand, then Deploy and launch, and what the mod's log said of the last game.</summary>
@@ -30,7 +30,7 @@ namespace QuickDeploy
         /// <summary>After mods were dropped: the plan of a mod the drop added or replaced (dropped,
         /// by id) that lacks something it needs is offered, each drop; yes shows it on the download
         /// page. Never another mod's: the question named Super Beacon or Super Callouts after a drop
-        /// of Super Holo HUD (the user, 2026-11-29).</summary>
+        /// of Super Holo HUD.</summary>
         async void PlanAfterAdd(HashSet<string> dropped)
         {
             // the author's list read again at most every hour: a new HUD may need new things
@@ -51,7 +51,7 @@ namespace QuickDeploy
             }
             catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { }
             // every dependency still lacking, with the mods that need it: asked only when a dropped
-            // mod is one of them, and then all of them said (the user, 2026-11-29: "哪些都需要哪些")
+            // mod is one of them, and then all of them said
             List<(string Name, List<string> By)> lacking;
             try
             {
@@ -73,7 +73,7 @@ namespace QuickDeploy
             }
             catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return; }
             // the check on screen: it shows the drop itself. Opened once and left, it is no answer:
-            // the drop still asks (the user, 2026-11-30: SHH dropped after a check asked nothing)
+            // the drop still asks (SHH dropped after a check asked nothing)
             if (planCheck && DownloadPage.IsVisible) { RenderDownloads(); return; }
             if (lacking.Count == 0) { if (planCheck) RenderDownloads(); return; }
             var lines = string.Join(Environment.NewLine, lacking.Select(r => "• " + Texts.F("check_ask_line", r.Name, string.Join(Texts.Get("check_sep"), r.By))));
@@ -270,7 +270,7 @@ namespace QuickDeploy
         }
 
         /// <summary>After a mod's update: what its new version needs that the library lacks or has
-        /// too old, done with it, with each download's bar (the user, 2026-11-28: updated together);
+        /// too old, done with it, with each download's bar (updated together);
         /// a step that needs a hand, or one that fails, shows the list on the download page.</summary>
         async void PlanAfterUpdate(string id)
         {

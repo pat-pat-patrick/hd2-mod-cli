@@ -10,8 +10,8 @@ using IOPath = System.IO.Path;
 
 namespace QuickDeploy
 {
-    /// <summary>Moving the whole setup to another computer (MovePack; the user, 2026-11-25: "一键搬迁
-    /// ... 不要再找路径、复制粘贴"): one button packs it into a file, and on the new computer the file
+    /// <summary>Moving the whole setup to another computer (MovePack): one button packs it into
+    /// a file, and on the new computer the file
     /// opened (double-clicked, dropped on the window, or chosen on the Storage page) is restored and
     /// deployed. Both run as a job with its bar, the window free meanwhile.</summary>
     public partial class MainWindow

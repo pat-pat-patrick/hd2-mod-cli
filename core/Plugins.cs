@@ -10,7 +10,7 @@ namespace Hd2Mod
     /// <summary>Plugins: HD2QD.*.dll in the settings folder's plugins\, each with a class Plugin
     /// that says its Api, its Kind ("panel": drawn in the manager's window; "window": a window of
     /// its own, opened by Open(owner, host)), its Title(lang) and its Summary(lang). None ships with
-    /// the program: the player adds them (the user, 2026-11-02), so they outlast a new copy of the
+    /// the program: the player adds them, so they outlast a new copy of the
     /// program. They share no types with the manager (the core is compiled into each program), so
     /// they are called by name, with strings, numbers, delegates and Json shapes. Each file is
     /// read once a process, and again after it is added or removed.</summary>
@@ -64,7 +64,7 @@ namespace Hd2Mod
         /// Assembly.Load(bytes) is a copy of its own, and WPF finds a window's XAML by the
         /// assembly's name only ("/HD2QD.Settings;component/mainwindow.xaml"): with two copies of a
         /// plugin it takes the one loaded last, and a window of the other fails with "does not have
-        /// a resource identified by the URI" (a player, 2026-11-14; reproduced: two loads of the
+        /// a resource identified by the URI" (reproduced: two loads of the
         /// same bytes, the window from the first). Reading a file to add it, then cancelling, made
         /// that second copy.</summary>
         static Assembly Bytes(string path)
@@ -95,7 +95,7 @@ namespace Hd2Mod
             // an official release is known by its SHA-256, or an official build by the
             // maintainer's signature, and goes in under its own name, whatever the file is called
             // now: a file passed around by hand is often renamed, by a browser ("(1)") or a chat
-            // program (the user, 2026-11-10)
+            // program
             var file = OfficialBySha(path)?.File ?? SignedFile(path) ?? Path.GetFileName(path);
             if (!Name.IsMatch(file)) return (file, null, "name");
             try
@@ -173,7 +173,7 @@ namespace Hd2Mod
         }
 
         /// <summary>What a plugin downloaded into the settings folder for the manager itself to
-        /// read, which goes when the plugin is removed (the user, 2026-11-04: names still showed
+        /// read, which goes when the plugin is removed (for example, names still showed
         /// after Resource names was removed; its lists were still there). HD2SDK's own copy in
         /// Blender stays a source: it is the player's, not the plugin's. A plugin's own records
         /// (a license, a cache) stay: removing it is not asking to lose them.</summary>
@@ -204,9 +204,9 @@ namespace Hd2Mod
             return found;
         }
 
-        /// <summary>The Api every plugin speaks; a plugin of another one is refused. 2 (2026-11-03):
-        /// the language is a language tag ("en", "zh-CN", "pt-BR"), never a Chinese-or-not switch
-        /// (the user: "哪有本地化这么写的"), so a plugin can speak any number of languages.</summary>
+        /// <summary>The Api every plugin speaks; a plugin of another one is refused. 2:
+        /// the language is a language tag ("en", "zh-CN", "pt-BR"), never a Chinese-or-not switch,
+        /// so a plugin can speak any number of languages.</summary>
         public const int Api = 2;
 
         public static string Kind(Type t) => t?.GetField("Kind")?.GetValue(null) as string;
@@ -281,14 +281,14 @@ namespace Hd2Mod
         static readonly Dictionary<string, (long Length, DateTime Time, string Sha)> shaRead = new Dictionary<string, (long, DateTime, string)>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>The added plugin file is an official plugin: one of the official list's released
-        /// versions has this file's SHA-256. Only the bytes count, never the name (the user,
-        /// 2026-11-10): anyone can call a file HD2QD.Settings.dll, and a release passed around by
+        /// versions has this file's SHA-256. Only the bytes count, never the name:
+        /// anyone can call a file HD2QD.Settings.dll, and a release passed around by
         /// hand is often renamed.</summary>
         public static OfficialPlugin OfficialOf(string file) => OfficialBySha(PathOf(file)) ?? SignedListing(PathOf(file));
 
         /// <summary>Whether the file at path is an official plugin: signed by the maintainer
         /// (PluginSignature; any version, listed or not), or one of the official list's releases by
-        /// its SHA-256 (the releases out before the signature, 2026-11-28).</summary>
+        /// its SHA-256 (the releases out before the signature).</summary>
         public static bool IsOfficialRelease(string path) => PluginSignature.Official(path) || OfficialBySha(path) != null;
 
         /// <summary>Whether the added plugin file is an official plugin (IsOfficialRelease).</summary>
@@ -341,7 +341,7 @@ namespace Hd2Mod
         }
 
         /// <summary>An added plugin's newer listed release: the official list (else the community
-        /// list) names its file and has a version newer than the one added (the user, 2026-11-03:
+        /// list) names its file and has a version newer than the one added (before,
         /// an added plugin was never offered its new version). By the name: the release that
         /// replaces it is checked against the list's SHA-256 when it is downloaded (Fetch). Null
         /// when there is none.</summary>
@@ -362,8 +362,8 @@ namespace Hd2Mod
 
         /// <summary>Whether an added plugin has a button in the window's title bar: only an official
         /// plugin (OfficialOf) that the official list gives one ("button": true), a window plugin;
-        /// the title bar is the manager's own, so no other plugin can put anything there (the user,
-        /// 2026-11-03). The player can still take it away (Pinned).</summary>
+        /// the title bar is the manager's own, so no other plugin can put anything there.
+        /// The player can still take it away (Pinned).</summary>
         public static bool HasButton(string file, Type t) =>
             t != null && Kind(t) == "window" && OfficialOf(file) is OfficialPlugin o && o.Button;
 
@@ -438,8 +438,8 @@ namespace Hd2Mod
 
         /// <summary>What a mod holds, as short tags drawn like the manager's own LUA tag: each
         /// added plugin's optional ModTags(modFolder, host), a list of {text, tip} in the host's
-        /// language (the HellForge plugin: C, DLL, STATS for the kinds of HellForge mod; the user,
-        /// 2026-11-12). The manager only draws them, so a plugin's tags go when it is removed. A
+        /// language (the HellForge plugin: C, DLL, STATS for the kinds of HellForge mod).
+        /// The manager only draws them, so a plugin's tags go when it is removed. A
         /// plugin that fails gives none (it is logged).</summary>
         public static List<Dictionary<string, object>> Tags(string modFolder, Dictionary<string, object> host)
         {
@@ -537,7 +537,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A mod a plugin's target holds that the library does not, put into the library
-        /// (the user, 2026-11-16: HellForge's own copy of a mod whose download is lost, kept when
+        /// (for example, HellForge's own copy of a mod whose download is lost, kept when
         /// HellForge is reinstalled): a copy in the mod folder, as `add PATH --copy --for TARGET`
         /// (a zip is unpacked there), then on or off as the target had it. Returns the new mod's
         /// id; a refusal of add (a name or a folder the library has, ...) is thrown as it is.</summary>
@@ -577,6 +577,9 @@ namespace Hd2Mod
                     ["name"] = m.Name, ["archives"] = new List<object>(), ["id"] = m.Id, ["path"] = m.Path, ["files"] = new List<object>(),
                     // the target it is made for (Mod.For): a build for this target is not made ready again
                     ["for"] = m.For,
+                    // made for that target (its port, its own kind of mod, its build of a pair), or a
+                    // mod for both games the player set to it, which is made ready like any other
+                    ["port"] = m.For != null && (m.ForDeclared || !m.ForChosen),
                 };
                 byId[m.Id] = entry;
                 mods.Add(entry);

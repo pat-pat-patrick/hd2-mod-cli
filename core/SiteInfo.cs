@@ -10,7 +10,7 @@ namespace Hd2Mod
     /// <summary>What a mod's own site says about it: the name, who made it, its own words, its
     /// picture and the version on the site. A mod folder says little — often only a folder name
     /// a download gave it — so the site is asked and what it answers is filled in, the way a
-    /// reference manager fills a paper in from its DOI (the user, 2026-10-24).</summary>
+    /// reference manager fills a paper in from its DOI.</summary>
     public class SiteInfo
     {
         public string Name, Author, Summary, Picture, Version;
@@ -47,8 +47,7 @@ namespace Hd2Mod
             return null;
         }
 
-        /// <summary>The mod's page as anyone sees it, with no sign-in, in every build (Nexus.LookUp;
-        /// the user, 2026-11-04).</summary>
+        /// <summary>The mod's page as anyone sees it, with no sign-in, in every build (Nexus.LookUp).</summary>
         static SiteInfo FromNexus(NexusRef r)
         {
             var m = Nexus.LookUp(r.Mod);
@@ -143,7 +142,6 @@ namespace Hd2Mod
             var said = new List<string>();
             if (info == null) throw new ModError("this mod has no source to ask: set a Nexus Mods, AyakaMods, GameBanana or ModWorkshop page, or a GitHub repository", "no_source");
             // the page's title, unless the player gave the mod a name of their own: that one stays
-            // (the user, 2026-10-25)
             if (mod.RealName == null && !string.IsNullOrWhiteSpace(info.Name) && info.Name.Trim() != mod.Name)
             {
                 var name = info.Name.Trim();
@@ -156,7 +154,7 @@ namespace Hd2Mod
             }
             // The installed version is not the page's to say. The page's newest version was written
             // in as the mod's own when the file was not known, so a mod one or two versions behind
-            // read as up to date (the user, 2026-10-25). It is kept as the page's (Site.Version)
+            // read as up to date. It is kept as the page's (Site.Version)
             // and shown as that.
             if (!string.IsNullOrWhiteSpace(info.Version)) said.Add("newest on the page: " + info.Version);
             if (pictures && info.Picture != null) KeepPicture(mod.Id, info.Picture);

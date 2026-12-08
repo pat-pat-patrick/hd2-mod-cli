@@ -89,14 +89,14 @@ namespace QuickDeploy
             if (!startInTray) return;
             startInTray = false;
             // Loaded comes inside Show, before the window has its handle: put away once Show is
-            // over (measured 2026-11-19: a Hide in Loaded was undone by Show itself). It stays
+            // over (a Hide in Loaded was undone by Show itself). It stays
             // cloaked and without a taskbar button until it is first shown (BringBack).
             Dispatcher.BeginInvoke(new Action(PutAway), DispatcherPriority.Loaded);
         }
 
         /// <summary>Started in the notification area and not shown yet: cloaked from the moment it
-        /// has a window handle (OnSourceInitialized, which comes AFTER Loaded on this window:
-        /// measured 2026-11-19, 306 ms against 650 ms).</summary>
+        /// has a window handle (OnSourceInitialized, which comes AFTER Loaded on this
+        /// window).</summary>
         bool cloakedStart;
 
         /// <summary>The window closed with the setting on: put away, still running.</summary>
@@ -121,7 +121,6 @@ namespace QuickDeploy
             Lighten();
             // and once more a minute later: what the start still does in the background (pages
             // warmed, scripts read, plugins started) touched its pages again after the first trim
-            // (measured 2026-11-19: 167 MB working set at 45 s after a start in the tray)
             var later = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
             later.Tick += (s, e) => { later.Stop(); Lighten(); };
             later.Start();
@@ -135,7 +134,7 @@ namespace QuickDeploy
             {
                 inTray = false;
                 Mark("brought back");
-                // the icon stays while the setting is on (the user, 2026-11-19: shown all the time,
+                // the icon stays while the setting is on (shown all the time,
                 // so the program is seen to be running and the X is known not to end it)
                 if (trayIcon != null && !CloseToTray) { trayIcon.Visible = false; Mark("icon hidden"); }
                 if (cloakedStart)
@@ -203,27 +202,27 @@ namespace QuickDeploy
         System.Windows.Controls.MenuItem trayDeploy, trayLaunch;
         System.Windows.Controls.Primitives.UniformGrid traySwitch;
 
-        /// <summary>The icon's menu, in the window's own menu style (the user, 2026-11-19: the
+        /// <summary>The icon's menu, in the window's own menu style (the
         /// system's two-line menu was too bare): what the manager is doing now (the window's bottom
         /// line), open, launch, deploy, the profile in use, settings, exit. Built anew on each
         /// right-click, so it says what is true then. At the pointer, its bottom-left corner
         /// there, as menus of the notification area open; at a point given (tests only). The
         /// point is in screen PIXELS: with no placement target WPF reads the rectangle in device
-        /// units (measured 2026-11-19 at 2x: a point given in DIPs opened the menu halfway up).</summary>
+        /// units (at 2x a point given in DIPs opened the menu halfway up).</summary>
         void OpenTrayMenu(Point? atPixels)
         {
             if (trayMenu != null && trayMenu.IsOpen) { trayMenu.IsOpen = false; return; }
             bool running = Hd2Mod.Deploy.GameRunning();
             bool ready = st != null && !busy;
             // one width while it is open: the status line changes during a target switch, and the
-            // menu grew under the pointer (measured 2026-11-19); 300 of words + the rows' margins
+            // menu grew under the pointer; 300 of words + the rows' margins
             var menu = new System.Windows.Controls.ContextMenu { Width = 334 };
 
             // what is true now: the bottom line of the window, its colour on the dot
             var head = new System.Windows.Controls.StackPanel { MaxWidth = 300 };
             head.Children.Add(new System.Windows.Controls.TextBlock { Text = Texts.Get("title"), FontWeight = FontWeights.Bold, FontSize = 14, Foreground = B("Ink") });
             var said = new System.Windows.Controls.DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            var dot = trayDot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = running ? B("Blue") : FootDot.Fill, Margin = new Thickness(0, 2.5, 8, 0), VerticalAlignment = VerticalAlignment.Top };   // centred on the first line's letters (measured 11-19: 5 px low at 2x)
+            var dot = trayDot = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = running ? B("Blue") : FootDot.Fill, Margin = new Thickness(0, 2.5, 8, 0), VerticalAlignment = VerticalAlignment.Top };   // centred on the first line's letters (was 5 px low at 2x)
             System.Windows.Controls.DockPanel.SetDock(dot, System.Windows.Controls.Dock.Left);
             said.Children.Add(dot);
             said.Children.Add(trayStatus = new System.Windows.Controls.TextBlock
@@ -253,7 +252,7 @@ namespace QuickDeploy
 
             // the deploy target, official or a plugin's (HellForge), as the window's switch above the
             // library offers them and only when it shows (a plugin offers one); switching is the
-            // window's own, which deploys nothing (the user, 2026-11-19)
+            // window's own, which deploys nothing
             if (st != null)
             {
                 var offers = st.TargetOffers.Where(o => o.Found || o.Id == st.Target).ToList();
@@ -264,7 +263,7 @@ namespace QuickDeploy
                     if (!st.OnOfficial && all.All(a => a.Id != st.Target)) all.Add((st.Target, st.Target, Texts.F("target_no_plugin", st.Target)));
                     var current = all.First(a => a.Id == (switchingTo ?? st.Target) || (switchingTo == null && st.OnOfficial && a.Id == "official"));
                     // the window's own switch, in one row: one click changes the target, nothing to
-                    // open first (the user, 2026-11-19: a submenu was "太麻烦了")
+                    // open first
                     var row = traySwitch = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Columns = all.Count };
                     foreach (var (id, title, tip) in all)
                     {
@@ -311,7 +310,7 @@ namespace QuickDeploy
                 menu.Items.Add(profiles);
             }
 
-            // the plugins pinned to the title bar, as there: icon and name (the user, 2026-11-19)
+            // the plugins pinned to the title bar, as there: icon and name
             var pinned = Pinned().ToList();
             if (pinned.Count > 0)
             {
@@ -320,7 +319,7 @@ namespace QuickDeploy
                 foreach (var (type, title, icon) in pinned)
                 {
                     var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-                    if (icon is FrameworkElement fe) { fe.Width = fe.Height = 16; fe.Margin = new Thickness(0, 0, 10, 2); }   // its centre on the letters' (measured 11-19: 2 px low at 2x)
+                    if (icon is FrameworkElement fe) { fe.Width = fe.Height = 16; fe.Margin = new Thickness(0, 0, 10, 2); }   // its centre on the letters' (was 2 px low at 2x)
                     row.Children.Add(icon);
                     row.Children.Add(new System.Windows.Controls.TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
                     var it = new System.Windows.Controls.MenuItem { Header = row, IsEnabled = game, ToolTip = game ? null : Texts.Get("plugin_no_game") };

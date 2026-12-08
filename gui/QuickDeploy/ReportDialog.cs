@@ -11,7 +11,7 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    // The problem report's window (the user, 2026-11-03): the kind of problem, a few words on
+    // The problem report's window: the kind of problem, a few words on
     // it, what will be sent; then Upload, or Save to desktop for a player who sends it
     // themselves. The report is written when the window opens, so the list is what goes.
     public partial class MainWindow

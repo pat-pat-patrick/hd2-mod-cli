@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>Two mods a player could not add (2026-11-15): a zip whose folder names are GBK,
+    /// <summary>Two mods that could not be added: a zip whose folder names are GBK,
     /// and a mod dropped in again while the profile in use did not have it.</summary>
     public class AddedAgain : Fixture
     {

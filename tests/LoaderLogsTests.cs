@@ -6,7 +6,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>The loaders' logs on the Lua loaders page: entries, sessions, levels (lines as the
-    /// loaders wrote them on a real install, 2026-11-01).</summary>
+    /// loaders wrote them on a real install).</summary>
     public class LoaderLogsRead : Fixture
     {
         public LoaderLogsRead()
@@ -100,7 +100,7 @@ namespace Hd2Mod.Tests
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>The manager's own log (the user, 2026-11-01): what was run and how it ended.</summary>
+    /// <summary>The manager's own log: what was run and how it ended.</summary>
     public class ManagerLogWritten : Fixture
     {
         [Fact]

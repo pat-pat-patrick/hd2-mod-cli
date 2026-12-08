@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>A download is kept whole or not at all (the user, 2026-11-01: 7z downloads failed
+    /// <summary>A download is kept whole or not at all (7z downloads failed
     /// to unpack now and then). A server here says how long the file is and sends all of it, or
     /// part of it and hangs up.</summary>
     public class DownloadWhole : Fixture

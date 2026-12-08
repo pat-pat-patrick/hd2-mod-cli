@@ -5,7 +5,7 @@ using System.Linq;
 namespace Hd2Mod
 {
     /// <summary>A profile: the mods put into it (out of the library's), their load order, which of
-    /// them are on, and each one's options (the user, 2026-10-25: one profile may hold 3 mods,
+    /// them are on, and each one's options (for example, one profile may hold 3 mods,
     /// another 10, of the library's 50; switching a profile is often switching which mod wins).</summary>
     public class Profile
     {
@@ -16,7 +16,7 @@ namespace Hd2Mod
         public Dictionary<string, List<OptionChoice>> Options = new Dictionary<string, List<OptionChoice>>();
     }
 
-    /// <summary>Profiles, a switch of their own (the user, 2026-10-25: a player who needs none
+    /// <summary>Profiles, a switch of their own (a player who needs none
     /// keeps one list). Off: the library is the one list, as before. On: the library holds every
     /// mod, the profile in use holds some of them, and only those can be on and deployed. The
     /// library's own list is always the profile in use (its mods first, in its order), so
@@ -190,8 +190,8 @@ namespace Hd2Mod
             return n;
         }
 
-        /// <summary>Mods of one profile copied into another (the user, 2026-11-16: "从A配置文件把1号MOD
-        /// 复制进B配置文件"), each with how it stands in the first: on or off, and its options. A mod
+        /// <summary>Mods of one profile copied into another,
+        /// each with how it stands in the first: on or off, and its options. A mod
         /// the second profile has already keeps its place there and takes the first one's on/off and
         /// options; any other goes to its bottom. The first profile is not changed, and neither is the
         /// game: the caller saves the library, and a copy into the profile in use waits for a deploy.

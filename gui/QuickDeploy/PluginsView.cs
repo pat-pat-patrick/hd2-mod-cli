@@ -11,7 +11,7 @@ namespace QuickDeploy
 {
     // The plugins page (the jigsaw piece beside the gear): the plugins added (core\Plugins.cs),
     // adding and removing them, and what the window hands them. The manager knows no plugin by
-    // name: each draws its own card (a panel) or opens its own window (the user, 2026-11-02).
+    // name: each draws its own card (a panel) or opens its own window.
     public partial class MainWindow
     {
         /// <summary>What the window hands a plugin: the core's host (PluginHost), and what only
@@ -36,8 +36,8 @@ namespace QuickDeploy
         }
 
         /// <summary>The plugins page: Add plugin… beside the title, and a card for each plugin
-        /// added, headed by its title, file, version and Remove. None ships with the program
-        /// (the user, 2026-11-02): they are added here, or dropped on the page. Two kinds: a
+        /// added, headed by its title, file, version and Remove. None ships with the program:
+        /// they are added here, or dropped on the page. Two kinds: a
         /// panel, whose plugin draws the card's body (Panel), and a window of its own, opened from
         /// its card (Open). On the left, the guide to the cards (RenderGuide). The listed plugins,
         /// added or not, are the Browse tab's (PluginStore.cs).</summary>
@@ -161,7 +161,7 @@ namespace QuickDeploy
                 title.VerticalAlignment = VerticalAlignment.Center;          // level with the version and Remove
                 head.Children.Add(title);
                 card.Children.Add(head);
-                // a newer official release: said under the title, with its button (the user, 2026-11-03)
+                // a newer official release: said under the title, with its button
                 if (update != null)
                 {
                     var line = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
@@ -282,7 +282,7 @@ namespace QuickDeploy
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { return false; }
         }
 
-        /// <summary>The guide on the plugins page's left (the user, 2026-11-10: which plugins are
+        /// <summary>The guide on the plugins page's left (which plugins are
         /// added, a click going to one's card), drawn as the deploy page's library panel is: a
         /// label, then a line for each card in the page's order, each named by the plugin's own
         /// Title in the window's language, any plugin file in the folder whoever made it. A badge
@@ -291,7 +291,7 @@ namespace QuickDeploy
         void RenderGuide()
         {
             PluginGuide.Children.Clear();
-            // shown also when empty: the page's column stays where it is (the user, 2026-11-28)
+            // shown also when empty: the page's column stays where it is
             PluginGuideBar.Visibility = Visibility.Visible;
             bool added = false;
             foreach (var it in guideItems)
@@ -490,7 +490,7 @@ namespace QuickDeploy
 
         /// <summary>The plugins with a button that are pinned to the title bar, by name: their type,
         /// title in the window's language and icon. The title bar and the notification-area icon's
-        /// menu both show these (the user, 2026-11-19).</summary>
+        /// menu both show these.</summary>
         IEnumerable<(Type Type, string Title, UIElement Icon)> Pinned()
         {
             foreach (var (file, type, _) in ByName(PluginFiles.All()))
@@ -607,8 +607,8 @@ namespace QuickDeploy
                 : (n.Text, n.Tip, n.Colour ?? "Yellow"));
 
         /// <summary>The file picker for plugins; only: the one file an official plugin is. Every
-        /// .dll shows: an official release is known by its SHA-256 under any name (the user,
-        /// 2026-11-10: files passed around are renamed), and Inspect refuses the rest.</summary>
+        /// .dll shows: an official release is known by its SHA-256 under any name (files
+        /// passed around are renamed), and Inspect refuses the rest.</summary>
         void PickPlugin(string only = null)
         {
             var pick = new Microsoft.Win32.OpenFileDialog
@@ -642,7 +642,7 @@ namespace QuickDeploy
                 bool replace = old.File != null;
                 // an official release (its SHA-256 in the official list) goes in without the
                 // trusted-source question: it is the file the list names, and asking at every
-                // update of one was needless (the user, 2026-11-14)
+                // update of one was needless
                 var listed = PluginFiles.CommunityRelease(path);
                 var ask = listed != null
                     ? Texts.F(replace ? "plugin_replace_ask_community" : "plugin_add_ask_community", listed.TitleIn(Texts.Lang), version, listed.Author ?? "?",

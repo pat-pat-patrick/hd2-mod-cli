@@ -5,8 +5,8 @@ using System.Linq;
 namespace Hd2Mod
 {
     /// <summary>Where the library deploys to: the official game ("official", the game folder), or a
-    /// target a plugin offers (HellForge's own copy of the game, "hellforge"; the user, 2026-11-11:
-    /// "我需要在管理器能正常管理 HellForge 的 MOD"). The library is one; each target keeps its own
+    /// target a plugin offers (HellForge's own copy of the game, "hellforge").
+    /// The library is one; each target keeps its own
     /// list as it stands: the order, which mods are on, each one's options, and the profiles with
     /// the one in use. Switching keeps the one left and puts the other in place, so the window, the
     /// conflicts and every command work on the target in use and know nothing of targets.
@@ -67,6 +67,10 @@ namespace Hd2Mod
             lib.Active = s.Active;
             var inUse = lib.Profiles.FirstOrDefault(p => string.Equals(p.Name, s.Active, StringComparison.CurrentCultureIgnoreCase));
             lib.ProfilesOn = s.ProfilesOn && inUse != null;
+            // a mod this target's list has never seen goes into its profile in use, off: outside
+            // every profile it was off and hidden here, while the other target listed it
+            if (lib.ProfilesOn)
+                foreach (var m in rest) if (m.Id != null && !inUse.Order.Contains(m.Id)) inUse.Order.Add(m.Id);
             lib.Members = lib.ProfilesOn ? new HashSet<string>(inUse.Order) : null;
         }
 
@@ -76,7 +80,7 @@ namespace Hd2Mod
         /// <summary>Each mod's target as its manifest declares it ("Targets", Manifest.Targets):
         /// Mod.For follows it and ForDeclared is on, and a mod that no longer belongs to the target
         /// in use goes off. Done on every load, so a manifest changed in place counts at once; an
-        /// undeclared mod keeps the player's choice (the user, 2026-11-15).</summary>
+        /// undeclared mod keeps the player's choice.</summary>
         public static void Declare(Library lib)
         {
             foreach (var m in lib.Mods)
@@ -102,6 +106,25 @@ namespace Hd2Mod
             return true;
         }
 
+        /// <summary>A mod made for a target not in use (Mod.For) put into that target's kept list:
+        /// in its order, in its profile in use, on or off as given. Without it, the mod was off and
+        /// hidden on the target in use, and on its own target it was outside the profile, so hidden
+        /// there too. A target never switched to keeps no list: its first switch starts from the
+        /// list in use, which holds the mod.</summary>
+        public static void PutInto(Library lib, Mod m, string target, bool on)
+        {
+            if (m?.Id == null || string.IsNullOrEmpty(target) || target == Current(lib)) return;
+            if (!lib.TargetStates.TryGetValue(target, out var s)) return;
+            if (!s.Order.Contains(m.Id)) s.Order.Add(m.Id);
+            if (on) s.On.Add(m.Id);
+            if (!s.Options.ContainsKey(m.Id)) s.Options[m.Id] = Copy(m.Options);
+            var inUse = s.Profiles.FirstOrDefault(p => string.Equals(p.Name, s.Active, StringComparison.CurrentCultureIgnoreCase));
+            if (!s.ProfilesOn || inUse == null) return;
+            if (!inUse.Order.Contains(m.Id)) inUse.Order.Add(m.Id);
+            if (on) inUse.On.Add(m.Id);
+            if (!inUse.Options.ContainsKey(m.Id)) inUse.Options[m.Id] = Copy(m.Options);
+        }
+
         /// <summary>Mods for another target off; of a pair, only one on.</summary>
         public static void Enforce(Library lib)
         {
@@ -117,6 +140,7 @@ namespace Hd2Mod
         public static void MakePair(Library lib, Mod old, Mod made, string forNew, IList<string> offered)
         {
             made.For = forNew == Official ? Official : forNew;
+            made.ForChosen = old.ForChosen = false;                  // two builds: each made for its target
             if (old.For == null || old.For == made.For)
                 old.For = forNew == Official ? (offered.Count == 1 ? offered[0] : null) : Official;
             if (old.Pair != null && old.Pair != made.Id)

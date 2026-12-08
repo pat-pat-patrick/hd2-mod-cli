@@ -388,8 +388,8 @@ namespace Hd2Mod.Tests
 
         const string Needing = "77777777-8888-9999-aaaa-bbbbbbbbbbbb";
 
-        /// <summary>A mod that needs one of a GameBanana page's files (most mods are not on GitHub:
-        /// the user, 2026-11-28).</summary>
+        /// <summary>A mod that needs one of a GameBanana page's files (most mods are not on
+        /// GitHub).</summary>
         string Needs(string requires)
         {
             Cli("add", Mod("Needs", new Dictionary<string, byte[]> { ["Main/" + A + ".patch_0"] = Archive((1, 777UL)) },

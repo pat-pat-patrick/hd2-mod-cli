@@ -103,7 +103,7 @@ namespace Hd2Mod.Tests
             finally { PluginSignature.Trusted.Remove(k); }
         }
 
-        /// <summary>(2026-11-28: an official build not in the official list was called a third-party
+        /// <summary>(For example, an official build not in the official list was called a third-party
         /// plugin.) Must live: the sample signed by the maintainer's key, renamed, its version not
         /// in the list, is official, added under its assembly's name, and loads as before.</summary>
         [Fact]
@@ -193,7 +193,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Removing Resource names deletes the lists it downloaded, which the manager reads
-        /// itself (the user, 2026-11-04: the names still showed). Must live: they go with it. Must
+        /// itself (for example, the names still showed). Must live: they go with it. Must
         /// die: another plugin's removal leaves them.</summary>
         [Fact]
         public void Removing_resource_names_deletes_what_it_downloaded()
@@ -260,7 +260,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A plugin is one copy in the process however often its file is read: WPF finds a
         /// window's XAML by the assembly's name, and a second copy broke the Settings plugin's
-        /// window (a player, 2026-11-14). Must live: read to be added, read again on a cancelled
+        /// window. Must live: read to be added, read again on a cancelled
         /// add and on a replace by the same file, it stays one assembly and one plugin class. Must
         /// die: a second file of it under another name ("HD2QD.Sample (1).dll") is not loaded.</summary>
         [Fact]
@@ -279,7 +279,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>An official release is known by its SHA-256 alone, under any name, and goes in
-        /// under the list's name with its own version (the user, 2026-11-10: a file passed around by
+        /// under the list's name with its own version (a file passed around by
         /// hand is renamed by a browser or a chat program). Must live: renamed, its bytes listed.
         /// Must die: the same renamed file while the list does not have its bytes is refused.</summary>
         [Fact]
@@ -303,8 +303,8 @@ namespace Hd2Mod.Tests
             finally { OfficialList = List(null); }
         }
 
-        /// <summary>An official release is added without the trusted-source question (the user,
-        /// 2026-11-14: it was asked at every update of an official plugin). Must live: the file
+        /// <summary>An official release is added without the trusted-source question (it
+        /// was asked at every update of an official plugin). Must live: the file
         /// whose SHA-256 the list names is an official release. Must die: the same file while the
         /// list has other bytes, or no list at all, is not, and is still asked about.</summary>
         [Fact]
@@ -388,7 +388,7 @@ namespace Hd2Mod.Tests
             Assert.Equal(new[] { "Licensed" }, first.Mods);
         }
 
-        /// <summary>The official plugins not added are listed (the user, 2026-11-03: the page
+        /// <summary>The official plugins not added are listed (the page
         /// said nothing of what can be added); one for another Api is not; an added one leaves
         /// the list, and comes back when it is removed.</summary>
         [Fact]
@@ -405,8 +405,8 @@ namespace Hd2Mod.Tests
             Assert.Equal(2, PluginFiles.Available(Library.Load()).Count);
         }
 
-        /// <summary>The official list is read from its repository, not carried by the program (the
-        /// user, 2026-11-03: "列表不能内置"), and kept: offline, or when what comes back is not
+        /// <summary>The official list is read from its repository, not carried by the program, and
+        /// kept: offline, or when what comes back is not
         /// a list, the copy read before stays.</summary>
         [Fact]
         public void The_official_list_is_read_from_its_repository_and_kept()
@@ -433,8 +433,8 @@ namespace Hd2Mod.Tests
             Assert.Contains("HD2QD.Sample.dll  Sample plugin  not released yet", Cli("plugins"));
         }
 
-        /// <summary>A language's translations are one file beside the list (the user, 2026-11-03:
-        /// a field per language would not scale): read with it, each field falling back to
+        /// <summary>A language's translations are one file beside the list (a
+        /// field per language would not scale): read with it, each field falling back to
         /// English, and gone again when the file is.</summary>
         [Fact]
         public void The_translations_are_a_file_of_their_own()
@@ -493,7 +493,7 @@ namespace Hd2Mod.Tests
             finally { OfficialList = List(null); }
         }
 
-        /// <summary>The author's copy of GitHub (Mirror, the user, 2026-11-24: players in mainland
+        /// <summary>The author's copy of GitHub (Mirror: players in mainland
         /// China cannot reach GitHub). Must live: the list from the copy when GitHub cannot be
         /// reached, or does not answer in time; GitHub's list when it answers. Must die: both
         /// unreachable gives GitHub's reason and keeps the list read before.</summary>
@@ -590,7 +590,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>An added plugin is offered the official list's newer release, and plugin-update
-        /// puts it in place (the user, 2026-11-03: an added plugin was never offered its new
+        /// puts it in place (an added plugin was never offered its new
         /// version). Must live: 1.0.0 added, 1.1.0 listed. Must die: the same or an older version
         /// listed offers nothing.</summary>
         [Fact]
@@ -671,7 +671,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A title-bar button only for an official plugin the official list gives one, proved
-        /// by its SHA-256, not its name (the user, 2026-11-03: the title bar is the manager's own);
+        /// by its SHA-256, not its name (the title bar is the manager's own);
         /// drawn with the plugin's own app.ico; shown unless the player takes it away.</summary>
         [Fact]
         public void Only_an_official_plugin_the_list_names_gets_a_title_bar_button()
@@ -741,12 +741,12 @@ namespace Hd2Mod.Tests
             Assert.True(Json.Bool(lib.Single(), "enabled"));
         }
 
-        /// <summary>A window plugin's OverlayKey (the user, 2026-11-28: a key that brings a
+        /// <summary>A window plugin's OverlayKey (a key that brings a
         /// plugin up in the game, for every plugin): read in one spelling, the player's own
         /// choice over it ("" for none, null for the plugin's again), and a second plugin with
         /// the same key is not held twice.</summary>
-        /// <summary>plugin-key on the command line, as the plugin's card has it (the user,
-        /// 2026-11-28: every feature with its command). Must live: the plugin's own key shown by
+        /// <summary>plugin-key on the command line, as the plugin's card has it (every
+        /// feature with its command). Must live: the plugin's own key shown by
         /// plugins, another set, none, the plugin's own again; a key typed in any spelling. Must
         /// die: a name that is not a key, and a plugin with no key over the game.</summary>
         [Fact]
@@ -801,7 +801,7 @@ namespace Hd2Mod.Tests
             Assert.Equal("shift+page down", PluginKeys.Chosen("HD2QD.Sample.dll", PluginKeys.Declared(t)));
         }
 
-        /// <summary>A community list (community.json, the user, 2026-11-28: a store where
+        /// <summary>A community list (community.json: a store where
         /// third-party plugins are shown), checked by its pull requests but not reviewed.</summary>
         static string CommunityList(string file, string versions, bool button = false) => @"{""format"": 1, ""plugins"": [
             {""file"": """ + file + @""", ""title"": ""Someone's plugin"", ""summary"": ""Theirs."", ""author"": ""someone-else"",

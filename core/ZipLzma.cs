@@ -8,7 +8,7 @@ namespace Hd2Mod
 {
     /// <summary>Zip entries packed with LZMA (zip method 14), which .NET's zip reader refuses ("The
     /// archive entry was compressed using an unsupported compression method"): HD2 Clear Sight
-    /// 0.0.5 on Nexus Mods is such a zip, and players could not add it (the user, 2026-11-03).
+    /// 0.0.5 on Nexus Mods is such a zip, and players could not add it.
     /// The zip's central directory is read here, so each entry's raw bytes can be found, and an
     /// LZMA entry is unpacked by the 7z reader's LZMA decoder (SevenZip.LzmaOf).</summary>
     public static class ZipLzma
@@ -31,7 +31,7 @@ namespace Hd2Mod
         /// (ZipFile.Open's entryNameEncoding). .NET reads them as UTF-8, and a zip made on a
         /// Chinese Windows by a tool that writes the system's code page stores them in GBK:
         /// a folder "材质包" came out garbled, and the manifest's
-        /// Include no longer found it (a player's skin, 2026-11-15). UTF-8 when every such name
+        /// Include no longer found it. UTF-8 when every such name
         /// is valid UTF-8 (many tools leave the flag out); else GBK when every one is valid
         /// GBK; else UTF-8, as before.</summary>
         public static Encoding NameEncoding(List<Entry> entries)

@@ -214,7 +214,7 @@ namespace Hd2Mod.Tests
             var plan = PlanBodies();
             Assert.Equal("two-sub2", plan[A + ".patch_2"]);
             Assert.Equal("two-sub2b", plan[A + ".patch_3"]);
-            // one sub-option at a time: they replace the same resources (the user, 2026-10-27)
+            // one sub-option at a time: they replace the same resources
             Cli("set", "Two", "Base/S1", "on");
             Assert.Equal("two-sub1", PlanBodies()[A + ".patch_2"]);
             Assert.Equal(1, Library.Load().Mods[1].Options[0].Subs.Count(x => x.Enabled));
@@ -264,7 +264,7 @@ namespace Hd2Mod.Tests
             Assert.Contains("kept 12, moved 0, wrote 0", Cli("deploy"));
         }
 
-        /// <summary>Profiles, a switch of their own (the user, 2026-10-25): off, one list; on, the
+        /// <summary>Profiles, a switch of their own: off, one list; on, the
         /// library holds every mod and each profile some of them, with its own order, on/off and
         /// options. Only the profile in use deploys; a mod added goes into the profile in use.</summary>
         [Fact]
@@ -331,8 +331,8 @@ namespace Hd2Mod.Tests
             CliCode(1, "profile-new", "online");                                 // names are one regardless of case
         }
 
-        /// <summary>A mod of one profile copied into another, with its on/off and options there (the
-        /// user, 2026-11-16: "从A配置文件把1号MOD复制进B配置文件"); a number is its place in the first.</summary>
+        /// <summary>A mod of one profile copied into another, with its on/off and options there; a
+        /// number is its place in the first.</summary>
         [Fact]
         public void ProfileCopyTakesModsWithTheirOnOffAndOptions()
         {
@@ -523,8 +523,8 @@ namespace Hd2Mod.Tests
             Assert.Equal(new[] { "one", "three" }, new[] { Body(A + ".patch_0"), Body(A + ".patch_1") });
         }
 
-        /// <summary>Several mods deleted at once, as the Storage page does with its ticked mods
-        /// (the user, 2026-10-25): one deploy, every folder gone, the rest untouched.</summary>
+        /// <summary>Several mods deleted at once, as the Storage page does with its ticked mods:
+        /// one deploy, every folder gone, the rest untouched.</summary>
         [Fact]
         public void DeleteTakesSeveralModsOffTheDiskAtOnce()
         {
@@ -773,8 +773,8 @@ namespace Hd2Mod.Tests
         /// <summary>A mod from Nexus mod 77, file 1 (replaced by file 2 there).</summary>
         static Mod UpdatesMod() => new Mod { Id = "m77", Name = "Cape", Nexus = new NexusRef { Game = "helldivers2", Mod = 77, File = 1 } };
 
-        /// <summary>Nexus mods are checked with no key and no sign-in, in every build (the user,
-        /// 2026-11-03): the public API's files, their group and category.</summary>
+        /// <summary>Nexus mods are checked with no key and no sign-in, in every build:
+        /// the public API's files, their group and category.</summary>
         [Fact]
         public void A_Nexus_mod_is_checked_without_a_key()
         {
@@ -785,7 +785,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>An update says what each version since the installed one changed, from the
-        /// page's changelogs (the user, 2026-11-04): newest first, the mod's own line only (files
+        /// page's changelogs: newest first, the mod's own line only (files
         /// linked by a group or a name: 1.5 shares only the name, 1.2 only 1.5's group, as on the
         /// page), a version uploaded twice once, empty lines left out; kept with the check's answer.</summary>
         [Fact]
@@ -793,7 +793,7 @@ namespace Hd2Mod.Tests
         {
             var u = Updates.One(UpdatesMod());
             Assert.Equal(new[] { "2.0", "1.5", "1.2" }, u.Changes.Select(c => c.Version));
-            // the page's HTML as words (the user, 2026-11-06: "&amp;" shown)
+            // the page's HTML as words (for example, "&amp;" shown)
             Assert.Equal(new[] { "Blue capes", "Fixed the hood", "Capes & hoods in every colour" }, u.Changes[0].Lines);
             Assert.Equal(new[] { "Red capes" }, u.Changes[1].Lines);
 
@@ -819,8 +819,8 @@ namespace Hd2Mod.Tests
             finally { Updates.Now = now; }
         }
 
-        /// <summary>The installed files' own version over a record they no longer match (the user,
-        /// 2026-11-05: the newest version installed, an update shown; players said the same). Must
+        /// <summary>The installed files' own version over a record they no longer match (for
+        /// example, the newest version installed, an update shown). Must
         /// live: 2.0 put in by hand over file 1's record, or with no file recorded, is current. Must
         /// die: a record that matches the folder, an older version in the name, or no version at
         /// all keep their answers.</summary>
@@ -848,7 +848,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>What the site says of a mod keeps the page's newest version up to date with every
-        /// whole check (the user, 2026-11-05: 0.7.0 shown from the day the mod was matched, 0.13.4
+        /// whole check (for example, 0.7.0 shown from the day the mod was matched, 0.13.4
         /// on the page). Must live: 77's page now says 2.0, though twenty mods come before it in the
         /// request (a page of 20 left it out). Must die: a page that says no version leaves the one
         /// kept.</summary>
@@ -866,7 +866,7 @@ namespace Hd2Mod.Tests
             Assert.Equal("2.0", Library.Load().Mods.Single(x => x.Id == "a").Site.Version);
         }
 
-        /// <summary>The window's check at start (the user, 2026-11-04): on unless turned off, due once
+        /// <summary>The window's check at start: on unless turned off, due once
         /// a day after a whole check; the last results kept for the next window, each for the mod
         /// as it was checked, with the player's skip as it is now.</summary>
         [Fact]
@@ -904,7 +904,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A mod added from an archive with no Nexus Mods record is known by the archive's
-        /// MD5 (the user, 2026-11-04): taken when it is added, asked in the update check, which then
+        /// MD5: taken when it is added, asked in the update check, which then
         /// checks the file it is. Bytes in two mods tell nothing; another game's are not ours; a mod
         /// added before MD5s were kept has it taken from its archive, still where it was.</summary>
         [Fact]
@@ -958,7 +958,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Once Nexus Mods says too many requests, an update check asks it nothing more:
-        /// the rest of its mods say so without a request (for Nexus Mods' review, 2026-10-25).</summary>
+        /// the rest of its mods say so without a request (for Nexus Mods' review).</summary>
         [Fact]
         public void An_update_check_stops_asking_Nexus_once_it_is_busy()
         {
@@ -973,7 +973,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A check asks Nexus Mods once when the library's mods were last updated; a mod
         /// checked since its last update keeps that answer without a request; a month on, it is
-        /// asked again; a single mod's check always asks (the user, 2026-10-27).</summary>
+        /// asked again; a single mod's check always asks.</summary>
         [Fact]
         public void An_update_check_asks_only_for_mods_that_changed()
         {
@@ -999,8 +999,8 @@ namespace Hd2Mod.Tests
             finally { Updates.Now = now; }
         }
 
-        /// <summary>A mod's number as players pass it around, or its page (the user, 2026-10-29); in
-        /// every build, as the look-ups below (the user, 2026-11-04).</summary>
+        /// <summary>A mod's number as players pass it around, or its page; in
+        /// every build, as the look-ups below.</summary>
         [Fact]
         public void ANexusNumberIsFoundInWhatIsTyped()
         {
@@ -1056,8 +1056,8 @@ namespace Hd2Mod.Tests
             Assert.Contains("Cannot query field", e.Message);
         }
 
-        /// <summary>A Nexus mod matched against its page with no sign-in, in every build (the user,
-        /// 2026-11-04): name, author, words and the page's version filled in, the name it had kept.</summary>
+        /// <summary>A Nexus mod matched against its page with no sign-in, in every build:
+        /// name, author, words and the page's version filled in, the name it had kept.</summary>
         [Fact]
         public void A_Nexus_mod_is_matched_without_signing_in()
         {
@@ -1154,7 +1154,7 @@ namespace Hd2Mod.Tests
         /// <summary>Signing in as Nexus Mods' guide has it: the browser sent to the authorize page with
         /// an S256 challenge; a request with another state (or another path) waited past; the code
         /// exchanged with the verifier; the token verified and kept; requests then carry it; an ended
-        /// token renewed; a renewal refused signs out (the user, 2026-10-27).</summary>
+        /// token renewed; a renewal refused signs out.</summary>
         [Fact]
         public void SignInWithPkce()
         {
@@ -1315,7 +1315,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The window's way to a GitHub update: downloaded with its progress, unpacked, then
-        /// put in the library, as three steps (the user, 2026-11-23: a bar for every download).</summary>
+        /// put in the library, as three steps (a bar for every download).</summary>
         [Fact]
         public void AGitHubUpdateIsTakenInThreeStepsWithItsProgress()
         {
@@ -1336,7 +1336,7 @@ namespace Hd2Mod.Tests
             Assert.Equal("current", Updates.Check(Library.Load()).Single().Status);
         }
 
-        /// <summary>A repository laid out as MDL3-preview was (2026-11-12): tags that are names, a
+        /// <summary>A repository laid out as MDL3-preview was: tags that are names, a
         /// release holding another mod's zip first, the mod's file renamed from release to release,
         /// two releases on one commit. The mod's file is found by its manifest Guid, read from each
         /// zip with byte ranges only; the newest is the one received last; the version shown comes
@@ -1413,7 +1413,7 @@ namespace Hd2Mod.Tests
             Assert.NotEqual(GitHubUpdates.Skeleton("MDL3-3.0.0-dev.47-preview.zip"), GitHubUpdates.Skeleton("Hit-Feedback-2.2.5.zip"));
         }
 
-        /// <summary>This program's own updates (the user, 2026-10-25): the development build is
+        /// <summary>This program's own updates: the development build is
         /// published as pre-releases, the official build as releases. The official build is never
         /// offered a pre-release (a build without Nexus Mods); a draft counts for neither.</summary>
         [Fact]
@@ -1546,7 +1546,7 @@ namespace Hd2Mod.Tests
             return archive;
         }
 
-        /// <summary>Must-fail and must-pass (the user, 2026-11-01: 7z files failed to unpack now
+        /// <summary>Must-fail and must-pass (7z files failed to unpack now
         /// and then): a 7z cut short is refused as incomplete, before tar ("(null)") is asked;
         /// the whole one is unpacked.</summary>
         [Fact]
@@ -1568,7 +1568,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A zip cut short has no directory: refused as incomplete, never handed to tar,
-        /// which unpacks what it can read and says nothing (bsdtar 3.7.7, 2026-11-01).</summary>
+        /// which unpacks what it can read and says nothing (bsdtar 3.7.7).</summary>
         [Fact]
         public void A_cut_off_zip_is_refused_as_incomplete()
         {
@@ -1587,7 +1587,7 @@ namespace Hd2Mod.Tests
     public class LibraryOps : Fixture
     {
         /// <summary>An audio mod packed by hand, with no manifest: named after its zip, not after the
-        /// folder the zip was unpacked into ("..._3abe3af60d0f", a player 2026-11-08), whether its
+        /// folder the zip was unpacked into ("..._3abe3af60d0f"), whether its
         /// patches lie at the top or in one folder.</summary>
         [Fact]
         public void AModWithNoManifestIsNamedAfterItsZip()
@@ -1732,23 +1732,23 @@ namespace Hd2Mod.Tests
             Assert.Equal(new[] { "two-b" }, PlanList());
             var nx = Library.Load().Mods.First(m => m.Name == "Two").Nexus;   // HD2 Arsenal's nexusData comes along
             Assert.Equal("555/9/1.2/1700000000", nx.Mod + "/" + nx.File + "/" + nx.Version + "/" + nx.Time);
-            // its tags, as Arsenal shows them (the user, 2026-10-25)
+            // its tags, as Arsenal shows them
             Assert.Equal(new[] { "Misc", "VFX", "Vehicle SFX" }, Library.Load().Mods.First(m => m.Name == "Two").Tags.ToArray());
             Assert.Empty(Library.Load().Mods.First(m => m.Name == "One").Tags);
             Assert.Equal(text, File.ReadAllText(arsenal));   // Arsenal's file untouched
             // with Arsenal's "first mod highest priority" on, its top mod wins: here that is the
-            // last one, so the list comes in reversed (proven on Arsenal 0.36.2, 2026-10-25)
+            // last one, so the list comes in reversed (proven on Arsenal 0.36.2)
             Assert.Equal(new[] { "One", "Two" }, Ops.ImportArsenal(arsenal).Lib.Mods.Select(m => m.Name).ToArray());
             File.WriteAllText(arsenal, text.Replace("\"deployedProfile\"", "\"setTopPriority\": true, \"deployedProfile\""), new UTF8Encoding(false));
             Assert.Equal(new[] { "Two", "One" }, Ops.ImportArsenal(arsenal).Lib.Mods.Select(m => m.Name).ToArray());
-            // and the import says so (the user, 2026-10-25), only when it is on
+            // and the import says so, only when it is on
             Assert.Contains("the list came in the other way round", Cli("import-arsenal", "--file", arsenal, "--replace"));
             File.WriteAllText(arsenal, text, new UTF8Encoding(false));
             Assert.DoesNotContain("other way round", Cli("import-arsenal", "--file", arsenal, "--replace"));
         }
 
         /// <summary>A manager's list found but not read is said, never left out as if there were none
-        /// (the user, 2026-10-26: a newer Arsenal's list read as empty, and Arsenal was not offered).</summary>
+        /// (for example, a newer Arsenal's list read as empty, and Arsenal was not offered).</summary>
         [Fact]
         public void AListFoundButNotReadIsSaid()
         {
@@ -1798,7 +1798,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A folder of mods given as one mod (another manager's store) is refused as a
-        /// library folder; --whole takes it as one all the same (players, 2026-10-26).</summary>
+        /// library folder; --whole takes it as one all the same.</summary>
         [Fact]
         public void AFolderOfModsIsALibraryFolder()
         {
@@ -1820,8 +1820,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>Arsenal 0.37 (librarySystemVersion 1): the mods in modsLibrary, a profile naming
         /// them by uuid with its own on/off and choices (optionsConfig), and separators between them.
-        /// Read as the old shape it gave no mods, so Arsenal was not offered at all (a player's file,
-        /// 2026-10-26).</summary>
+        /// Read as the old shape it gave no mods, so Arsenal was not offered at all.</summary>
         [Fact]
         public void ImportArsenalLibraryFormat()
         {
@@ -1874,7 +1873,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Every profile of another manager comes in as a profile of its own, with its
-        /// mods, order and on/off (the user, 2026-10-25). The library's own mods stay a profile
+        /// mods, order and on/off. The library's own mods stay a profile
         /// Default, which stays in use; a name taken already gets the manager's after it.</summary>
         [Fact]
         public void OtherManagersProfilesComeInAsProfiles()
@@ -1933,8 +1932,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Mods from another manager meet the ones already in the library for the first
-        /// time: the import says how many pairs of them conflict, and only then (the user,
-        /// 2026-10-25).</summary>
+        /// time: the import says how many pairs of them conflict, and only then.</summary>
         [Fact]
         public void ImportSaysWhereManagersConflict()
         {
@@ -1964,7 +1962,7 @@ namespace Hd2Mod.Tests
             Assert.Contains("1 resource(s) in One / Two -- Two wins", Cli("conflicts"));
         }
 
-        /// <summary>A conflict says which resources it is about (the user, 2026-10-25): the type by
+        /// <summary>A conflict says which resources it is about: the type by
         /// the engine's name, and the name when HD2SDK's list is installed; without the list, the id.</summary>
         [Fact]
         public void ConflictsNameTheirResources()
@@ -1997,7 +1995,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>The same resource, byte for byte, in both mods (and at a different place in
         /// each archive): shared, not a conflict — whichever loads last, the game gets the same
-        /// bytes (the user, 2026-10-24).</summary>
+        /// bytes.</summary>
         [Fact]
         public void TheSameResourceInTwoModsIsNoConflict()
         {
@@ -2009,7 +2007,7 @@ namespace Hd2Mod.Tests
             Assert.DoesNotContain("wins", said);
         }
 
-        /// <summary>A name of the player's own (the user, 2026-10-24): the mod answers to it, the
+        /// <summary>A name of the player's own: the mod answers to it, the
         /// name it came with is kept, and giving that name back drops it again.</summary>
         [Fact]
         public void RenameKeepsTheNameItCameWith()
@@ -2023,8 +2021,7 @@ namespace Hd2Mod.Tests
             Assert.Null(Library.Load().Mods[0].RealName);
         }
 
-        /// <summary>Labels of the player's own: put on, renamed everywhere, taken off, deleted
-        /// (the user, 2026-10-24).</summary>
+        /// <summary>Labels of the player's own: put on, renamed everywhere, taken off, deleted.</summary>
         [Fact]
         public void LabelsAreThePlayersOwn()
         {
@@ -2045,7 +2042,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>What the player chose cannot be downloaded again, so each save keeps the
-        /// version before it beside the file as .bak (the user, 2026-10-24).</summary>
+        /// version before it beside the file as .bak.</summary>
         [Fact]
         public void EverySaveKeepsTheVersionBeforeIt()
         {
@@ -2063,8 +2060,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Another manager's ids are its own: a mod that comes in with an id the library
-        /// already uses is given a new one, so nothing that goes by id sees two of them (the user,
-        /// 2026-10-24: the window came down while drawing the storage page).</summary>
+        /// already uses is given a new one, so nothing that goes by id sees two of them (for
+        /// example, the window came down while drawing the storage page).</summary>
         [Fact]
         public void AnImportNeverBringsAnIdTwice()
         {
@@ -2083,7 +2080,7 @@ namespace Hd2Mod.Tests
         /// writes for other tools. Echelon keeps its copy of a mod as numbered set folders with no
         /// manifest.json, so its options are the only thing that says which folder belongs to which
         /// option: they come in as the mod's layout, and the deploy takes the chosen folders alone
-        /// (the user, 2026-10-24: a tester saw the sub-options come in unchosen).</summary>
+        /// (for example, the sub-options came in unchosen).</summary>
         [Fact]
         public void EchelonsListIsImported()
         {
@@ -2119,7 +2116,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Echelon's library.json is in the order the mods were added; the load order is
-        /// its active profile's, in its state.json (a tester, 2026-10-25: imported "乱序").</summary>
+        /// its active profile's, in its state.json.</summary>
         [Fact]
         public void EchelonsLoadOrderIsItsProfiles()
         {
@@ -2148,7 +2145,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The pictures and the words Echelon keeps beside its library, not in the mod's
-        /// folder, come in too, copied (a tester, 2026-10-25: no cover, no option pictures).</summary>
+        /// folder, come in too, copied (for example, no cover, no option pictures).</summary>
         [Fact]
         public void EchelonsPicturesAndWordsComeIn()
         {
@@ -2203,7 +2200,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A label made before any mod carries it is kept in the library, and stays there
-        /// when the last mod lets it go; only deleting it takes it away (the user, 2026-10-24).</summary>
+        /// when the last mod lets it go; only deleting it takes it away.</summary>
         [Fact]
         public void ALabelIsKeptBeforeAnyModCarriesIt()
         {
@@ -2219,7 +2216,7 @@ namespace Hd2Mod.Tests
             Assert.DoesNotContain("later", Cli("tags"));
         }
 
-        /// <summary>The labels go in the player's order (the user, 2026-11-14: dragged on the labels
+        /// <summary>The labels go in the player's order (dragged on the labels
         /// page). Must live: the most used first until then; once ordered, the named ones as named
         /// and the rest after as they were, kept by a rename, said by the state. Must die: a name
         /// that is no label is refused and changes nothing.</summary>
@@ -2249,7 +2246,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A patch file the library does not account for is the hardest kind of mistake
         /// to find: the game's own integrity check does not know these files and never removes
-        /// them (HS历史学家 on bilibili, 2026-10-25). check says what is missing, what no mod
+        /// them. check says what is missing, what no mod
         /// wants, and what is not the file the library holds.</summary>
         [Fact]
         public void CheckSaysWhatTheGameFolderHasThatTheLibraryDoesNot()
@@ -2285,7 +2282,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A mod replaced with a newer build of its own shows the build's version, not
         /// the one recorded when it was downloaded from Nexus Mods, and keeps the name the player
-        /// gave it (the user, 2026-10-25: Boot Mod Loader 0.9.0 installed, 0.7.0 shown, and its
+        /// gave it (for example, Boot Mod Loader 0.9.0 installed, 0.7.0 shown, and its
         /// own name gone).</summary>
         [Fact]
         public void AReplacedModShowsItsOwnVersionAndKeepsItsName()
@@ -2308,7 +2305,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A replace with files that do not say where they came from keeps the page and drops
-        /// the old download's file and version (the user, 2026-11-05: they made every check call the
+        /// the old download's file and version (they made every check call the
         /// newest an update). Must live: the page kept, the file and version gone. Must die: a
         /// download that says its source records that source.</summary>
         [Fact]
@@ -2335,7 +2332,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The library lives outside AppData, where a desktop AI assistant's writes are
-        /// not sent anywhere else (the user, 2026-10-25).</summary>
+        /// not sent anywhere else.</summary>
         [Fact]
         public void TheHomeIsNotInAppData()
         {
@@ -2359,8 +2356,8 @@ namespace Hd2Mod.Tests
 
         /// <summary>Started from inside a packaged app, a program's writes to AppData can be sent
         /// to that app's own copy, which nothing else reads: the library splits in two and a
-        /// deploy made from the wrong half rearranges the real game folder (the user,
-        /// 2026-10-25). A command that writes refuses before it writes anything; one that only
+        /// deploy made from the wrong half rearranges the real game folder.
+        /// A command that writes refuses before it writes anything; one that only
         /// reads goes on.</summary>
         [Fact]
         public void NoWritesThatWouldLandInAnotherAppsCopy()
@@ -2384,7 +2381,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>While one program writes to the game folder, another must not: two deploys
         /// at once each undo the other, and anything read in the middle is about a state on its
-        /// way somewhere (the user, 2026-10-25). The mark is ignored once the program that left
+        /// way somewhere. The mark is ignored once the program that left
         /// it is gone, so a deploy that was killed does not block the next one for ever.</summary>
         [Fact]
         public void OneDeployAtATime()
@@ -2418,7 +2415,7 @@ namespace Hd2Mod.Tests
         /// <summary>A library waiting to be deployed is not a fault. Putting a mod in front moves
         /// the numbering of everything behind it, so most of the game folder stops matching until
         /// the next deploy -- the window must not call that a problem, it already counts it as
-        /// work to do (the user, 2026-10-25: the line said 135 files did not match, and all of
+        /// work to do (for example, the line said 135 files did not match, and all of
         /// them were simply not deployed yet).</summary>
         [Fact]
         public void WorkStillToDoIsNotCalledAFault()
@@ -2437,8 +2434,8 @@ namespace Hd2Mod.Tests
 
         /// <summary>Making copies into hard links must not record a file as a mod's when the file
         /// under that name is another mod's: numbering moves everything after a mod that was put
-        /// in front, and a record like that makes the next deploy skip the write (the user,
-        /// 2026-10-25: the window said the loader was deployed while the game ran the old one).
+        /// in front, and a record like that makes the next deploy skip the write (for
+        /// example, the window said the loader was deployed while the game ran the old one).
         /// Both bodies are the same length on purpose, since a size that differs hides it.</summary>
         [Fact]
         public void LinkingNeverRecordsAFileAsAModItIsNot()
@@ -2456,7 +2453,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A new version takes the old one's place on the disk too: an armour pack
-        /// leaves hundreds of megabytes behind otherwise (the user, 2026-10-25).</summary>
+        /// leaves hundreds of megabytes behind otherwise.</summary>
         [Fact]
         public void ANewVersionTakesTheOldOnesFolderWithIt()
         {
@@ -2483,7 +2480,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A mod taken out of the library is found among the left-over folders and added
         /// back where it is; an older version of a library mod is said as one, never offered, since
-        /// added it would take the newer one's place (issue 16, 2026-11-09).</summary>
+        /// added it would take the newer one's place (issue 16).</summary>
         [Fact]
         public void A_removed_mod_can_be_added_back_from_its_left_over_folder()
         {
@@ -2540,7 +2537,7 @@ namespace Hd2Mod.Tests
             CliCode(1, "leftovers", "--delete");      // neither folders nor --all: refused
         }
 
-        /// <summary>One label onto several mods in one call (the user's tester, 2026-10-25).</summary>
+        /// <summary>One label onto several mods in one call.</summary>
         [Fact]
         public void OneLabelGoesOntoSeveralModsAtOnce()
         {
@@ -2556,7 +2553,7 @@ namespace Hd2Mod.Tests
             CliCode(1, "tag-many", "armour");   // a label with no mod behind it is refused
         }
 
-        /// <summary>A group is only a name in the library (the user, 2026-10-27): putting mods in
+        /// <summary>A group is only a name in the library: putting mods in
         /// groups moves no folder and changes nothing a deploy would do.</summary>
         [Fact]
         public void GroupsAreShownOnlyNothingMoves()
@@ -2632,7 +2629,7 @@ namespace Hd2Mod.Tests
 
 
         /// <summary>A mod packs its picture under whatever name the author chose, and Arsenal shows
-        /// it; so does this (the user's tester, 2026-10-25).</summary>
+        /// it; so does this.</summary>
         [Fact]
         public void AModsPictureIsFoundUnderAnyOfItsNames()
         {
@@ -2658,7 +2655,7 @@ namespace Hd2Mod.Tests
                 BitConverter.GetBytes(Deploy.LuaType).CopyTo(a, 0x48 + 8);
                 return a;
             }
-            // a loader is one the Lua scan names (the user, 2026-10-26): a boot of its own is not enough
+            // a loader is one the Lua scan names: a boot of its own is not enough
             Cli("add", Mod("Loader", new Dictionary<string, byte[]> { [A + ".patch_0"] = LuaArchive((LuaMods.BootId, "-- Boot Mod Loader\nlocal MARKER = \"boot-mod-loader-0.12.1\"\n")) }));
             Cli("add", Mod("Own boot", new Dictionary<string, byte[]> { [A + ".patch_0"] = LuaArchive((LuaMods.BootId, "function init() end\n")) }));
             Cli("add", Mod("Plain", new Dictionary<string, byte[]> { [A + ".patch_0"] = Lua(0x1234567890ABCDEF) }));
@@ -2698,7 +2695,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Several mods move as one block, in the order they have, wherever they are
-        /// sent (the user, 2026-10-25: dragging the mods taken together moved only one).</summary>
+        /// sent (for example, dragging the mods taken together moved only one).</summary>
         [Fact]
         public void SeveralModsMoveAsOneBlock()
         {
@@ -2819,7 +2816,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A library folder is looked into, as Steam looks into a library folder it is
-        /// given (the user, 2026-10-25): another manager's list kept there is offered as an import,
+        /// given: another manager's list kept there is offered as an import,
         /// HD2ModManager's even when its storage was moved (found through the settings.json beside
         /// its program); other mod folders are offered as they stand; our own older versions are not.</summary>
         [Fact]
@@ -2933,7 +2930,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>A library folder moved by hand (or given another drive letter): changing its path
         /// takes the list, the default and its mods along; a mod not at the new place stays where it
-        /// was and is counted (the user, 2026-10-25).</summary>
+        /// was and is counted.</summary>
         [Fact]
         public void ALibraryFolderPathCanChange()
         {
@@ -2960,7 +2957,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A library folder's path changed by a player who never chose a default mod folder
-        /// (a player, 2026-11-06: "路径的形式不合法", whatever the path): the empty setting was read as a
+        /// ("路径的形式不合法", whatever the path): the empty setting was read as a
         /// path and Windows refused it. Must live: the mods follow, the default stays unset. Must die:
         /// before, the command stopped on that error. A mod with no path in the library is skipped.</summary>
         [Fact]

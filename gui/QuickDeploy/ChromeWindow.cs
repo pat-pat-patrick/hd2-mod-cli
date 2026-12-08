@@ -9,8 +9,8 @@ using System.Windows.Shell;
 
 namespace QuickDeploy
 {
-    /// <summary>A window with the same dark caption the main window draws (the user, 2026-11-02:
-    /// the pop-ups' title bars did not match): the system frame kept, its caption hidden and
+    /// <summary>A window with the same dark caption the main window draws (the
+    /// pop-ups' title bars did not match): the system frame kept, its caption hidden and
     /// drawn by the window — a title on the left, the minimise/maximise/close buttons on the
     /// right, in HD2 Mod Setting GUI's colours. The manager makes these for the update-notes
     /// window and, through the plugin host, for a plugin's own window, so there is one caption.</summary>
@@ -106,7 +106,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The acrylic the main window has (Backdrop): the grounds are translucent for it,
-        /// and without it a pop-up showed them over black (the user, 2026-11-03: the asset check's
+        /// and without it a pop-up showed them over black (the asset check's
         /// and model repair's windows were pitch black beside the manager).</summary>
         protected override void OnSourceInitialized(EventArgs e)
         {

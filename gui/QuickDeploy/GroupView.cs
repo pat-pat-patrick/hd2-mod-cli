@@ -10,7 +10,7 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    /// <summary>The mods as Finder's column view of the player's groups (the user, 2026-10-27):
+    /// <summary>The mods as Finder's column view of the player's groups:
     /// one column per level, up to Groups.Depth deep, each holding the groups and the mods inside
     /// the group chosen in the column before it. A group looks like a folder but is only a name
     /// in the library, so sorting mods moves no file and changes no deploy; the load order stays
@@ -78,7 +78,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The conflicts view: also the sets that do not conflict now but could, by a mod
-        /// turned on or another option chosen (the user, 2026-11-04: a tick in the switch's place).</summary>
+        /// turned on or another option chosen (a tick in the switch's place).</summary>
         bool showPotential = true;
 
         void Potential_Click(object sender, RoutedEventArgs e)
@@ -104,8 +104,8 @@ namespace QuickDeploy
 
         /// <summary>Whether the load order is on screen: its view chosen, and not the conflicts, which
         /// have no order. What depends on it (opening options in place, moving to the top or bottom)
-        /// follows the view shown, not the choice the library's other views keep (the user,
-        /// 2026-11-04: the conflicts' details had the options button or not by that choice).</summary>
+        /// follows the view shown, not the choice the library's other views keep (the
+        /// conflicts' details had the options button or not by that choice).</summary>
         bool OrderShown => !groupView && filter != "conflict";
 
         /// <summary>The switch and which of the two is on show.</summary>
@@ -191,10 +191,10 @@ namespace QuickDeploy
                 foreach (var g in PathTo(m.Group)) under[g.Id].Add(m);
             // a group hides only when it has mods and the filter passes none of them: an empty one,
             // a group just made among them, always shows (a remembered filter such as labels left
-            // out hid them all, the user, 2026-10-27)
+            // out hid them all)
             var holding = new HashSet<string>(st.Mods.Where(InScope).SelectMany(m => PathTo(m.Group)).Select(g => g.Id));
             // nor does a group whose mods are all made for another target (on HellForge, a group of
-            // the official game's probes said "0 个 MOD", the user, 2026-11-12)
+            // the official game's probes said "0 个 MOD")
             var elsewhere = new HashSet<string>(st.Mods.Where(ForElsewhere).SelectMany(m => PathTo(m.Group)).Select(g => g.Id));
             bool Visible(GroupRow g) => (!narrowed || under[g.Id].Count > 0 || !holding.Contains(g.Id)) && (holding.Contains(g.Id) || !elsewhere.Contains(g.Id));
 
@@ -226,7 +226,7 @@ namespace QuickDeploy
             picked.RemoveWhere(id => !shown.Any(m => m.Id == id && m.Group == here));
 
             // where each column was scrolled to, kept through the redraw: a click redraws them all
-            // and every list went back to its top (the user, 2026-10-27)
+            // and every list went back to its top
             // (columns drawn a moment ago and not scrolled back yet say 0: what was kept stands)
             if (!restoring)
             {
@@ -239,7 +239,6 @@ namespace QuickDeploy
             parents.AddRange(groupPath);
             // a column that shows the same as before stays as it is, only what is chosen in it
             // restyled: a click drew every column again, and each list flashed back to its top
-            // (the user, 2026-11-03)
             var had = GroupCols.Children.OfType<Border>().ToList();
             var hadParents = new HashSet<string>(had.Select(c => c.Tag is GroupDrop gd ? gd.Group ?? "" : null).Where(x => x != null));
             var want = new List<Border>();
@@ -248,7 +247,7 @@ namespace QuickDeploy
                 var sig = ColumnSig(parents[i], shown, under, Visible, narrowed);
                 // the same look, whichever state read drew it: a column was drawn again on every read,
                 // so a change showed twice, the second time with the lists back at their top for a
-                // frame (the user, 2026-11-06). Its items act by id, so a kept one acts on the mod
+                // frame. Its items act by id, so a kept one acts on the mod
                 // as it is now
                 if (i < had.Count && had[i].Tag is GroupDrop d && d.Group == parents[i] && d.Sig == sig)
                 {
@@ -262,7 +261,7 @@ namespace QuickDeploy
                     var made = GroupColumn(i, parents[i], shown, under, Visible, narrowed, sig, same);
                     want.Add(made);
                     rowsBuilt++;
-                    // a column just opened comes in from the right (the user, 2026-11-06)
+                    // a column just opened comes in from the right
                     if (had.Count > 0 && !listSwap && !hadParents.Contains(parents[i] ?? "")) Motion.In(made, 24, 0);
                 }
             }
@@ -292,7 +291,7 @@ namespace QuickDeploy
             }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
-        /// <summary>The columns share the width (the user, 2026-10-27): one level is the whole
+        /// <summary>The columns share the width: one level is the whole
         /// width, two a half each, and so on down to GroupColWidth; past that they keep it and
         /// the strip scrolls sideways.</summary>
         void FitColumns()
@@ -361,7 +360,7 @@ namespace QuickDeploy
         // each column's items as last drawn, by what they show ("" the top): a column drawn again
         // keeps the items that look the same and makes only the others. A switch drew its whole
         // column again, every item made anew, and the one under the pointer lost its highlight for
-        // a frame (the user, 2026-11-06: "开关mod还会闪")
+        // a frame
         readonly Dictionary<string, Dictionary<string, (string Sig, UIElement Item, Shell Shell)>> colKept =
             new Dictionary<string, Dictionary<string, (string, UIElement, Shell)>>();
 
@@ -381,7 +380,7 @@ namespace QuickDeploy
 
         /// <summary>A column of the group view. reuse: the column that shows this group in this place
         /// now, filled again in place: a column made anew starts scrolled to its top, and showed its
-        /// first items for a frame before its scroll came back (the user, 2026-11-06: a switch flashed
+        /// first items for a frame before its scroll came back (a switch flashed
         /// the top of a long group's list).</summary>
         Border GroupColumn(int index, string parent, List<ModRow> shown, Dictionary<string, List<ModRow>> under,
                                      Func<GroupRow, bool> visible, bool narrowed, string sig, Border reuse = null)
@@ -398,7 +397,7 @@ namespace QuickDeploy
             var col = new Border
             {
                 // every column one width, the room after them empty, as Finder: the last one
-                // filling the rest jumped between narrow and wide (the user, 2026-10-27)
+                // filling the rest jumped between narrow and wide
                 BorderBrush = B("Grid"), BorderThickness = new Thickness(0, 0, 1, 0), Background = Brushes.Transparent,
                 Tag = new GroupDrop { Group = parent, St = st, Sig = sig, Items = shells },
                 Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Content = list },
@@ -508,7 +507,7 @@ namespace QuickDeploy
 
         /// <summary>A folder in the group's colour, in the window's own manner: square corners, its
         /// tab cut at an angle, a corner of its front clipped, a dark line across it. The rounded one
-        /// was close to macOS's (the user, 2026-10-27).</summary>
+        /// was close to macOS's.</summary>
         static FrameworkElement Folder(Color colour, double width)
         {
             var c = new Canvas { Width = 40, Height = 34 };
@@ -654,7 +653,7 @@ namespace QuickDeploy
             item.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 // presses on its switch are the switch's: two quick ones switch it twice, and
-                // neither renames nor drags (the user, 2026-11-06: quick clicks on the switch
+                // neither renames nor drags (quick clicks on the switch
                 // opened the rename window); the picture's open the preview
                 if (OnButton(e.OriginalSource as DependencyObject, item)) return;
                 if (e.ClickCount == 2) { e.Handled = true; RenameMod(m); return; }
@@ -662,12 +661,11 @@ namespace QuickDeploy
             };
             // built when it opens, as a row's in the load order: items are kept while what they show
             // does not change, and a menu built with one acted on the mods taken then -- after Ctrl or
-            // Shift took several, Move to group moved only the one clicked (issue 19, 2026-11-09)
+            // Shift took several, Move to group moved only the one clicked (issue 19)
             ContextMenu GroupMenu(ModRow r)
             {
                 var menu = Menu(r);
                 // a group made here: with no group yet the column is long and its button far down
-                // (the user, 2026-10-27)
                 if (r.Group == null || LevelOf(r.Group) < Groups.Depth)
                 {
                     var make = new MenuItem { Header = Texts.Get("g_new_top") };
@@ -692,7 +690,7 @@ namespace QuickDeploy
                 it.Click += (s, e) => NewGroup(parent);
                 menu.Items.Add(it);
             }
-            // inside any group, at any level (the user, 2026-10-27)
+            // inside any group, at any level
             var inside = GroupPicker(Texts.Get("g_new_inside"), null, g => g != null && LevelOf(g) < Groups.Depth, NewGroup, null, "g_new_here");
             if (inside.Items.Count > 0) menu.Items.Add(inside);
             return menu.Items.Count > 0 ? menu : null;
@@ -800,7 +798,7 @@ namespace QuickDeploy
         }
 
         /// <summary>A question asked once the menu that called for it has closed: asked while it
-        /// was closing, the first one came up half drawn (the user, 2026-10-27).</summary>
+        /// was closing, the first one came up half drawn.</summary>
         void AfterMenu(Action act) => Dispatcher.BeginInvoke(act, System.Windows.Threading.DispatcherPriority.ContextIdle);
 
         void NewGroup(string parent) => AfterMenu(() => NewGroupNow(parent));
@@ -937,8 +935,8 @@ namespace QuickDeploy
         }
 
         /// <summary>The drag begins: its picture first, then the mouse taken. Taking the mouse
-        /// raises a move at once, which found no picture and closed the window (the user,
-        /// 2026-10-27).</summary>
+        /// raises a move at once, which found no picture and closed the
+        /// window.</summary>
         void StartGroupDrag()
         {
             gGhost = new Border

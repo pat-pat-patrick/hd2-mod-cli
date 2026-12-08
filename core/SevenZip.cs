@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Hd2Mod
 {
-    /// <summary>A 7z reader of our own (the user, 2026-11-02: "LZMA codec is unsupported"). Windows
+    /// <summary>A 7z reader of our own ("LZMA codec is unsupported"). Windows
     /// 10's tar.exe is libarchive built without liblzma, so it reads no LZMA or LZMA2 7z, and
     /// nearly every 7z is one; Windows 11's has liblzma 5.4.3. This reads the methods 7-Zip uses
     /// for mod files (LZMA, LZMA2, BCJ, Delta, Deflate, Copy) and checks every file's CRC. Any

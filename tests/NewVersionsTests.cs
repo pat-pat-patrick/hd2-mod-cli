@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>A new version dropped in takes the old one's place (the user, 2026-11-01): by its
+    /// <summary>A new version dropped in takes the old one's place: by its
     /// download source at once, by its name alone after a question.</summary>
     public class NewVersionsDropped : Fixture
     {

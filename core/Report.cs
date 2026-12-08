@@ -12,8 +12,8 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>A problem report: one zip a player can send with a question (the user,
-    /// 2026-10-29: players should not have to find the files themselves). It holds the state
+    /// <summary>A problem report: one zip a player can send with a question (players
+    /// should not have to find the files themselves). It holds the state
     /// as the window sees it, the deploy history, the crash places learned, the settings, the
     /// Nexus Mods download history, the manager's own log, Boot Mod Loader's log, the logs the mods declare, the names of the game's crash
     /// dumps, and MDL3's native part and logs when MDL3 is there. Never the dumps themselves (large, and the game's memory), never nexus.json
@@ -70,7 +70,7 @@ namespace Hd2Mod
             if (Mdl3(lib, game, mdl3, sizes, LogBudget - entries.Sum(e => (long)(e.Text?.Length ?? 0))) is string native) summary += native + Environment.NewLine;
             entries.AddRange(mdl3);
 
-            // a log that ran away (the user, 2026-11-03: another tool's log once grew to gigabytes,
+            // a log that ran away (another tool's log once grew to gigabytes,
             // its CPU high, and nobody saw it): every log's whole size, and the ones past
             // LogTooBig named in the summary, though only their ends are taken
             var facts = Facts(state);
@@ -114,7 +114,7 @@ namespace Hd2Mod
         public const int ModLogTail = 1 << 18;
 
         /// <summary>The logs each mod in the library declares ("Logs" in its manifest.json, Manifest.Logs),
-        /// as game/NAME (the user, 2026-11-24: a report about a mod needs that mod's own log, and
+        /// as game/NAME (a report about a mod needs that mod's own log, and
         /// only its author knows the name). Each file once, only those that exist, within
         /// LogBudget: past it a log is only listed in game/left_out.txt.</summary>
         static void ModLogs(Library lib, string folder, List<(string Name, string Text)> entries, List<(string Name, long Bytes)> sizes)
@@ -155,7 +155,7 @@ namespace Hd2Mod
             bytes >= 1L << 30 ? (bytes / (double)(1L << 30)).ToString("0.0", CultureInfo.InvariantCulture) + " GB"
                               : (bytes / (double)(1 << 20)).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
 
-        /// <summary>MDL3, when the library has it or this PC has its folder (the user, 2026-11-01: a
+        /// <summary>MDL3, when the library has it or this PC has its folder (for example, a
         /// player's MDL3 mods did nothing, and the report could not say whether its native part
         /// was there): the package the deploy uses, what is in its folder (Mdl3Native.Root), where its boot
         /// loads the native part from, and the logs of MDL3, MDL and the shared Bingus folder,
@@ -323,7 +323,7 @@ namespace Hd2Mod
             return facts;
         }
 
-        // -- uploading (the user, 2026-11-03: players send the report from the manager, with
+        // -- uploading (players send the report from the manager, with
         //    what the problem is in a few words; the maintainer's server keeps it 30 days) --
 
         /// <summary>Where reports go: HD2 Mod Report (utilities\hd2-mod-report), on our domain;

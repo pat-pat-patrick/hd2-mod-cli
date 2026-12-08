@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Hd2Mod
 {
-    /// <summary>A group of mods as the player sorts them (the user, 2026-10-27): it looks like a
+    /// <summary>A group of mods as the player sorts them: it looks like a
     /// folder in the window but is only a name in library.json. Putting a mod in one moves no file
     /// and changes no deploy, which is why the load order can stay out of sight.</summary>
     public class ModGroup

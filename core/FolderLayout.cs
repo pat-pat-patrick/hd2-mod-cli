@@ -6,7 +6,7 @@ using System.Linq;
 namespace Hd2Mod
 {
     /// <summary>Options for a mod that has none of its own and keeps its patch files in two or
-    /// more folders, none at its top: an old mod with no manifest.json (the user, 2026-11-04:
+    /// more folders, none at its top: an old mod with no manifest.json (without this,
     /// every folder was deployed, and variants of one item overrode each other with no choice).
     /// Folders that replace some of the same resources are variants, one option to choose one of
     /// them; a folder that shares none is a part, an option of its own, on by default. Which is
@@ -46,7 +46,7 @@ namespace Hd2Mod
             int n = found.Count;
             // variants: folders joined by a resource they replace with other bytes, directly or
             // through another. One they all ship the same bytes of is no choice: per-armour parts
-            // of one body each carry the shared mesh (a player's Bunny Body_Common, 2026-11-04)
+            // of one body each carry the shared mesh (for example, Bunny Body_Common)
             var wanted = new List<Wanted>();
             for (int i = 0; i < n; i++)
                 foreach (var p in patches[i]) wanted.Add(new Wanted { Name = Path.GetFileName(p), Src = p, Mod = i.ToString(System.Globalization.CultureInfo.InvariantCulture) });

@@ -9,7 +9,7 @@ namespace Hd2Mod
 {
     /// <summary>A mod added from an archive with no Nexus Mods record (downloaded by hand, renamed,
     /// passed on) is known by the archive's MD5: Nexus Mods' public API (v2) says which mod and
-    /// which file of it has those exact bytes, with no key or sign-in (the user, 2026-11-04). The
+    /// which file of it has those exact bytes, with no key or sign-in. The
     /// MD5 is taken when the archive is added (Mod.ArchiveMd5); a mod added before that has it
     /// taken from its archive at the next update check, when the archive is still where it was
     /// added from. Asked only in an update check the player started.</summary>

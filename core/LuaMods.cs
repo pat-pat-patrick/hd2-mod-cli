@@ -34,11 +34,11 @@ namespace Hd2Mod
         public bool WrapsMenus;
         /// <summary>Takes Chef Shared Loader's interface as its own argument (local chef = ...)
         /// and uses it without testing for it: under any other loader the first chef.x fails
-        /// (NarrowHUD 1.0.5 under Boot Mod Loader, 2026-10-26: "attempt to index local 'chef' (a
+        /// (NarrowHUD 1.0.5 under Boot Mod Loader: "attempt to index local 'chef' (a
         /// nil value)").</summary>
         public bool ChefApi;
         /// <summary>Reads the global MDL3 or HD2Data (HD2 Data Hub, which ships with MDL3 and runs on
-        /// it): MDL3's audio and data, which no other loader gives (SHH, 2026-11-01).</summary>
+        /// it): MDL3's audio and data, which no other loader gives (SHH).</summary>
         public bool Mdl3Api;
         /// <summary>For a loader's boot or Chef's core: the feature markers its code carries (LoaderCaps.Markers).</summary>
         public List<string> Marks = new List<string>();
@@ -104,7 +104,7 @@ namespace Hd2Mod
         /// boot in the way. Set by Check.</summary>
         public bool Helper;
         /// <summary>Its boot only starts itself, and Chef Shared Loader, in effect, runs it too (its
-        /// log, 2026-10-26: "running another mod's boot script too"). Set by Check.</summary>
+        /// log: "running another mod's boot script too"). Set by Check.</summary>
         public bool ChefRuns;
         /// <summary>Its boot only starts itself, and MDL3 3.0.0-dev.22 or later, in effect, runs it too
         /// (LoaderCaps.RunsBoots). Set by Check.</summary>
@@ -126,7 +126,7 @@ namespace Hd2Mod
         public string Detail;
     }
 
-    /// <summary>The library's Lua before a deploy (the user, 2026-10-26: several loaders take
+    /// <summary>The library's Lua before a deploy (several loaders take
     /// the game's boot, only one runs, and the player cannot tell why; the mod manager checks
     /// and says it, the player decides). Everything here is read from the mods' patch archives
     /// and the game's logs outside the game: nothing is changed, nothing runs in it.</summary>
@@ -149,18 +149,17 @@ namespace Hd2Mod
 
         /// <summary>The window's: a state read takes only the archives already read (in this run
         /// or in lua_scan.json), so the list is never kept waiting; the rest is read in the
-        /// background (Warm) and the state read again. Reading and checking every script of a
-        /// library of 65 mods took 0.94 s, which held the list back at every start (the user,
-        /// 2026-10-26: "明显没以前快了"). The command line reads everything.</summary>
+        /// background (Warm) and the state read again. Reading and checking every script
+        /// held the list back at every start. The command line reads everything.</summary>
         public static bool Lazy;
 
         // what was found in each archive, kept between runs in lua_scan.json by the archive's
         // size and time; a new version of the checks reads every archive again
-        const int ScanVersion = 11;     // 5: UsesChefApi reads scopes (HUDdle, 2026-10-27); 6: HD2FM1 data rows, guarded jit.off(); 7: MDL3, libraries in functions that take them; 8: Mdl3Api; 9: Marks; 10: Settings; 11: Settings, mod_id given by a variable
+        const int ScanVersion = 11;     // 5: UsesChefApi reads scopes (HUDdle); 6: HD2FM1 data rows, guarded jit.off(); 7: MDL3, libraries in functions that take them; 8: Mdl3Api; 9: Marks; 10: Settings; 11: Settings, mod_id given by a variable
 
         /// <summary>Chef Shared Loader 1.2.1 reads no Lua resource whose row size is over this
         /// (`MAX_LUA = 4 * 1024 * 1024`, `if size > MAX_LUA` in its core; its log: "Lua resource(s)
-        /// over 4 MB not read"). Super Holo HUD's 8.8 MB script did not start under it (2026-10-26).</summary>
+        /// over 4 MB not read"). Super Holo HUD's 8.8 MB script did not start under it.</summary>
         public const long ChefMaxLua = 4 * 1024 * 1024;
         static Dictionary<string, (string Sig, List<LuaScript> Scripts)> disk;
         static bool diskDirty;
@@ -170,7 +169,7 @@ namespace Hd2Mod
         public static List<LuaScript> Read(string path, bool knownOnly = false)
         {
             var scripts = ReadArchive(path, knownOnly);
-            // a boot its text does not name, in an MDL3 package: MDL3's (dev.25, 2026-11-01, ships
+            // a boot its text does not name, in an MDL3 package: MDL3's (dev.25 ships
             // it obfuscated, without the first line that named it)
             var boot = scripts?.FirstOrDefault(s => s.Id == BootId && s.BootKind == "other");
             if (boot == null || !(Mdl3Native.VersionOf(path) is string version)) return scripts;
@@ -383,13 +382,13 @@ namespace Hd2Mod
         /// <summary>Whose boot it is, by what each loader's boot says about itself.</summary>
         static (string, string) BootOf(string text)
         {
-            // first: MDL3 (3.0.0-dev.18, 2026-10-30) also names CowboyBingusModLoader and Bingus's
+            // first: MDL3 (3.0.0-dev.18) also names CowboyBingusModLoader and Bingus's
             // boot 9ba626afa44a3aa3, for the mods made for that loader, and was taken for it
             var mdl3 = Regex.Match(text, @"^-- MDL3 (\d+\.\d+\.\d+[A-Za-z0-9.\-]*) game boot \(PUC Lua 5\.1\)");
             if (mdl3.Success) return ("mdl3", mdl3.Groups[1].Value);
             // Universal Mod Loader also names CowboyBingusModLoader and Bingus's boot 9ba626afa44a3aa3
             // (it gives Bingus's interface) and was taken for Bingus Shared Loader (issues 12, 23);
-            // every version's boot opens with its own name (proven: v1.0.1, v2.0.0-v2.0.3 read 2026-11-15)
+            // every version's boot opens with its own name (proven: v1.0.1, v2.0.0-v2.0.3 read)
             var uml = Regex.Match(text, @"^-- Universal Mod Loader v(\d+\.\d+\.\d+[A-Za-z0-9.\-]*)");
             if (uml.Success) return ("uml", uml.Groups[1].Value);
             var bml = Regex.Match(text, @"boot-mod-loader-(\d+\.\d+\.\d+)");
@@ -469,7 +468,7 @@ namespace Hd2Mod
 
         /// <summary>For each token, the libraries (LibBit) a function around it is handed as a
         /// parameter: that function runs only where its caller has them, and its own uses and
-        /// requires are not the script's (MDL3 3.0.0-dev.18's boot, 2026-10-30: `local bit =
+        /// requires are not the script's (MDL3 3.0.0-dev.18's boot: `local bit =
         /// package.loaded.bit or require('bit')` inside `function M.resolve_slots(ffi, platform)`,
         /// called only on its FFI path, was taken for a boot that cannot run). Handed ffi or jit,
         /// the caller is on LuaJIT, which has all three; handed bit, only bit (Lua 5.1 with a bit
@@ -519,7 +518,7 @@ namespace Hd2Mod
         /// are followed: a chef a function or block of the script declares for itself (a parameter,
         /// a local) is another variable, and its tests say nothing of the script's (HUDdle 0.4.9,
         /// whose modules test their own chef, was taken for a mod that needs no Chef and failed
-        /// under Boot Mod Loader: "attempt to index local 'chef' (a nil value)", 2026-10-27).</summary>
+        /// under Boot Mod Loader: "attempt to index local 'chef' (a nil value)").</summary>
         public static bool UsesChefApi(List<LuaSyntax.Token> t)
         {
             const int Name = LuaSyntax.T.Name;
@@ -579,7 +578,7 @@ namespace Hd2Mod
         /// <summary>The names of the lists a script writes for HD2 Mod Setting GUI, the settings
         /// window outside the game (its protocol: &lt;name&gt;_options.json beside the game's
         /// settings): a string "&lt;name&gt;_options.json"; the name = "&lt;name&gt;" given to the
-        /// shared library's ModSettings.new{...} (every mod of ours, 2026-11-02: Ammo Lamp,
+        /// shared library's ModSettings.new{...} (Ammo Lamp,
         /// Stratagem Hotkeys), or a variable the script sets to one string and nothing else
         /// (BFV Kill Feedback: M.SW_NAME = "KillFeedback", name = M.SW_NAME); and for a script
         /// that registers with the old menus (register_option,
@@ -627,7 +626,7 @@ namespace Hd2Mod
                     Add(k.Text.Substring(0, k.Text.Length - Suffix.Length));
                 if (k.Kind != LuaSyntax.T.Name) continue;
                 if (k.Text == "register_option" || k.Text == "register_binding") menus = true;
-                // a string, or a variable set to one string (IntegratedHUD-MDL 0.9.4: mod_id = OWNER, 2026-11-20)
+                // a string, or a variable set to one string (IntegratedHUD-MDL 0.9.4: mod_id = OWNER)
                 if (k.Text == "mod_id" && modId == null && i + 2 < t.Count && t[i + 1].Kind == '=') modId = ValueAt(i + 2);
                 // ModSettings.new{ ... }, ModSettings.new({ ... }), pcall(ModSettings.new, { ... })
                 if (k.Text != "ModSettings" || i + 2 >= t.Count || t[i + 1].Kind != '.' || t[i + 2].Kind != LuaSyntax.T.Name || t[i + 2].Text != "new") continue;
@@ -792,12 +791,12 @@ namespace Hd2Mod
             bool IsHelper(ModLua x) => helpers.Contains(x.Mod.Id);
             var bootMods = on.Where(x => x.Boot != null && !IsHelper(x)).ToList();
             // a boot that only starts its own mod is run by Boot Mod Loader as a guest, off the
-            // slot: it takes nothing from the loader and is in no conflict (the user, 2026-10-26)
+            // slot: it takes nothing from the loader and is in no conflict
             var guests = GuestBoots.Guests(bootMods.Select(x => (x.Boot.BootKind, x.Boot.BootVersion, x.Boot.Bytecode, x.Boot.Marks)).ToList())
                                    .Select(i => bootMods[i]).ToList();
             bootMods = bootMods.Where(x => !guests.Contains(x)).ToList();
             // a loader in effect that runs the boots deployed before it (Chef Shared Loader: its log,
-            // 2026-10-26, "running another mod's boot script too ... patch_91"; MDL3 3.0.0-dev.22 and
+            // "running another mod's boot script too ... patch_91"; MDL3 3.0.0-dev.22 and
             // later) leaves them in no conflict either: the boots Boot Mod Loader takes as guests
             var lastBoot = bootMods.LastOrDefault();
             var lastCaps = lastBoot == null ? new List<string>() :
@@ -863,7 +862,7 @@ namespace Hd2Mod
             foreach (var x in on.Where(x => x.TooBigForChef.Any() && (running == "chef" || (helper != null && x.Needs == "chef"))))
                 issues.Add(new LuaIssue { Kind = "too_big_for_chef", Mods = { x.Mod }, Detail = x.TooBigForChef.Max(s => s.Size).ToString() });
             // a pack whose mod is not installed; one whose mod is off is not an issue: turning the
-            // mod off turns its packs off too (the user, 2026-10-30)
+            // mod off turns its packs off too
             foreach (var x in on.Where(x => x.PackOfName != null && x.PackOf == null))
                 issues.Add(new LuaIssue { Kind = "pack_alone", Mods = { x.Mod }, Detail = x.PackOfName });
             return (owner, bootMods, running, issues);
@@ -881,7 +880,7 @@ namespace Hd2Mod
 
         /// <summary>For every choice of loader the library has, and for none (key null): the enabled
         /// mods that would not start under it, and why. The same question for each choice, so the
-        /// window can say the same thing under each (the user, 2026-10-26: "好不统一"). Reasons that do
+        /// window can say the same thing under each. Reasons that do
         /// not depend on the choice (cannot_run, same_name, pack_alone) are not in it.</summary>
         public static List<(Mod Choice, List<Outcome> Outcomes)> Outcomes(Library lib, List<ModLua> all)
         {
@@ -1049,7 +1048,7 @@ namespace Hd2Mod
 
         /// <summary>How many of the newest dumps a crash's place is compared with, and how often
         /// it must appear there to be one the game has all the time: a card for it says nothing
-        /// (the user, 2026-10-26: 21 of the last 25 were helldivers2.exe+0x664D86, on the
+        /// (for example, helldivers2.exe+0x664D86, on the
         /// renderer thread, and the card only listed the mods).</summary>
         public const int Recent = 50, Common = 3;
 
@@ -1081,7 +1080,7 @@ namespace Hd2Mod
 
         /// <summary>crash_sites.json written only when a site was read since: written on every state
         /// read, it woke the window's watcher, which read the state again, every few seconds, for as
-        /// long as the window was open (2026-10-26: 144 000 file operations a second, a core busy).</summary>
+        /// long as the window was open.</summary>
         static void SaveSites()
         {
             lock (Folder)

@@ -29,7 +29,7 @@ namespace Hd2Mod
         /// <summary>Set by tests; else HD2MOD_HOME, else %USERPROFILE%\.hd2-mod-cli. Not AppData: a
         /// program started by a packaged app -- a desktop AI assistant, which is how a command
         /// line is mostly run now -- has a folder it makes under AppData put in that app's own
-        /// copy, and the library splits in two without an error (the user, 2026-10-25). The rest
+        /// copy, and the library splits in two without an error. The rest
         /// of the user's folder is left alone.</summary>
         public static string HomeOverride;
 
@@ -44,7 +44,7 @@ namespace Hd2Mod
         /// in the package's own LocalCache, while every other program goes on reading the real
         /// AppData. Nothing fails and both sides look normal: a library written that way is a
         /// second library nobody else can see, and a deploy made from it rearranges the real
-        /// game folder after a list the player never had (the user, 2026-10-25). A test can say
+        /// game folder after a list the player never had. A test can say
         /// otherwise.</summary>
         public static Func<string> Redirected = FindRedirect;
 
@@ -104,7 +104,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A settings file. One that does not read as JSON (a power cut can leave it all
-        /// zero bytes: a player's gui.json, 2026-11-28, stopped the window at every start) is put
+        /// zero bytes, and such a gui.json stopped the window at every start) is put
         /// aside as .broken and its .bak (the version before, from Save) takes its place. With no
         /// .bak that reads, only window preferences start empty (Disposable); any other file
         /// stops with its name, since an empty mod list or deploy record would do harm.</summary>
@@ -149,14 +149,14 @@ namespace Hd2Mod
         /// in one step, so a crash or a power cut cannot leave half a file. The version it replaces
         /// is kept beside it as .bak — the mods themselves can be downloaded again, but what the
         /// player chose (which mods, their order, their options, their labels) cannot, and it is a
-        /// few kilobytes (the user, 2026-10-24). To go back, rename the .bak over the file.</summary>
+        /// few kilobytes. To go back, rename the .bak over the file.</summary>
         public static void Save(string name, object data)
         {
             Directory.CreateDirectory(Home);
             var p = PathOf(name);
             var tmp = p + ".tmp";
             // on the disk before the rename: otherwise a power cut can leave the new name on
-            // a file whose bytes were never written (all zeros; a player's gui.json, 2026-11-28)
+            // a file whose bytes were never written (all zeros)
             var bytes = new UTF8Encoding(false).GetBytes(Json.Write(data, true) + "\n");
             using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
@@ -183,7 +183,7 @@ namespace Hd2Mod
         /// <summary>The mod folder, where zips are unpacked and downloads go: the one set (init
         /// --mods-dir, or the Storage page's Make default); else HD2 Arsenal's mod folder, where the
         /// player's mods are already; else HD2 Mods on the game's drive (hard links). Never
-        /// AppData (the user, 2026-10-24).</summary>
+        /// AppData.</summary>
         public static string ModsDir(Dictionary<string, object> cfg = null)
         {
             cfg = cfg ?? Config();

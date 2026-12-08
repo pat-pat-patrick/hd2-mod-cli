@@ -8,7 +8,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>Mods for one deploy target only, and two builds of one mod side by side (Mod.For,
-    /// Mod.Pair; the user, 2026-11-11: a code mod may run on both games, or have one build for each).
+    /// Mod.Pair: a code mod may run on both games, or have one build for each).
     /// On HD2QD.Sample.dll's target "sample".</summary>
     public class ModFor : Fixture
     {
@@ -81,7 +81,7 @@ namespace Hd2Mod.Tests
             Mod(name, Files((A + ".patch_0", body ?? name)),
                 @"{""Guid"": """ + (guid ?? System.Guid.NewGuid().ToString()) + @""", ""Name"": """ + name + @"""" + (targets == null ? "" : @", ""Targets"": " + targets) + "}");
 
-        /// <summary>A manifest's "Targets" says which games a mod is for (the user, 2026-11-15): the
+        /// <summary>A manifest's "Targets" says which games a mod is for: the
         /// library takes it as Mod.For, the player is not asked, and the for command cannot change
         /// it. Names in any case; one name, that target only; several, each of them.</summary>
         [Fact]
@@ -148,7 +148,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A mod's first build that declares its targets, added over an earlier version
-        /// that declared none (the user, 2026-11-20: Boot Mod Loader 0.14.1 went beside 0.13.4
+        /// that declared none (for example, Boot Mod Loader 0.14.1 went beside 0.13.4
         /// as its official build, switched off, and 0.13.4 kept running). That entry, for both
         /// games, in no pair and with no target chosen, is replaced like any new version.</summary>
         [Theory]

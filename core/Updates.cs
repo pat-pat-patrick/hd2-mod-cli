@@ -25,7 +25,7 @@ namespace Hd2Mod
         /// <summary>A page's file: the site's label for the newest (GameBanana: "SA-8 NO HELM").</summary>
         public string LatestLabel;
         /// <summary>Nexus Mods: what each version since the installed one changed, newest first, as
-        /// its author wrote it on the page (the user, 2026-11-04); empty when the page says nothing.</summary>
+        /// its author wrote it on the page; empty when the page says nothing.</summary>
         public List<Change> Changes = new List<Change>();
     }
 
@@ -36,8 +36,8 @@ namespace Hd2Mod
         public List<string> Lines = new List<string>();
     }
 
-    /// <summary>Update checks on each mod's own channel (the user, 2026-10-24: "从 GitHub 下下来的，
-    /// 就从 GitHub 检查更新"): Nexus Mods through its public API (v2: the files, their groups and
+    /// <summary>Update checks on each mod's own channel:
+    /// Nexus Mods through its public API (v2: the files, their groups and
     /// categories), with no key, in every build; GitHub through its releases (GitHubUpdates: the
     /// mod's own file by its manifest Guid, the newest by the time GitHub received it); AyakaMods,
     /// GameBanana, ModWorkshop and direct links through Sites. Read only; nothing is downloaded
@@ -162,7 +162,7 @@ namespace Hd2Mod
 
         /// <summary>The page's newest version kept with what the site says of the mod (Site.Version),
         /// brought up to date by every check: it was written once, when the mod was matched with its
-        /// page, and stayed (the user, 2026-11-05: Boot Mod Loader's page said 0.13.4, the details
+        /// page, and stayed (for example, Boot Mod Loader's page said 0.13.4, the details
         /// 0.7.0, the version on the page the day it was matched). Nexus Mods: the page's own
         /// version, asked with the times the check asks for anyway; GitHub: the newest file's
         /// version (GitHubUpdates.Label). Whether a mod's changed.</summary>
@@ -208,8 +208,8 @@ namespace Hd2Mod
         /// <summary>The installed files' own version over a record that no longer describes them.
         /// A record is the file downloaded; files put in its place from elsewhere (a replace, a
         /// drop of a zip without its download source) left the old file's record, and every check
-        /// then called the newest version an update (the user, 2026-11-05: "即使是最新版也会测成
-        /// 旧版", players said the same; Boot Mod Loader 0.13.4 installed, 0.7.0 recorded). When
+        /// then called the newest version an update (for example,
+        /// Boot Mod Loader 0.13.4 installed, 0.7.0 recorded). When
         /// the version the folder or the name says is not the record's, or there is no record of
         /// the file, and it is the newest's version written the same way, the mod is current. A
         /// record that does describe the files keeps its answer: a file re-uploaded under the
@@ -229,8 +229,8 @@ namespace Hd2Mod
 
         // ------------------------------------------------------------ the last results, and the check at start
 
-        // The window checks every mod by itself when it opens, once a day, unless turned off (the
-        // user, 2026-11-04). Nexus Mods is asked through its public API with no key, so no player's
+        // The window checks every mod by itself when it opens, once a day, unless turned off.
+        // Nexus Mods is asked through its public API with no key, so no player's
         // key is used for what the player did not start (Nexus Mods' API Acceptable Use Policy is
         // about keys); GitHub allows 60 requests an hour without a key, hence once a day. The last
         // results are kept in mod_updates.json, so a window opened again shows them without asking.
@@ -330,7 +330,7 @@ namespace Hd2Mod
         // ------------------------------------------------------------ Nexus Mods, without a key
 
         // Nexus Mods' public GraphQL API (v2) answers what a mod's page shows to anyone, with no key
-        // and no sign-in, so every build checks Nexus mods (the user, 2026-11-03). A file's updates
+        // and no sign-in, so every build checks Nexus mods. A file's updates
         // share its groupId; the files' categories say which are main and which are old.
 
         const string FilesQuery = "query Files($mod: ID!, $game: ID!) { modFiles(modId: $mod, gameId: $game) { fileId name version category date groupId changelogText } }";
@@ -362,8 +362,8 @@ namespace Hd2Mod
 
         /// <summary>When each mod was last updated on Nexus Mods (Unix seconds), and the page's own
         /// version, fifty mods a request. The answer is a page of 20 unless asked for more: without
-        /// count, a library of 36 Nexus mods got 16 of them back without a time, each then asked for
-        /// its files on every check, and Boot Mod Loader's page version never came (2026-11-05).</summary>
+        /// count, the mods past the first 20 came back without a time, each then asked for
+        /// its files on every check, and Boot Mod Loader's page version never came.</summary>
         static Dictionary<long, long> UpdatedAt(IEnumerable<NexusRef> refs, Dictionary<long, string> versions = null)
         {
             var out_ = new Dictionary<long, long>();
@@ -438,8 +438,8 @@ namespace Hd2Mod
         /// the newest one's line uploaded after the installed file, newest first, each version once.
         /// A line is every file that shares a group or a name (without an archive's extension) with
         /// the newest, or with a file that does, and so on: on the page the versions of one file are
-        /// often in groups of their own and named with or without ".zip" (Nexus mod 8073,
-        /// 2026-11-04: eight files, five groups, two names, every one linked); an optional file has
+        /// often in groups of their own and named with or without ".zip" (Nexus mod 8073:
+        /// eight files, five groups, two names, every one linked); an optional file has
         /// a name and group of its own. Only the newest's own when the installed file's time is not
         /// known.</summary>
         static List<Change> ChangesSince(List<Dictionary<string, object>> files, Dictionary<string, object> latest, long since)
@@ -466,7 +466,7 @@ namespace Hd2Mod
 
         /// <summary>The versions of one file on a page: the file, every file that shares a group or
         /// a name with it, and every file that shares one with those, and so on (see ChangesSince).
-        /// The other files on the page are mods of their own (Nexus mod 16633, 2026-11-24:
+        /// The other files on the page are mods of their own (Nexus mod 16633:
         /// Foundation, Cache and Style Library, each its own group and name).</summary>
         internal static HashSet<Dictionary<string, object>> Line(List<Dictionary<string, object>> files, Dictionary<string, object> start)
         {
@@ -491,8 +491,8 @@ namespace Hd2Mod
 
         // A check asks Nexus Mods once when each of the library's mods was last updated there; a mod
         // whose last full check is newer than that, and less than a month old, keeps that check's
-        // answer without a request of its own (the user, 2026-10-27: a check of 150 mods was 150
-        // requests). The answers are kept in nexus_checks.json, by the file the mod is.
+        // answer without a request of its own.
+        // The answers are kept in nexus_checks.json, by the file the mod is.
 
         /// <summary>The time, in Unix seconds; tests move it on.</summary>
         public static Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -558,7 +558,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A changelog line as words: the page keeps it as HTML, so "&amp;" stood in the
-        /// window for "&" (HUDdle 0.7.1, the user, 2026-11-06). Line breaks become spaces, other
+        /// window for "&" (HUDdle 0.7.1). Line breaks become spaces, other
         /// tags go, the characters' names become the characters.</summary>
         internal static string Words(string line)
         {

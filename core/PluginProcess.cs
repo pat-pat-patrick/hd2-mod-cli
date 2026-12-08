@@ -11,8 +11,8 @@ namespace Hd2Mod
     /// starts this program again, as "--plugin-command FILE COMMAND ARGS...", and that process
     /// runs the added plugin FILE's Run(command, args, output, host) and ends. For what must not
     /// run in the manager's process: Lobby Browser's scan initialises Steamworks as Helldivers 2,
-    /// and Steam's Stop ends the process that did, which must not be the manager (the user,
-    /// 2026-11-30). A community plugin carries no program of its own (README, Requirements 5):
+    /// and Steam's Stop ends the process that did, which must not be the manager.
+    /// A community plugin carries no program of its own (README, Requirements 5):
     /// the process is this program, and its code is the plugin's, built from its source.
     ///
     /// The window and the command line both answer it, before anything else they do: no window,

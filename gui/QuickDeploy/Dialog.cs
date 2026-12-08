@@ -57,7 +57,7 @@ namespace QuickDeploy
         public static bool[] Ticks(Window owner, string text, string[] items, string action, bool ticked = true)
         {
             var w = Frame(owner, text, out var body);
-            // the window's own ticks, not Windows' box (the user, 2026-10-25)
+            // the window's own ticks, not Windows' box
             var boxes = items.Select(x => new CheckBox
             {
                 Style = (Style)Application.Current.Resources["Tick"],
@@ -106,7 +106,7 @@ namespace QuickDeploy
         static extern bool RedrawWindow(IntPtr hwnd, IntPtr rect, IntPtr region, uint flags);
 
         /// <summary>Once on screen, laid out and drawn again: the first question of a session (Delete
-        /// group, the user, 2026-10-27; Delete, 2026-11-01) came up with only its buttons drawn.
+        /// group, Delete) came up with only its buttons drawn.
         /// WPF's own invalidation repaints only what changed, so Windows is asked to paint the
         /// whole window as well (RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW).</summary>
         static void Redraw(Window w) =>

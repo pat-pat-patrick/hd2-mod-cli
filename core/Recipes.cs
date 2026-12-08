@@ -8,8 +8,8 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>Install plans (the user, 2026-11-28: "在查找框里输入 super holo HUD，然后开始启动这一
-    /// 系列的流程"): a mod that needs several others, a plugin and a sign-in, set up in one go from
+    /// <summary>Install plans:
+    /// a mod that needs several others, a plugin and a sign-in, set up in one go from
     /// its name. The author's list (recipes.json, on the author's copy beside the official plugins,
     /// Mirror) names each plan's steps: an official plugin, or a mod known by its manifest Guid,
     /// taken from its GitHub releases (the newest file of that Guid, GitHubUpdates) or, when the
@@ -28,14 +28,14 @@ namespace Hd2Mod
         }
 
         /// <summary>Whether a page is shown in this language. Nothing guesses where a member
-        /// sponsored (the user, 2026-11-28: a time zone is no guide; the member package itself
+        /// sponsored (a time zone is no guide; the member package itself
         /// says 爱发电 or Patreon): a member chooses the page of the platform they pay on, and only
         /// the language decides what is offered (English never shows 爱发电, Langs).</summary>
         public static bool Shown(Page p, string lang) => p.Langs.Count == 0 || p.Langs.Contains(lang);
 
         /// <summary>A file of the author's copy, as the list names it: a release file of the step's
         /// repository, at Url (the homepage's static files, or the author's R2 bucket for a file too
-        /// large for those: the user, 2026-11-28), else at its place in the Mirror.</summary>
+        /// large for those), else at its place in the Mirror.</summary>
         public class MirrorFile
         {
             public string Tag, Asset, Sha256, Url;
@@ -55,7 +55,7 @@ namespace Hd2Mod
             /// <summary>Not needed for the mod to run (shown, not done by Install all).</summary>
             public bool Optional;
             /// <summary>The mod the plan is for: once the player adds it (a member package says by
-            /// itself which platform it is from, so nothing has to guess: the user, 2026-11-28), the
+            /// itself which platform it is from, so nothing has to guess), the
             /// window offers the plan for the rest (Unfinished).</summary>
             public bool Main;
             /// <summary>The mod's options that must be on, by name.</summary>
@@ -65,8 +65,8 @@ namespace Hd2Mod
             /// <summary>The oldest version of the mod that will do (null: any): an older one in the
             /// library is "old", and replaced by a newer release.</summary>
             public string Version;
-            /// <summary>The mod on the other sites (most mods are not on GitHub: the user,
-            /// 2026-11-28): its number on Nexus Mods (0: none), GameBanana, ModWorkshop (null:
+            /// <summary>The mod on the other sites (most mods are not on GitHub):
+            /// its number on Nexus Mods (0: none), GameBanana, ModWorkshop (null:
             /// none). Without a Guid, the library's mod of that page is this one.</summary>
             public long Nexus;
             public string Banana, Workshop;
@@ -638,8 +638,8 @@ namespace Hd2Mod
         }
 
         /// <summary>Every dependency of every install list in use (Plans), each once, in the lists'
-        /// order (what a dependency needs before it): which mods need which (the user, 2026-11-29:
-        /// one mod's list alone did not show it).</summary>
+        /// order (what a dependency needs before it): which mods need which
+        /// (one mod's list alone did not show it).</summary>
         public static List<Wanted> Combined(Library lib, List<Recipe> list = null)
         {
             var out_ = new List<Wanted>();
@@ -702,10 +702,10 @@ namespace Hd2Mod
 
         // ------------------------------------------------------------ what a Nexus Mods page lists
 
-        // Most mods are on Nexus Mods and say nothing in their manifest (the user, 2026-11-28: "加读
-        // Nexus 页面上的 Requirements"). Their pages' Requirements are read without a key, kept here,
+        // Most mods are on Nexus Mods and say nothing in their manifest.
+        // Their pages' Requirements are read without a key, kept here,
         // and shown as hints: with their pages, never downloaded, holding nothing back. Of the
-        // 1000 most downloaded Helldivers 2 mods (2026-11-28) 292 list some, nearly all of them a
+        // 1000 most downloaded Helldivers 2 mods, 292 list some, nearly all of them a
         // mod manager (HD2ModManager 143 times, HD2 Arsenal 136): those are left out; outside
         // addresses were mostly jokes ("Reading Comprehension") or tools (ReShade): only a page of
         // a mod site this program knows is kept.

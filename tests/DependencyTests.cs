@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>A mod's own "Requires" (the user, 2026-11-28: dependencies as a package manager has
+    /// <summary>A mod's own "Requires" (dependencies as a package manager has
     /// them): read from its manifest, its dependencies' needs first, versions, the author's list
     /// lending words and mirror files, and what is offered once the mod is in the library.</summary>
     public class DependencyTests : Fixture
@@ -145,8 +145,8 @@ namespace Hd2Mod.Tests
         [Fact]
         public void After_a_drop_only_the_dropped_mod_s_list_is_offered()
         {
-            // two mods lack the same plugin; the one dropped is named, never the other (the user,
-            // 2026-11-29: a drop of the HUD asked about Super Beacon)
+            // two mods lack the same plugin; the one dropped is named, never the other (for
+            // example, a drop of the HUD asked about Super Beacon)
             var beacon = Add("Super Beacon", Deep, @"[{""plugin"":""HD2QD.License.dll""}]");
             var hud = Add("Super Holo HUD", Hud, @"[{""plugin"":""HD2QD.License.dll""}]");
             Assert.Equal(2, Recipes.Plans(Library.Load()).Count);

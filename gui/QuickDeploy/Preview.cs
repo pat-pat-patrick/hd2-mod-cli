@@ -10,7 +10,7 @@ using Hd2Mod;
 namespace QuickDeploy
 {
     /// <summary>Space on a mod: a window of its own with its cover and its options at a size
-    /// that shows their pictures (the user, 2026-10-27). In the groups the options are chosen
+    /// that shows their pictures. In the groups the options are chosen
     /// here, not in the details (a long list of them kept the details scrolling); in the order
     /// it is mostly for the pictures. Space or Esc closes it; the arrow keys move on to the next
     /// mod, as Finder's Quick Look does.</summary>
@@ -52,7 +52,7 @@ namespace QuickDeploy
         }
 
         /// <summary>A mod's picture in the list opens its preview, as Space does, in the groups and
-        /// in the order alike (the user, 2026-11-06). The click chooses the mod first, as a click on
+        /// in the order alike. The click chooses the mod first, as a click on
         /// its line does; the preview opens once that has been drawn.</summary>
         void PictureOpensPreview(FrameworkElement pic, ModRow m)
         {
@@ -60,7 +60,7 @@ namespace QuickDeploy
             pic.Cursor = Cursors.Hand;
             pic.ToolTip = Texts.Get("pv_pic_tip");
             // under the pointer a blue ring fades in over its frame, so it is clear what a click
-            // there does (the user, 2026-11-06: "一点确定性都没有"). The ring lies over the grey line and
+            // there does. The ring lies over the grey line and
             // one pixel inside it: nothing around it moves. Its own layer over the picture, which
             // Later puts in under it once the cover is read (PictureSet)
             if (pic is Border frame && frame.Width > 0)
@@ -83,7 +83,7 @@ namespace QuickDeploy
             }
             // the press is taken here and the release at the window: in the order the line is a
             // button, which takes the mouse when pressed, and the release never reached the picture
-            // (the user, 2026-11-06: a click on a picture in the order did nothing)
+            // (a click on a picture in the order did nothing)
             pic.PreviewMouseLeftButtonDown += (s, e) => { picDown = e.ClickCount == 1 ? (pic, m) : (null, null); };
             if (!picUpHooked)
             {
@@ -149,7 +149,7 @@ namespace QuickDeploy
                 }
             };
             // a click anywhere outside it closes it, the manager's own window too, as a menu does;
-            // with it open behind the window, Esc reached the window and left it open (the user, 2026-10-27)
+            // with it open behind the window, Esc reached the window and left it open
             // (after the deactivation is done: a window closing deactivates too, and closing it again then fails)
             preview.Deactivated += (s, e) => Dispatcher.BeginInvoke(new Action(() => preview?.Close()));
             preview.Closed += (s, e) => { preview = null; previewOf = null; Activate(); };
@@ -179,7 +179,7 @@ namespace QuickDeploy
         /// <summary>The preview drawn again for the mod chosen now (a click in it, a state read, an
         /// arrow key); its scroll kept while it is the same mod. Not drawn again when nothing it
         /// shows has changed: the state read after each click drew it whole, and for one frame it
-        /// stood at the top before its place came back (the user, 2026-11-20: "位置跑哪儿去了").</summary>
+        /// stood at the top before its place came back.</summary>
         void FillPreview()
         {
             if (preview == null) return;
@@ -262,7 +262,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The preview's content with a close button in its top right corner, the main
-        /// window's own (the user, 2026-11-06: with only Space, Esc or a click outside to close
+        /// window's own (with only Space, Esc or a click outside to close
         /// it, a player could be lost); the keys are named in its tip.</summary>
         UIElement WithClose(UIElement content)
         {
@@ -286,7 +286,7 @@ namespace QuickDeploy
 
         /// <summary>The width the preview's pictures are decoded to. The cover and the cards are
         /// 220 wide, 512 px is sharp up to 230 % scaling; at 1024 a mod's 600 px pictures were
-        /// enlarged to 5 MB each, 41 of them for one mod (the user, 2026-11-20).</summary>
+        /// enlarged to 5 MB each.</summary>
         const int FullWidth = 512;
         readonly Dictionary<string, System.Threading.Tasks.Task<ImageSource>> fullReading = new Dictionary<string, System.Threading.Tasks.Task<ImageSource>>(StringComparer.OrdinalIgnoreCase);
 
@@ -357,7 +357,7 @@ namespace QuickDeploy
             if (which == "deletemod")
             {
                 // "deletemod" (pictures only): the chosen mod's Delete clicked, the first question
-                // of this window (the user, 2026-11-01: it came up with only its buttons)
+                // of this window (it came up with only its buttons)
                 var tx = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
                 tx.Tick += (s0, e0) =>
                 {
@@ -494,8 +494,8 @@ namespace QuickDeploy
 
         /// <summary>HD2QD_CLICK_TEST=previewopts: the preview of the mod whose name holds HD2QD_SELECT,
         /// opened twice and timed; then in the middle of its options a group unfolded, one of its
-        /// cards chosen and its switch turned, as the player does (the user, 2026-11-20: unfolding
-        /// waited two or three seconds, and the place in the list ran off). After each, on every
+        /// cards chosen and its switch turned, as the player does (unfolding
+        /// was slow, and the place in the list ran off). After each, on every
         /// frame for a while, the scroll offset, where the group's heading stands and how often the
         /// preview was drawn whole. Text to HD2QD_WHEEL_OUT.</summary>
         void PreviewOptsTest()

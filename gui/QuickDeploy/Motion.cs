@@ -9,7 +9,7 @@ using System.Windows.Media.Animation;
 
 namespace QuickDeploy
 {
-    /// <summary>The window's transitions (the user, 2026-11-06: "很多时候都很生硬，缺少过渡动画"): what
+    /// <summary>The window's transitions: what
     /// comes in fades in and moves the last few pixels into place; what goes fades out. One length
     /// and one ease for all of it, short enough never to hold a click up. Nothing moves when Windows
     /// is set to show no animations. Each one ends on the element's own opacity and place, so a

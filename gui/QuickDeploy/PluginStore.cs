@@ -8,8 +8,7 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    // The plugins page as a store (the user, 2026-11-28: "插件多了不可能一下子全堆在一页", as
-    // Obsidian and Notion have it): two tabs over the page, Added (the cards, PluginsView.cs) and
+    // The plugins page as a store (as Obsidian and Notion have it): two tabs over the page, Added (the cards, PluginsView.cs) and
     // Browse. Browse lists every plugin of the official and community lists on the left, with a
     // search and filters, and shows the one chosen on the right, with what it can do there.
     public partial class MainWindow
@@ -74,8 +73,8 @@ namespace QuickDeploy
             return words.All(w => hay.IndexOf(w, StringComparison.CurrentCultureIgnoreCase) >= 0);
         }
 
-        /// <summary>The page's head, on both tabs: the title, the two tabs (no counts: the user, 2026-11-29, they say nothing), and Add plugin… with
-        /// the drop tip (the user, 2026-11-28: always said, not only while files are dragged).</summary>
+        /// <summary>The page's head, on both tabs: the title, the two tabs (no counts: they say nothing), and Add plugin… with
+        /// the drop tip (always said, not only while files are dragged).</summary>
         FrameworkElement PluginsHead()
         {
             var top = new DockPanel();
@@ -89,7 +88,7 @@ namespace QuickDeploy
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             // the big CJK title sits 1.5 px high of the controls' middle (measured at 200 %)
             left.Children.Add(new TextBlock { Text = Texts.Get("plugins"), FontSize = 28, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 3, 0, 0) });
-            // the two tabs as one control (the user, 2026-11-28: two buttons side by side did not
+            // the two tabs as one control (two buttons side by side did not
             // line up): one frame, the tab shown filled, as tall as Add plugin… beside it
             var seg = new Border { BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Margin = new Thickness(20, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
             var tabs = new StackPanel { Orientation = Orientation.Horizontal };

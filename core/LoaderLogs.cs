@@ -7,9 +7,9 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>The Lua loaders' own logs, for the Lua loaders page (the user, 2026-11-01: show
-    /// the logs, with levels, to follow the important lines). Where each loader writes (seen on a
-    /// real install, 2026-11-01):
+    /// <summary>The Lua loaders' own logs, for the Lua loaders page
+    /// (the logs, with levels, to follow the important lines). Where each loader writes (seen on a
+    /// real install):
     /// - Boot Mod Loader: %APPDATA%\Arrowhead\Helldivers2\boot_mod_loader.log, "HH:MM:SS text",
     ///   a session from "== boot-mod-loader-";
     /// - Chef Shared Loader: chef_loader.log there, "HH:MM:SS   0.0 s | text", a session from

@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>Whether a mod being added is a new version of one in the library (the user,
-    /// 2026-11-01: dropping any mod's new version in should update it, not only MDL3's):
+    /// <summary>Whether a mod being added is a new version of one in the library
+    /// (dropping any mod's new version in should update it, not only MDL3's):
     /// - the same manifest Guid (Commands.Add) or the same download source, a Nexus Mods mod, a
     ///   GitHub repository or an AyakaMods, GameBanana or ModWorkshop page: the same mod, put in
     ///   its place at once (a page with several files: only the same file's line, else asked);

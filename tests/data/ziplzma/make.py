@@ -1,5 +1,5 @@
 """lzma.zip: a mod zip whose entries are packed with LZMA (zip method 14), as HD2 Clear Sight 0.0.5
-on Nexus Mods is (2026-11-03), which .NET's zip reader refuses. expected.txt lists every file and
+on Nexus Mods is, which .NET's zip reader refuses. expected.txt lists every file and
 its SHA-256, as SevenZipTests' Listing does. Run it from this folder to make them again."""
 import hashlib, os, random, zipfile
 

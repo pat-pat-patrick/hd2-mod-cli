@@ -6,7 +6,7 @@ using System.Linq;
 namespace Hd2Mod
 {
     /// <summary>The loaders (Boot Mod Loader, Chef Shared Loader, Bingus Shared Loader, MDL3) are not
-    /// mods the player orders: the user (2026-10-26) wants them out of the list and chosen in a
+    /// mods the player orders: they are kept out of the list and chosen in a
     /// panel of their own, the manager doing the rest. One is in effect at a time, chosen for
     /// every profile alike (config.json "loader": its id, or "none"); unset, it is the one in
     /// effect before there was a choice, the last one enabled. A deploy takes the chosen loader
@@ -18,8 +18,8 @@ namespace Hd2Mod
 
         // one state read asks the same things of every mod many times over: which loader it is,
         // and each loader's facts, for every choice of loader and every helper, each time listing
-        // every mod's folders and opening the loaders' archives (1.3 s of a 2.4 s read, a library
-        // of 103 mods, the user, 2026-11-03). Within one read (Pass) each answer is kept, by the
+        // every mod's folders and opening the loaders' archives.
+        // Within one read (Pass) each answer is kept, by the
         // mod object that read has: its folders do not change under it.
         [ThreadStatic] static Dictionary<(object, string), object> passed;
 
@@ -72,7 +72,7 @@ namespace Hd2Mod
         /// state read can ask it of every mod without reading their scripts.</summary>
         public static string KindOf(Mod mod) => Kept(mod, "kind", () => KindOfNow(mod));
 
-        /// <summary>The file Bingus Shared Loader ships at its top (v20, 2026-11-11: name, revision,
+        /// <summary>The file Bingus Shared Loader ships at its top (v20: name, revision,
         /// display_version, steam_build). Its scripts are LuaJIT bytecode and it has no boot script,
         /// so it is known by this file (proven: the v20 release's own files).</summary>
         public const string BslManifest = "BingusSharedLoader-manifest.json";
@@ -152,7 +152,7 @@ namespace Hd2Mod
 
         /// <summary>Where the choice is kept: "loader" for the official game, "loader@&lt;target&gt;" for
         /// a plugin's deploy target, whose game may load Lua another way (HellForge: Bingus Shared
-        /// Loader only, 2026-11-11). Unset there, the loader in effect is the last one on there.</summary>
+        /// Loader only). Unset there, the loader in effect is the last one on there.</summary>
         static string ConfigKey(Library lib) => Targets.IsOfficial(lib) ? "loader" : "loader@" + Targets.Current(lib);
 
         static Mod ChosenNow(Library lib, Dictionary<string, object> cfg)
@@ -253,7 +253,7 @@ namespace Hd2Mod
             return false;
         }
 
-        /// <summary>Chef Shared Loader as a helper (the user, 2026-10-26: "先试试协调方案"): the loader in
+        /// <summary>Chef Shared Loader as a helper: the loader in
         /// effect hands the mods made for Chef to it (LoaderCaps.Beside "hand_off": Boot Mod Loader 0.13.0
         /// or later, Chef 1.2.0 or later), and an enabled mod is made for Chef only. Chef goes to the
         /// game too, just before the loader (whose boot wins). Null otherwise.</summary>
@@ -263,14 +263,14 @@ namespace Hd2Mod
         public static Mod HelperFor(Library lib, Mod chosen) =>
             BesideFor(lib, chosen, "hand_off", m => NeedsChef(m));
 
-        /// <summary>MDL3 as the loader's guest (the user, 2026-11-01: mods made for different loaders
+        /// <summary>MDL3 as the loader's guest (for mods made for different loaders
         /// used together): the loader in effect runs guests and MDL3 is a quiet guest that gives what
         /// it does not (LoaderCaps.Beside "guest": Boot Mod Loader 0.12.0 or later), and an enabled mod
         /// reads MDL3 or HD2Data. MDL3 goes to the game too, before the loader, its boot off the
         /// start-up slot for the loader to run (GuestBoots). MDL3 then starts no mod of its own (see
         /// LoaderCaps.QuietGuest) and gives its MDL3 global, audio and native part. Mods that use them
         /// look for them each frame (SHH, HD2 Data Hub 0.3.0), not at load, which is before a guest
-        /// runs. Seen working in a player's video with Quick Deploy 0.12.0, where MDL3 dev.25 became a
+        /// runs. Seen working with Quick Deploy 0.12.0, where MDL3 dev.25 became a
         /// guest by accident; not yet tried in game here. Null otherwise.</summary>
         public static Mod Mdl3GuestFor(Library lib, Mod chosen) =>
             BesideFor(lib, chosen, "guest", m => UsesMdl3(m));

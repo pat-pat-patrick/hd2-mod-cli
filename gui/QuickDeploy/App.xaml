@@ -40,7 +40,7 @@
     </Style>
     <!-- a button with no style of its own (a plain template drawn in code) takes the window's
          ink, not the system's black text: twice that black came out on the dark ground (the
-         label rows 2026-10-24, the profile title 2026-10-25) -->
+         label rows, the profile title) -->
     <Style TargetType="Button">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
     </Style>
@@ -130,7 +130,7 @@
     </Style>
 
     <!-- an action that cannot be undone: a red frame around the usual words on the usual
-         ground; filled red only under the mouse (the user, 2026-10-24) -->
+         ground; filled red only under the mouse -->
     <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Ghost}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
@@ -278,7 +278,7 @@
     </Style>
 
     <!-- a tick in a list: a square of the grid's colour, yellow with a dark mark when taken
-         (the user, 2026-10-24: not Windows' own box) -->
+         (not Windows' own box) -->
     <Style x:Key="Tick" TargetType="CheckBox">
       <Setter Property="FontFamily" Value="{StaticResource Ui}"/>
       <Setter Property="FontSize" Value="14"/>
@@ -379,7 +379,7 @@
           <ControlTemplate TargetType="MenuItem">
             <Grid MinWidth="140">
               <Border x:Name="b" Background="Transparent"/>
-              <!-- a filter's choice left out: faded hazard stripes (the user, 2026-10-25) -->
+              <!-- a filter's choice left out: faded hazard stripes -->
               <Border x:Name="stripes" Visibility="Collapsed" Opacity="0.35">
                 <Border.Background>
                   <LinearGradientBrush MappingMode="Absolute" StartPoint="0,0" EndPoint="10,10" SpreadMethod="Repeat">
@@ -408,8 +408,8 @@
                 <Setter Property="Foreground" Value="{StaticResource TapeInk}"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
-              <!-- a line that cannot be chosen now looks it: greyed, no hand (the user, 2026-10-25:
-                   only losing the highlight left it looking clickable) -->
+              <!-- a line that cannot be chosen now looks it: greyed, no hand (only
+                   losing the highlight left it looking clickable) -->
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{StaticResource Muted}"/>
                 <Setter TargetName="c" Property="Opacity" Value="0.55"/>
@@ -517,7 +517,7 @@
       <Setter Property="IsReadOnlyCaretVisible" Value="False"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <!-- WPF's text box draws its text 2 px in from each side (measured 2026-10-26): -2 puts it
+      <!-- WPF's text box draws its text 2 px in from each side: -2 puts it
            where a TextBlock's would be, so the edges line up with the text and buttons around it -->
       <Setter Property="Padding" Value="-2,0,-2,0"/>
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
@@ -641,7 +641,7 @@
         </Setter.Value>
       </Setter>
       <!-- sideways (the groups' columns): the upright bar's width and reversed track drew it 10
-           px wide and moved it the wrong way (the user, 2026-10-27) -->
+           px wide and moved it the wrong way -->
       <Style.Triggers>
         <Trigger Property="Orientation" Value="Horizontal">
           <Setter Property="Width" Value="Auto"/>

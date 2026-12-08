@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>What each Lua loader can do, in one table (the user, 2026-11-01: what was known of the
+    /// <summary>What each Lua loader can do, in one table (what was known of the
     /// loaders was written in several places, and once they disagreed; one table, the rest follows
     /// from it). The deploy (which loaders go to the game beside the one in effect), the checks
     /// (which mods start) and the window's compatibility table all ask this table.
@@ -53,12 +53,12 @@ namespace Hd2Mod
             // Boot Mod Loader: ours
             new Row { Kind = "bml", Cap = Addons },
             new Row { Kind = "bml", Cap = Bingus },                                                    // since 0.1.0
-            // guests proven in game 2026-10-26 (Objective Tracker 0.6.7 under 0.12.0)
+            // guests proven in game (Objective Tracker 0.6.7 under 0.12.0)
             new Row { Kind = "bml", Cap = HostsGuests, Since = "0.12.0", Marker = "HD2%-Guest%-Boot" },
-            // hand-off proven in game 2026-10-26 (0.13.1 with Chef 1.2.1)
+            // hand-off proven in game (0.13.1 with Chef 1.2.1)
             new Row { Kind = "bml", Cap = HandsToChef, Since = "0.13.0", Marker = "ChefSharedLoaderHandoff" },
 
-            // Chef Shared Loader: its source read 2026-10-25 (1.2.0), its log 2026-10-26
+            // Chef Shared Loader: its source read (1.2.0), and its log
             new Row { Kind = "chef", Cap = Addons },
             new Row { Kind = "chef", Cap = Bingus },
             new Row { Kind = "chef", Cap = ChefMods },
@@ -72,7 +72,7 @@ namespace Hd2Mod
             new Row { Kind = "mdl3", Cap = Mdl3Api },
             // its coordinator starts no mod when CowboyBingusModLoader exists (dev.21's source); assumed later
             new Row { Kind = "mdl3", Cap = QuietGuest },
-            // its notes since dev.22 (README_zh.md, read 2026-11-01); not tried in game
+            // its notes since dev.22 (README_zh.md); not tried in game
             new Row { Kind = "mdl3", Cap = ChefMods, Since = "3.0.0-dev.22" },
             new Row { Kind = "mdl3", Cap = RunsBoots, Since = "3.0.0-dev.22" },
 
@@ -80,7 +80,7 @@ namespace Hd2Mod
             new Row { Kind = "bsl", Cap = Addons },
             new Row { Kind = "bsl", Cap = Bingus },
 
-            // Universal Mod Loader: its boot read 2026-11-15 (v1.0.1, v2.0.0-v2.0.3), not tried in game.
+            // Universal Mod Loader: its boot read (v1.0.1, v2.0.0-v2.0.3), not tried in game.
             // Every version reads "-- HD2-Addon:" from the patches and sets CowboyBingusModLoader;
             // "-- HD2-Boot:" and "-- HD2-Requires:" (the mods made for Chef) from 2.0.1
             new Row { Kind = "uml", Cap = Addons },

@@ -27,13 +27,13 @@ namespace Hd2Mod
         public Dictionary<string, string> Files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>This program's own updates, from its GitHub releases (the user, 2026-10-25). The
+    /// <summary>This program's own updates, from its GitHub releases. The
     /// development build is published there as pre-releases, the official build as releases: the
     /// official build counts only releases, so it is never offered a build without Nexus Mods;
     /// the development build counts both. The last result is kept, so the window can show it
     /// before (or without) going online; the automatic check runs at most once a day. Install
-    /// puts the newest release in place of the program's own files (the user, 2026-11-26:
-    /// downloading every update from GitHub by hand was a chore).</summary>
+    /// puts the newest release in place of the program's own files, so no update has to be
+    /// downloaded from GitHub by hand.</summary>
     public static class SelfUpdate
     {
         public const string Repo = "pat-pat-patrick/hd2-mod-cli";
@@ -127,8 +127,7 @@ namespace Hd2Mod
         }
 
         /// <summary>Whether the window should show the notes of the newest version by itself: it
-        /// is newer than the one running, and its notes have not been shown yet (once a version,
-        /// the user, 2026-11-02).</summary>
+        /// is newer than the one running, and its notes have not been shown yet (once a version).</summary>
         public static bool NotesDue(SelfUpdateInfo u) => u.Newer && u.Latest != null && Json.Str(Store.Load(File), "notes_shown") != u.Latest;
 
         public static void NotesShown(string tag)

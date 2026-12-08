@@ -9,7 +9,7 @@ namespace Hd2Mod
 {
     /// <summary>A mod that is no loader but brings its own start-up script (`boot`), as Objective
     /// Tracker 0.6.7 does, takes the one slot the game starts from: the load order then decides
-    /// whether it or the loader runs. The user (2026-10-26): players must never have to mind that
+    /// whether it or the loader runs. Players must never have to mind that
     /// order, and such a mod is no loader. So a deploy takes its boot off the slot and Boot Mod
     /// Loader runs it as a guest: in the game folder its archive is a copy in which the boot row
     /// has another name and its script, with a first line "-- HD2-Guest-Boot: &lt;mod&gt;", is
@@ -18,7 +18,7 @@ namespace Hd2Mod
     /// Only when the boot that wins without these is Boot Mod Loader 0.12.0 or later, the first
     /// that runs guests: with an older loader, or none, there would be nobody to start it.
     /// Evidence: Objective Tracker 0.6.7 runs Boot Mod Loader's boot this way, and Boot Mod
-    /// Loader started 8 of 8 mods under it (proven in game, 2026-10-26); the other way round is
+    /// Loader started 8 of 8 mods under it (proven in game); the other way round is
     /// assumed until tried in game.</summary>
     public static class GuestBoots
     {
@@ -128,7 +128,7 @@ namespace Hd2Mod
         }
 
         /// <summary>Where the derived copies are kept: on the game's drive, so the game gets a hard
-        /// link and not a copy (the user, 2026-10-26), in this program's own mod folder, where no
+        /// link and not a copy, in this program's own mod folder, where no
         /// unpacked mod or leftover is named like it; else in the home.</summary>
         static string Folder
         {
