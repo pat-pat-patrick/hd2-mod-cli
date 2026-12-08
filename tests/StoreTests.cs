@@ -6,8 +6,8 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>A settings file a power cut left all zero bytes (a player's gui.json,
-    /// 2026-11-28: the window stopped at every start).</summary>
+    /// <summary>A settings file a power cut left all zero bytes (gui.json:
+    /// the window stopped at every start).</summary>
     public class DamagedSettings : Fixture
     {
         static void Zero(string name) => File.WriteAllBytes(Store.PathOf(name), new byte[64]);

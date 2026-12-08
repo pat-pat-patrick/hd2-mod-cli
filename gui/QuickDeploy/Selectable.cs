@@ -13,7 +13,7 @@ namespace QuickDeploy
     /// <summary>Text a player may want to copy: a name, a version, a path, a script's name, an
     /// error. It is drawn like the text around it, can be selected with the mouse and copied
     /// with Ctrl+C, and right-click → Copy copies the selection, or all of it when nothing is
-    /// selected (the user, 2026-10-26). Labels, counts and buttons stay plain text.</summary>
+    /// selected. Labels, counts and buttons stay plain text.</summary>
     static class Selectable
     {
         static Brush B(string key) => (Brush)Application.Current.Resources[key];
@@ -70,7 +70,7 @@ namespace QuickDeploy
         // ------------------------------------------------------------ a selection across pieces
 
         // Each piece of text is a box of its own, so a drag selected one line at a time and Ctrl+C
-        // copied that line (the user, 2026-11-06: "只能一行一行选"). In a group, a drag from one
+        // copied that line. In a group, a drag from one
         // piece to another selects every piece between them, in the order they are on screen, and
         // a copy takes all of it: pieces on one line joined by a space, lines by a line break.
 
@@ -96,7 +96,7 @@ namespace QuickDeploy
             root.SetValue(GroupProperty, g);
             // The piece pressed keeps the mouse as a text box does (it takes the capture in a class
             // handler that runs even for a handled press: a capture of the group's own was taken
-            // from it at once, and the drag stopped there, 2026-11-06). Every move still passes
+            // from it at once, and the drag stopped there). Every move still passes
             // through the group on its way to the piece: while the mouse is over the piece pressed,
             // the piece selects as it always has; past it, the group selects and keeps the move.
             root.PreviewMouseLeftButtonDown += (s, e) => Down(g, e);
@@ -280,9 +280,9 @@ namespace QuickDeploy
         }
 
         /// <summary>The selection drawn on a piece that does not have the focus. A text box draws its
-        /// selection only while it has the focus, IsInactiveSelectionHighlightEnabled or not (measured
-        /// 2026-11-06: a selection across five pieces showed in the focused one only, so the player
-        /// saw one line selected), so each piece's part is drawn here, in the selection's own colour,
+        /// selection only while it has the focus, IsInactiveSelectionHighlightEnabled or not (a
+        /// selection across five pieces showed in the focused one only, so one line looked
+        /// selected), so each piece's part is drawn here, in the selection's own colour,
         /// line by line.</summary>
         sealed class Marks : System.Windows.Documents.Adorner
         {

@@ -7,7 +7,7 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    // The conflicts view (the library's Conflicts, the user, 2026-11-03): who competes with whom,
+    // The conflicts view (the library's Conflicts): who competes with whom,
     // each set of mods that replace the same resources one card, its names joined on the left by
     // a bracket. Every mod in a set stays on and what it does not share takes effect; only the
     // shared resources come from one of them, chosen here (WinnerRows).
@@ -25,7 +25,7 @@ namespace QuickDeploy
                                  .ThenBy(c => string.Join("\u001f", c.Mods.OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase)), StringComparer.CurrentCultureIgnoreCase).ToList();
             // a card is drawn again only when what it shows changed; the others stay as they are.
             // Every click drew the whole view twice (at once, and after the state read), and it
-            // flickered (the user, 2026-11-03)
+            // flickered
             var want = new List<UIElement>();
             var keep = new HashSet<string>();
             int hidden = 0;
@@ -104,13 +104,13 @@ namespace QuickDeploy
         UIElement ConflictCard(Clash c, List<string> ids)
         {
             var card = new StackPanel();
-            // a set stays when it conflicts no more (every option counts, chosen or not: the user,
-            // 2026-11-03): its heading grey, and why. A switch just turned (not read yet): by the
+            // a set stays when it conflicts no more (every option counts, chosen or not):
+            // its heading grey, and why. A switch just turned (not read yet): by the
             // mods on, as the state will say
             var state = StateOf(c, ids);
             bool clashing = state == "conflict";
             // the heading is what they replace: the game item, else the resource's name, else its
-            // type; how many mods and resources is the line under it (the user, 2026-11-03: the
+            // type; how many mods and resources is the line under it (the
             // count was the heading and what it was the small print)
             var (title, named) = CardTitle(c);
             card.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = B(clashing ? "Yellow" : "Muted"), TextWrapping = TextWrapping.Wrap });
@@ -119,7 +119,7 @@ namespace QuickDeploy
             if (!clashing) why += "  ·  " + Texts.Get(state == "options" ? "cf_quiet_options" : state == "one_on" ? "cf_quiet_1" : "cf_quiet_0");
             card.Children.Add(new TextBlock { Text = why, FontSize = 12, Foreground = B("Muted"), Margin = new Thickness(0, 3, 0, 10), TextWrapping = TextWrapping.Wrap });
             // the option that brings it, under the mod's name: a click offers the others, each
-            // with what it would conflict with (the user, 2026-11-03: switching mods on and off,
+            // with what it would conflict with (switching mods on and off,
             // or choosing whose version wins, does not solve a conflict an option brings)
             UIElement FromLine(ModRow m)
             {
@@ -134,8 +134,8 @@ namespace QuickDeploy
                     return sub != null ? o.Name + " › " + sub.Name : o.Name;
                 }
                 var link = new Button { Template = Plain(), Cursor = System.Windows.Input.Cursors.Hand, FocusVisualStyle = null, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 2, 0, 0) };
-                // the arrow the Filter and Labels buttons have (Caret), not a character (the user,
-                // 2026-11-03: the small triangle was hard to see)
+                // the arrow the Filter and Labels buttons have (Caret), not a character (the
+                // small triangle was hard to see)
                 var words = new TextBlock { Text = Texts.F("cf_from", string.Join(Texts.Get("sep_list"), mine.Select(Label).Distinct())), FontSize = 13,
                                             Foreground = B("Muted"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
                 var arrow = new System.Windows.Shapes.Path
@@ -162,12 +162,11 @@ namespace QuickDeploy
             // whose version: only while they conflict
             var winner = clashing ? st.Mods.FirstOrDefault(x => x.Name == c.Winner)?.Id : null;
             var inGame = clashing ? st.Mods.FirstOrDefault(x => x.Name == c.Deployed)?.Id : null;     // whose copy the game has now
-            // no bracket: each set is a card of its own (the user, 2026-11-03)
+            // no bracket: each set is a card of its own
             // every mod of the set, on or off, whatever the tick: it hides sets, never a set's rows
-            // (the user, 2026-11-04)
             card.Children.Add(WinnerRows(ids, winner, "pick_now", inGame, true, FromLine, clashing));
             // under the mods, only the named resources the heading does not say already ("贴图 ·
-            // <its name>"); the item's own ones repeated it (the user, 2026-11-03). An id alone tells
+            // <its name>"); the item's own ones repeated it. An id alone tells
             // a player nothing and is left to the mod's details
             var list = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
             foreach (var g in c.Groups.Where(g => !named.Contains(g)).Take(5))
@@ -209,7 +208,7 @@ namespace QuickDeploy
         ContextMenu OptionMenu(ModRow m, List<int> which)
         {
             // narrow: each choice its name, and after it on the same line how many mods it conflicts
-            // with; the mods themselves on pointing (the user, 2026-11-03: the names in a line made
+            // with; the mods themselves on pointing (the names in a line made
             // it very wide; the count on a line of its own made it very long). No taller than most
             // of the screen: a mod with many choices scrolls (it ran off the screen)
             var menu = new ContextMenu { MaxWidth = 380, MaxHeight = SystemParameters.WorkArea.Height * 0.6 };

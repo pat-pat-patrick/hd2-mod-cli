@@ -23,7 +23,7 @@ namespace Hd2Mod
         static readonly Regex Account = new Regex("(?<![0-9a-fA-F])[0-9a-fA-F]{16}(?![0-9a-fA-F])", RegexOptions.Compiled);
 
         // the issuer and key as the members' plugin reads them (Protocol.Declaration): a key padded
-        // with zeros or spaces still claims there, so it must still be checked here (2026-11-19 audit)
+        // with zeros or spaces still claims there, so it must still be checked here
         static readonly Regex KeyHex = new Regex("^[89a-f][0-9a-f]{511}$", RegexOptions.Compiled);
         static readonly Regex Host = new Regex(@"^[a-z0-9.-]+(:\d+)?$", RegexOptions.Compiled);
         static string StateFile => Store.PathOf("integrity_state.json");
@@ -33,8 +33,8 @@ namespace Hd2Mod
         /// <summary>Every licensed mod in the library: one whose hd2_license.json names an issuer
         /// and a key, which the members' plugin needs to claim its content. Whether its creator
         /// checks it is the issuer's to say, by publishing a signed manifest (Integrity.Scan), never
-        /// a field in the mod: an "integrity": 1 here could be deleted and the mod still worked
-        /// (the user, 2026-11-19). Robust: any mod that cannot be read is skipped, never thrown.</summary>
+        /// a field in the mod: an "integrity": 1 here could be deleted and the mod still worked.
+        /// Robust: any mod that cannot be read is skipped, never thrown.</summary>
         public static List<Integrity.LicensedMod> Licensed(Library lib)
         {
             var mods = new List<Integrity.LicensedMod>();
@@ -126,7 +126,7 @@ namespace Hd2Mod
             {
                 // section 10.4: fetched at most once a day and cached. The cache is the player's file,
                 // so only a manifest that verifies counts, and a time still to come makes it stale
-                // (2026-11-19 audit: a junk text dated far ahead switched the check off for good).
+                // (a junk text dated far ahead switched the check off for good).
                 bool bySegments = !string.IsNullOrEmpty(mod.SegmentsId);
                 string slot = (bySegments ? "segments:" : "mod:") + (bySegments ? mod.SegmentsId : mod.Guid);
                 bool Good(string t) => Integrity.ParseManifest(t, mod.Issuer, mod.KeyModulusHex, out _) != null;
@@ -138,7 +138,7 @@ namespace Hd2Mod
                 string text = Json.Str(row, "text");
                 if (text != null && !Good(text)) text = null;
                 long now = NowUnix();
-                // (2026-11-25) a version the cached manifest does not have is asked for again, at most
+                // a version the cached manifest does not have is asked for again, at most
                 // every MissRetrySeconds: a player who took the creator's new release within a day of
                 // the last fetch was reported as an unknown package, and that used the day's report
                 bool stale = !(at <= now && now - at < Integrity.ThrottleSeconds);
@@ -154,7 +154,7 @@ namespace Hd2Mod
                 return fetched;
             }
 
-            /// <summary>(2026-11-25) How long a cached manifest that lacks the mod's version is kept
+            /// <summary>How long a cached manifest that lacks the mod's version is kept
             /// before it is fetched again (the window's check runs at most every 10 minutes anyway).</summary>
             public const long MissRetrySeconds = 600;
 
@@ -178,7 +178,7 @@ namespace Hd2Mod
                 // the game accounts that played on this computer: the game's own save files,
                 // <account>_user_settings.config, as the members' plugin reads them. Not the files
                 // under licenses\, which hold the receipt being checked: its account was always
-                // "ours", so a copied claim was never seen (2026-11-19 audit).
+                // "ours", so a copied claim was never seen.
                 var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 try
                 {

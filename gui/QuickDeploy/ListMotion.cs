@@ -11,8 +11,8 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    /// <summary>Changes to the list shown at once (the user, 2026-11-06: a mod moved into a group
-    /// stayed where it was, then the list was drawn twice, "卡卡的"; deleting the same): what the
+    /// <summary>Changes to the list shown at once (a mod moved into a group stayed where it
+    /// was, then the list was drawn twice; deleting the same): what the
     /// change implies is drawn first, the command runs behind it in order, and one state read
     /// follows. A mod deleted from the disk is struck through, left to right, before it goes.</summary>
     public partial class MainWindow
@@ -122,8 +122,8 @@ namespace QuickDeploy
             return drawn;
         }
 
-        /// <summary>How far down a row the line goes: the middle of the row (the user, 2026-11-06:
-        /// through the name was not the middle), or of its head when it is open and shows its
+        /// <summary>How far down a row the line goes: the middle of the row (through
+        /// the name was not the middle), or of its head when it is open and shows its
         /// options under it (a load-order row: a column whose first part is the head).</summary>
         static double Middle(Border row)
         {
@@ -184,7 +184,7 @@ namespace QuickDeploy
         /// <summary>A mod leaving the list: struck through (a delete) or faded out (a remove), taken
         /// from the list at once with the one after it chosen in its place and the ones after it a
         /// place up, as the read will have them, so the read after the command draws nothing again
-        /// (the user, 2026-11-06: the list was drawn a second time once the row had gone; with none
+        /// (the list was drawn a second time once the row had gone; with none
         /// chosen the read chose the first mod, and that row and the details changed again). Then
         /// the command, in the background in order; a refusal is said and the read brings the row back.</summary>
         async Task Gone(ModRow m, bool strike, Func<string> work, string[] args)

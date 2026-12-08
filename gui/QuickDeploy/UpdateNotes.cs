@@ -12,8 +12,8 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    // What a newer version of this program brings, in the window's language (the user,
-    // 2026-11-02: the notes give the reason to update). Shown by itself once per new version,
+    // What a newer version of this program brings, in the window's language (the
+    // notes give the reason to update). Shown by itself once per new version,
     // after the start; Settings, About opens it again while that version is newer.
     public partial class MainWindow
     {
@@ -68,7 +68,7 @@ namespace QuickDeploy
             });
 
             var w = new ChromeWindow(this, Texts.F("notes_title", Bare(u.Latest)), root) { Width = 680, Height = 640, MinWidth = 480, MinHeight = 360, ShowInTaskbar = false };
-            // the update itself (the user, 2026-11-26: downloading it from GitHub every time was a chore)
+            // the update itself
             if (u.Newer)
             {
                 var install = new Button { Content = Texts.Get("self_install"), Style = (Style)FindResource("Primary"), MinHeight = 38, Padding = new Thickness(18, 0, 18, 0), Margin = new Thickness(0, 0, 8, 0) };

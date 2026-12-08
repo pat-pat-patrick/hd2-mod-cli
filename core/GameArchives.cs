@@ -9,8 +9,8 @@ namespace Hd2Mod
     /// <summary>Which of the game's own archives holds each resource, and HD2SDK's names of those
     /// archives (hashlists\archivehashes.json: category, archive hash, name; "Armor",
     /// "082f22454170efd6", "SR-24 Street Scout"). A resource a mod replaces is named by the game
-    /// item it belongs to when the name list (ResourceNames) has no name for it (the user,
-    /// 2026-11-03: a character mod's body models had none; all eight of one were found this way).
+    /// item it belongs to when the name list (ResourceNames) has no name for it (for example,
+    /// a character mod's body models had none; all eight of one were found this way).
     /// The map is read from the game once and kept in game_archives.bin until bundles.nxa
     /// changes, and only when there are archive names to give.</summary>
     public static class GameArchives
@@ -179,7 +179,7 @@ namespace Hd2Mod
 
         /// <summary>The named game archives a resource is in: every one of them, since the game
         /// shares a resource between items (one body model in two armour sets: replacing it changes
-        /// both, 2026-11-03); empty when there are no archive names or none of its archives is named.</summary>
+        /// both); empty when there are no archive names or none of its archives is named.</summary>
         public static List<(string Category, string Name)> Of(ulong id, string game)
         {
             var n = Names();

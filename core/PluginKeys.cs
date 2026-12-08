@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Hd2Mod
 {
-    /// <summary>Keys that bring a plugin's window up over the game (the user, 2026-11-28: some
-    /// plugins need one; HD2 Mod Setting GUI has had its own since 10-30, made a service of the
+    /// <summary>Keys that bring a plugin's window up over the game (some
+    /// plugins need one; HD2 Mod Setting GUI has had its own, made a service of the
     /// manager for every plugin). A window plugin declares one as a public static string
     /// OverlayKey (a field, a constant or a property): a key by the name HD2 Mod Setting GUI
     /// writes, "page down", "ctrl+shift+f10"; "" for a plugin that can have one but brings none.

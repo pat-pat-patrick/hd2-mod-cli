@@ -8,7 +8,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>The version before the newest kept for mods with a script, rolled back to, deleted;
-    /// and a newest version skipped (the user, 2026-10-30).</summary>
+    /// and a newest version skipped.</summary>
     public class KeptVersions : Fixture
     {
         /// <summary>A zip of a mod: its manifest and one patch archive.</summary>

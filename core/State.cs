@@ -12,8 +12,8 @@ namespace Hd2Mod
         const int Shown = 30;
 
         /// <summary>Patch files (not companions) and bytes (with companions) in folders, not recursive.
-        /// The sizes come with the folder's listing: asking each file for its own took 60 ms of
-        /// every state read (the user, 2026-10-26: the window's start was slow).</summary>
+        /// The sizes come with the folder's listing: asking each file for its own slowed
+        /// every state read.</summary>
         static (long Files, long Bytes) FolderStats(IEnumerable<string> folders)
         {
             long files = 0, size = 0;
@@ -36,8 +36,8 @@ namespace Hd2Mod
         /// <summary>An image for a mod or an option: the manifest's path, else icon.png in its
         /// folder or its first included folder.</summary>
         /// <summary>The names a mod's own picture goes by, besides the one its manifest gives:
-        /// mods are packed by hand and the file is called all sorts of things (the user's tester,
-        /// 2026-10-25: a mod with a picture showed none here).</summary>
+        /// mods are packed by hand and the file is called all sorts of things (for example,
+        /// a mod with a picture showed none here).</summary>
         static readonly string[] PictureNames = { "icon", "cover", "preview", "thumbnail", "thumb", "image", "logo" };
         static readonly string[] PictureKinds = { ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif" };
 
@@ -136,7 +136,7 @@ namespace Hd2Mod
         }
 
         // a folder's answer, kept while its patch files (names, sizes, times) stay the same:
-        // opening every archive on each state read added 0.1 s to it
+        // opening every archive on each state read slowed it
         static readonly Dictionary<string, (string Sig, bool Lua, bool Loader)> luaKnown =
             new Dictionary<string, (string, bool, bool)>(StringComparer.OrdinalIgnoreCase);
 
@@ -267,7 +267,7 @@ namespace Hd2Mod
         }
 
         /// <summary>Every file's size under a folder, from the listing itself (no file is
-        /// opened or looked up again: 1224 files took 50 ms that way, now a few).</summary>
+        /// opened or looked up again).</summary>
         public static long LibraryBytes(DirectoryInfo folder)
         {
             long n = 0;
@@ -386,8 +386,8 @@ namespace Hd2Mod
             // which option of a mod brings a conflict: by the archives it comes from (from: an
             // archive's mod), each mod's options and sub-options whose folder holds one
             // every resource of a set, grouped by what it is: its type and its name, else the game
-            // items whose archives hold it, with how many; the ones with no name by type (the user,
-            // 2026-11-03: the same "护甲：O-3 Free Spirit" was listed eight times, then "8 more")
+            // items whose archives hold it, with how many; the ones with no name by type (for example,
+            // the same "护甲：O-3 Free Spirit" was listed eight times, then "8 more")
             List<object> Groups(List<Deploy.Clash> all)
             {
                 var groups = new Dictionary<string, (string Type, string Name, List<(string Category, string Name)> Of, List<string> Ids)>();
@@ -415,7 +415,7 @@ namespace Hd2Mod
             // the options chosen and the mods on ("conflict", or why not: "options", "one_on",
             // "none_on"), and whose copy a deploy gives
             // itemOf (the conflicts view): a resource's game item, and the sets are by item, every
-            // mod that replaces any of its resources in one (the user, 2026-11-03: "护甲：O-3 Free
+            // mod that replaces any of its resources in one (for example, "护甲：O-3 Free
             // Spirit" was a set of six mods for 10 resources and another of four for 6); rank: the
             // deploy order the mods of an item are listed in. A resource of no item: by its mods
             void Sets(List<Deploy.Clash> found, List<object> into, Func<List<string>, string> winner, Dictionary<string, string> from = null,
@@ -444,7 +444,7 @@ namespace Hd2Mod
                         pairs[i] = (mods, p.Same, p.Boot, p.Count + 1, p.Some, p.All);
                     }
                 }
-                // which resources they are (the user, 2026-10-25): the first ones of each pair,
+                // which resources they are: the first ones of each pair,
                 // with the type and, when HD2SDK's list is installed, the name; and whose copy the
                 // game has now ("deployed"), which a choice changes only at the next deploy
                 var deployedFiles = Json.Obj(Store.Load("deployed.json"), "files");
@@ -508,8 +508,8 @@ namespace Hd2Mod
                     while (parent[x] != x) x = parent[x] = parent[parent[x]];
                     return x;
                 }
-                // by category and name: an armour and the helmet of its name are two items (the
-                // user, 2026-11-03: they are separate things, not to be put together)
+                // by category and name: an armour and the helmet of its name are two items
+                // (they are separate things, not to be put together)
                 string Arch((string Category, string Name) a) => a.Category + "\u001d" + a.Name;
                 foreach (var c in found.Where(c => !c.Same))
                 {
@@ -553,9 +553,9 @@ namespace Hd2Mod
                 }
             var links = new Dictionary<string, object> { ["files"] = lf, ["bytes"] = lb, ["copies"] = cf, ["copy_bytes"] = cb };
             var record = Store.Load("deployed.json");
-            // a deploy made before the library was kept with it (undo-changes, 2026-11-04): while
+            // a deploy made before the library was kept with it (undo-changes): while
             // nothing is left to deploy, the library is what the game has, and is kept as that
-            // deploy's (the user, 2026-11-04: the button never came, the last deploy being older)
+            // deploy's (else the button never came, the last deploy being older)
             if (d != null && Json.Obj(record, "library") == null && Json.Obj(record, "files") != null
                 && d.Writes.Count == 0 && d.Moves.Count == 0 && d.Deletes.Count == 0 && d.Replaced.Count == 0)
             {
@@ -568,8 +568,8 @@ namespace Hd2Mod
             int index = 0;
             var pluginHost = PluginHost.Make();             // what the plugins say of each mod (PluginFiles.Notes), in the manager's language
             // every resource a deploy gives the game, with the mods and archives it comes from:
-            // what each option of a mod would conflict with, chosen or not (the user, 2026-11-03:
-            // a conflict often comes from an option, and another option avoids it)
+            // what each option of a mod would conflict with, chosen or not
+            // (a conflict often comes from an option, and another option avoids it)
             var given = new Dictionary<(ulong, ulong), List<(string Mod, string Src)>>();
             foreach (var w in d?.All ?? new List<Wanted>())
             {
@@ -650,13 +650,13 @@ namespace Hd2Mod
                 own = own ?? new List<Dictionary<string, object>>();
                 errors.TryGetValue(m.Name, out var error);
                 // a protected mod's own folder holds only ciphertext: its scripts are read where its
-                // plugin decrypted them, once it has (the user, 2026-11-29: the sealed HUD lost LUA)
+                // plugin decrypted them, once it has (for example, the sealed HUD lost LUA)
                 var scripts = exists ? HasLua(new DirectoryInfo(Protected.Of(m) is Protected.Source ps && ps.Ready ? ps.Folder : m.Path)) : (Lua: false, Loader: false);
                 var loaderKind = exists ? Loaders.KindOf(m) : null;
                 // what the added plugins say of it, and the official plugins it needs that are not
                 // added; a protected mod left out of the game, and why (Protected.Note). "Needs the
                 // license plugin" is said once: the protected mod's own words, not again as the
-                // official plugin its hd2_license.json asks for (the user, 2026-11-30: shown twice)
+                // official plugin its hd2_license.json asks for
                 var pn = exists ? Protected.Note(lib, m) : null;
                 var plugNotes = exists ? PluginFiles.Notes(m.Path, pluginHost) : new List<Dictionary<string, object>>();
                 if (pn != null && Json.Str(pn, "key") == "protected_no_plugin")

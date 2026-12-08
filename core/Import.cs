@@ -48,7 +48,7 @@ namespace Hd2Mod
     public static class Importers
     {
         /// <summary>Which manager keeps its mods in this folder, by the marks each leaves on its mod
-        /// folders (the user, 2026-10-26: a manager's store is imported through that manager's own
+        /// folders (a manager's store is imported through that manager's own
         /// list, never as loose mods). Half of the mod folders in it at least, and two or more:
         /// "arsenal": names ending in "_AR" and six digits (HD2 Arsenal's copies);
         /// "echelon": names ending in " (" and twelve hex digits ")", no manifest.json, the files in
@@ -164,7 +164,7 @@ namespace Hd2Mod
 
         /// <summary>HD2ModManager's storage folder when the folder given is it, its Mods folder, or
         /// the program's own folder: settings.json beside Helldivers2ModManager.exe names the
-        /// storage folder, which its settings let a player move (the user, 2026-10-25). Else null.</summary>
+        /// storage folder, which its settings let a player move. Else null.</summary>
         public static string Hd2mmStorage(string folder)
         {
             try
@@ -188,7 +188,7 @@ namespace Hd2Mod
         }
 
         /// <summary>Echelon's own list, when it is there: %APPDATA%\Echelon\library.json, which it
-        /// writes for other tools to read (its author asked, 2026-10-13). HD2QD_ECHELON names
+        /// writes for other tools to read. HD2QD_ECHELON names
         /// another file, for tests.</summary>
         public static string EchelonFile()
         {
@@ -273,7 +273,7 @@ namespace Hd2Mod
             var dir = Path.GetDirectoryName(Path.GetFullPath(file));
             var state = EchelonState(Path.Combine(dir, "state.json"));
             if (state == null) return lib;
-            // the pictures and the words: a tester, 2026-10-25, saw neither come in. Echelon keeps
+            // the pictures and the words: Echelon keeps
             // them beside its library, not in the mod's folder.
             var theirLib = Json.Obj(state, "library");
             for (int i = 0; i < lib.Mods.Count; i++)
@@ -287,7 +287,7 @@ namespace Hd2Mod
                     if (t is string tag && tag.Trim().Length > 0 && !mod.Tags.Contains(tag.Trim(), StringComparer.CurrentCultureIgnoreCase))
                         mod.Tags.Add(tag.Trim());
                 mod.ImportPicture = EchelonPicture(dir, Json.Str(their, "image"));
-                // where it came from (the same tester: "来源也都没有显示"); a version left blank
+                // where it came from; a version left blank
                 // there is no version
                 var nx = Json.Obj(their, "nexus");
                 if (nx != null && Json.Long(nx, "mod_id") > 0)
@@ -313,8 +313,8 @@ namespace Hd2Mod
                     }
                 }
             }
-            // library.json lists the mods in the order they were added, not in the load order
-            // (a tester, 2026-10-25: "乱序"). The load order is the active profile's: top first,
+            // library.json lists the mods in the order they were added, not in the load order.
+            // The load order is the active profile's: top first,
             // the bottom one deployed last and so winning, as here (proven on 0.37.4: the top mod
             // got patch_0). Mods the profile does not list follow in library.json's order.
             var order = EchelonOrder(state);
@@ -402,7 +402,7 @@ namespace Hd2Mod
             }
         }
 
-        /// <summary>HD2 Arsenal's profiles, every one of them (the user, 2026-10-25: all of a
+        /// <summary>HD2 Arsenal's profiles, every one of them (all of a
         /// manager's profiles come in, not only the one in use): each read as the import reads
         /// the one in use, so its order turns round when Arsenal gives its first mod the highest
         /// priority.</summary>
@@ -435,7 +435,7 @@ namespace Hd2Mod
 
         /// <summary>Echelon's profiles: each one's order and on/off from its own state.json; the
         /// option choices are the ones library.json has, the profile in use's (no other profile's
-        /// were seen in its files, 2026-10-25). Null when state.json cannot be read.</summary>
+        /// were seen in its files). Null when state.json cannot be read.</summary>
         public static ImportedProfiles EchelonProfiles(string file = null)
         {
             file = file ?? EchelonFile();
@@ -516,7 +516,7 @@ namespace Hd2Mod
                     out_.Add(new ImportSource { Key = "arsenal", Name = "HD2 Arsenal", Where = Store.ArsenalModsDir() ?? Store.ArsenalFile(), Mods = Ops.ImportArsenal().Lib.Mods.Count,
                                                 ProfileNames = names.Count > 1 ? names : new List<string>() });
                 }
-                // found and not read: said, never left out as if it were not there (the user, 2026-10-26)
+                // found and not read: said, never left out as if it were not there
                 catch (Exception e) when (e is ModError || e is IOException || e is FormatException || e is UnauthorizedAccessException || e is InvalidCastException)
                 { out_.Add(ImportSource.Unreadable("arsenal", "HD2 Arsenal", Store.ArsenalFile(), e)); }
             }
@@ -601,7 +601,7 @@ namespace Hd2Mod
         /// different bytes, so one of them is overridden. group says where each mod came from
         /// (by id; a mod not in it was in the library before). Mods from different managers were
         /// never deployed together, so nothing says which should win: the one lower in the list
-        /// does, the one imported later (the user, 2026-10-25). 0 when the plan cannot be read.</summary>
+        /// does, the one imported later. 0 when the plan cannot be read.</summary>
         public static int CrossClashes(Library lib, Dictionary<string, int> group)
         {
             List<Deploy.Clash> found;

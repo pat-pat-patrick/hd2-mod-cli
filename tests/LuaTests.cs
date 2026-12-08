@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>The Lua checks before a deploy (the user, 2026-10-26): the syntax of the game's
+    /// <summary>The Lua checks before a deploy: the syntax of the game's
     /// Lua 5.1, the LuaJIT libraries, whose boot runs, which loader that is, what each mod needs.
     /// Every rule has a script that must pass and one that must not.</summary>
     public class LuaChecks : Fixture
@@ -58,8 +58,8 @@ namespace Hd2Mod.Tests
             Assert.Contains("'end' expected (to close 'if' at line 1)", LuaSyntax.Check("if x then\ny = 1\n").Value.Message);
         }
 
-        /// <summary>What a script that does not compile uses, in words a player can follow (the
-        /// user, 2026-10-26: say what it uses, not only that it fails).</summary>
+        /// <summary>What a script that does not compile uses, in words a player can follow
+        /// (say what it uses, not only that it fails).</summary>
         [Fact]
         public void ACompileErrorSaysWhatTheScriptUses()
         {
@@ -81,7 +81,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Chef Shared Loader hands its interface to a mod as the script's argument; under any
-        /// other loader the first chef.x fails (NarrowHUD 1.0.5 under Boot Mod Loader, 2026-10-26).</summary>
+        /// other loader the first chef.x fails (NarrowHUD 1.0.5 under Boot Mod Loader).</summary>
         [Fact]
         public void ChefsOwnInterfaceUsedWithoutATestNeedsChef()
         {
@@ -96,7 +96,7 @@ namespace Hd2Mod.Tests
             Assert.False(Api("local t = ...\nt.chef.log('x')"));                                                        // somebody's field
             Assert.False(Api("-- local chef = ...\nx = 'chef.log'"));                                                  // comments and strings
             // a chef of a function's or block's own is another variable: its tests do not count
-            // (HUDdle 0.4.9's modules, 2026-10-27)
+            // (HUDdle 0.4.9's modules)
             Assert.True(Api("local chef = ...\nlocal M = (function()\n  local chef, O = nil, {}\n  if chef then end\n  chef = 1\nend)()\nchef.own_log('x')"));
             Assert.True(Api("local chef = ...\nlocal f = function(chef, x) if chef then end end\nchef.time()"));
             Assert.True(Api("local chef = ...\ndo local chef = 2; if chef then end end\nchef.time()"));
@@ -181,7 +181,7 @@ namespace Hd2Mod.Tests
             Assert.Empty(Jit("function f(bit) return bit.band(1) end"));                      // a parameter
         }
 
-        /// <summary>MDL3 3.0.0-dev.18's boot (2026-10-30) requires bit only inside a function its
+        /// <summary>MDL3 3.0.0-dev.18's boot requires bit only inside a function its
         /// FFI path hands ffi: that is no use the game's Lua meets. The same require anywhere
         /// else still counts, and so does a parameter's library outside its function.</summary>
         [Fact]
@@ -244,7 +244,7 @@ namespace Hd2Mod.Tests
             Assert.Empty(issues);
 
             // Chef added after it, no choice made: the last loader enabled is in effect, and only it
-            // goes to the game, last (the user, 2026-10-26: one loader, chosen in a panel)
+            // goes to the game, last (one loader, chosen in a panel)
             Cli("add", Chef());
             var now = Now();
             Assert.Equal("Chef Shared Loader", now.Owner.Mod.Name);
@@ -284,7 +284,7 @@ namespace Hd2Mod.Tests
             Assert.Contains(now.Issues, i => i.Kind == "boot_conflict" && i.Mods[0].Name == "Boot Mod Loader" && i.Mods[1].Name == "Installer");
         }
 
-        /// <summary>MDL3 3.0.0-dev.18 (2026-10-30) replaces the boot and also names
+        /// <summary>MDL3 3.0.0-dev.18 replaces the boot and also names
         /// CowboyBingusModLoader and Bingus's boot, for the mods made for that loader: it was taken
         /// for Bingus Shared Loader. Its first line says whose it is.</summary>
         [Fact]
@@ -333,8 +333,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A state read keeps each mod's loader answers for that read only (Loaders.Pass:
-        /// asked again for every choice of loader, they were 1.3 s of a 2.4 s read, the user,
-        /// 2026-11-03). Must live: the read keeps what it saw. Must die: the next read sees a change.</summary>
+        /// asked again for every choice of loader, they took most of the read).
+        /// Must live: the read keeps what it saw. Must die: the next read sees a change.</summary>
         [Fact]
         public void LoaderAnswersLastOneStateRead()
         {
@@ -350,7 +350,7 @@ namespace Hd2Mod.Tests
             Assert.Equal("mdl3", Loaders.KindOf(lamp));
         }
 
-        /// <summary>The user (2026-10-26, "先试试协调方案"): Boot Mod Loader in effect, Chef Shared Loader
+        /// <summary>Boot Mod Loader in effect, Chef Shared Loader
         /// helping with the mods made for it only: Chef goes to the game too, just before the loader,
         /// and is no second loader and no boot in the way; only while such a mod is on, and only with a
         /// Boot Mod Loader that hands off (0.13.0 or later).</summary>
@@ -391,8 +391,8 @@ namespace Hd2Mod.Tests
         });
 
         /// <summary>MDL3 3.0.0-dev.22 and later run the mods made for Chef Shared Loader themselves,
-        /// without what they draw for now, and the start-up scripts deployed before them (their notes,
-        /// read 2026-11-01; the user: "MDL dev27作者说已经做了CSL的兼容"): under such an MDL3 a mod made
+        /// without what they draw for now, and the start-up scripts deployed before them (their
+        /// notes): under such an MDL3 a mod made
         /// for Chef starts and a boot of its own is in no conflict. Under dev.21 neither.</summary>
         [Fact]
         public void Mdl3From22RunsTheModsMadeForChef()
@@ -428,9 +428,7 @@ namespace Hd2Mod.Tests
             Assert.Contains(now.Issues, i => i.Kind == "boot_conflict");
         }
 
-        /// <summary>The user (2026-11-01, after a player's video of Quick Deploy 0.12.0 running Boot Mod
-        /// Loader, Chef Shared Loader and MDL3 together: "这个是特性，因为可以让依赖不同loader的MOD同时使用"):
-        /// with Boot Mod Loader 0.12.0 or later in effect and a mod on that reads MDL3 or HD2Data, MDL3
+        /// <summary>With Boot Mod Loader 0.12.0 or later in effect and a mod on that reads MDL3 or HD2Data, MDL3
         /// goes to the game too, before the loader, its boot off the start-up slot for Boot Mod Loader to
         /// run as a guest; no second loader and no boot in the way. Not without such a mod, not with an
         /// older Boot Mod Loader, and MDL3 in effect keeps its boot.</summary>
@@ -486,7 +484,7 @@ namespace Hd2Mod.Tests
             Assert.All(own, w => Assert.DoesNotContain("guest_boots", w.Src));
         }
 
-        /// <summary>What each loader can do is one table (LoaderCaps, the user 2026-11-01): a capability
+        /// <summary>What each loader can do is one table (LoaderCaps): a capability
         /// comes from a version on, or from the feature's marker in the loader's code. A Boot Mod Loader
         /// that names an old version but carries both markers hosts guests and hands off to Chef; the
         /// same without them does neither. A Chef core before 1.2.0 without the marker takes no hand-off.</summary>
@@ -560,7 +558,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Chef Shared Loader 1.2.1 reads no Lua resource whose row is over 4 MB (Super Holo
-        /// HUD's 8.8 MB script did not start under it, 2026-10-26): said when Chef starts it, not
+        /// HUD's 8.8 MB script did not start under it): said when Chef starts it, not
         /// under Boot Mod Loader; a script just under the limit is fine.</summary>
         [Fact]
         public void AScriptOver4MbDoesNotStartUnderChef()
@@ -580,7 +578,7 @@ namespace Hd2Mod.Tests
             Assert.Contains("\"biggest\": " + (4 * 1024 * 1024 + "local data = ''\n".Length + "-- HD2-Addon: mods/me/holo\n".Length + "local x = 1\n".Length + 8), Cli("state"));
         }
 
-        /// <summary>The user (2026-10-26, "好不统一"): under every choice of loader, the one in effect too,
+        /// <summary>Under every choice of loader, the one in effect too,
         /// the same question is answered: which mods would not start, and why. Chef Shared Loader runs
         /// the boots deployed before it, so a boot that starts only its mod is no conflict under it.</summary>
         [Fact]
@@ -634,7 +632,7 @@ namespace Hd2Mod.Tests
             [A + ".patch_0"] = LuaArchive((LuaMods.BootId, boot), (A2, "local OT_ADDON='mods/x/tracker'\nlocal y = 1\n")),
         });
 
-        /// <summary>The user (2026-10-26): players must never mind which boot comes last, and a mod
+        /// <summary>Players must never mind which boot comes last, and a mod
         /// that starts only itself is no loader. With Boot Mod Loader 0.12.0 or later winning, its
         /// boot goes to the game off the slot, as a guest the loader runs; the library is not
         /// touched. With an older loader, nothing is changed (nobody would start it).</summary>
@@ -722,7 +720,7 @@ namespace Hd2Mod.Tests
             var pack = LuaMods.Of(lib).Single(x => x.Mod.Name == "Cam zh");
             Assert.Equal("Cam", pack.PackOf.Name);
             Assert.Empty(Now().Issues);
-            // the mod turned off takes its pack with it, and nothing is said (the user, 2026-10-30)
+            // the mod turned off takes its pack with it, and nothing is said
             Assert.Contains("off Cam zh (translation pack of Cam)", Cli("disable", "Cam"));
             Assert.False(Library.Load().Mods.Single(m => m.Name == "Cam zh").Enabled);
             Assert.Empty(Now().Issues);
@@ -820,7 +818,7 @@ namespace Hd2Mod.Tests
             return b;
         }
 
-        /// <summary>The user (2026-10-26): the crash card listed the mods and said nothing, and the
+        /// <summary>The crash card listed the mods and said nothing, and the
         /// game crashes at one place all the time. A crash at a place seen 3 times in the last 50
         /// shows no card; a new place is named with what the deploy before it added.</summary>
         [Fact]
@@ -870,8 +868,8 @@ namespace Hd2Mod.Tests
             Assert.Equal(new[] { "Lamp v2", "Tracker" }, LuaMods.AddedAt(DateTime.Now.AddMinutes(1)).ToArray());
         }
 
-        /// <summary>The window's list never waits for the scripts (the user, 2026-10-26: the start
-        /// was slower): a state read with Lazy says the Lua facts are pending until the archives
+        /// <summary>The window's list never waits for the scripts (otherwise the
+        /// start is slower): a state read with Lazy says the Lua facts are pending until the archives
         /// are read in the background, and the next run finds them in lua_scan.json.</summary>
         [Fact]
         public void TheListNeverWaitsForTheScripts()

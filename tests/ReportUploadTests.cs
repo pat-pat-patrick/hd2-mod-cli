@@ -145,7 +145,7 @@ namespace Hd2Mod.Tests
                 return z.Entries.ToDictionary(e => e.FullName, e => new StreamReader(e.Open(), Encoding.UTF8).ReadToEnd());
         }
 
-        /// <summary>A log that ran away (the user, 2026-11-03: another tool's log grew to gigabytes
+        /// <summary>A log that ran away (for example, another tool's log grew to gigabytes
         /// and nobody saw it) is named in the summary with its size, and only its end is taken.
         /// Must live: the large one named. Must die: the small one not.</summary>
         [Fact]

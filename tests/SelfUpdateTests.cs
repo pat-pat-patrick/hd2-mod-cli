@@ -8,9 +8,8 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>This program updating itself (SelfUpdate.Install; the user, 2026-11-26: downloading
-    /// every update from GitHub by hand was a chore): a file is taken only when it is GitHub's
-    /// (SHA-256) and of the release's version, and the old file is kept beside it until the next
+    /// <summary>This program updating itself (SelfUpdate.Install): a file is taken only when it
+    /// is GitHub's (SHA-256) and of the release's version, and the old file is kept beside it until the next
     /// start. The "new version" here is a real assembly, xunit.assert.dll, under its own version.</summary>
     public class SelfUpdates : Fixture
     {
@@ -154,7 +153,7 @@ namespace Hd2Mod.Tests
             OldVersion();
             try
             {
-                // the author's copy breaks off; GitHub's comes whole (2026-11-26 review: a copy that
+                // the author's copy breaks off; GitHub's comes whole (a copy that
                 // broke off or timed out escaped the fallback and stopped the window)
                 Mirror.Base = ServeBroken() + "/dl";
                 PluginFiles.Downloads = ServeMany(1, new Dictionary<string, byte[]> { ["/" + SelfUpdate.Repo + "/releases/download/" + Tag + "/" + SelfUpdate.WindowAsset] = fresh });

@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>MDL3's native part installed by the manager (the user, 2026-10-31): a fake package,
+    /// <summary>MDL3's native part installed by the manager: a fake package,
     /// %LOCALAPPDATA% in the test's folder, the signature check replaced.</summary>
     public class Mdl3Natives : Fixture
     {
@@ -198,7 +198,7 @@ namespace Hd2Mod.Tests
             Assert.False(File.Exists(Installed));
         }
 
-        /// <summary>Players with Chinese Windows user names were refused (2026-11-01): the 8.3 short
+        /// <summary>Players with Chinese Windows user names were refused: the 8.3 short
         /// name keeps Chinese characters (proven: a folder named with two of them has itself as its
         /// short name). Under a code page that is not UTF-8 the DLL goes to a folder whose path is
         /// ASCII, and config.json names it there; MDL3's own files stay in its folder.</summary>
@@ -266,7 +266,7 @@ namespace Hd2Mod.Tests
             Assert.False(Directory.Exists(Elsewhere));
         }
 
-        /// <summary>MDL3 3.0.0-dev.33 (2026-11-04): a user folder the code page cannot write (Chinese
+        /// <summary>MDL3 3.0.0-dev.33: a user folder the code page cannot write (Chinese
         /// under 1252) moves MDL3's files to %ProgramData%, as its install.ps1 and boot do. The DLL,
         /// config.json and the folders go there, the native host is granted that place in the user
         /// folder's MDL3\sys-paths.txt, and the settings and mods there are carried over.</summary>
@@ -361,8 +361,8 @@ namespace Hd2Mod.Tests
             Assert.Equal(Path.Combine(Root, "game"), Mdl3Native.ForGame(Path.Combine(Root, "game")));
         }
 
-        /// <summary>MDL3 dev.25 (2026-11-01) ships its boot obfuscated: no first line names it. Its
-        /// package does: a native DLL signed by MDL3's publisher (the user: the DLL is what counts).</summary>
+        /// <summary>MDL3 dev.25 ships its boot obfuscated: no first line names it. Its
+        /// package does: a native DLL signed by MDL3's publisher (the DLL is what counts).</summary>
         [Fact]
         public void An_obfuscated_boot_is_mdl3s_by_its_signed_package()
         {
@@ -395,7 +395,7 @@ namespace Hd2Mod.Tests
             Assert.Null(Loaders.KindOf(Named("Boot only")));
         }
 
-        /// <summary>The user, 2026-11-01: a player's MDL3 did nothing, and the report could not say
+        /// <summary>An MDL3 did nothing, and the report could not say
         /// whether the native part was there.</summary>
         [Fact]
         public void The_report_says_whether_the_native_part_is_there_and_holds_the_logs()

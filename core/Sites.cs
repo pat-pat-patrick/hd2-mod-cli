@@ -49,8 +49,8 @@ namespace Hd2Mod
         public long Size;
     }
 
-    /// <summary>Update checks and downloads for the sites besides Nexus Mods and GitHub (issue 26,
-    /// the user, 2026-11-22: "这些可以都加上"), each asked the way it can be asked without a key:
+    /// <summary>Update checks and downloads for the sites besides Nexus Mods and GitHub (issue 26),
+    /// each asked the way it can be asked without a key:
     ///
     /// - AyakaMods: no API; each mod page carries a JSON-LD SoftwareApplication with the version
     ///   (softwareVersion, free text: one page says 2026-10-19) and dateModified. Downloads need a
@@ -687,7 +687,7 @@ namespace Hd2Mod
         }
 
         /// <summary>What a link's page says and the files it offers to add, for the download page's
-        /// look-up (the user, 2026-11-23: one box for a Nexus number and a link, a link's mod shown
+        /// look-up (one box for a Nexus number and a link, a link's mod shown
         /// as a Nexus number's is): Shown is the site as the window names it; NoFiles says why
         /// there is nothing to download here (sign_in for AyakaMods and Nexus Mods, unknown_page
         /// for a page of no site this program knows). A Nexus Mods page is not read here: the

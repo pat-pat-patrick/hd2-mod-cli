@@ -6,7 +6,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>A rar Windows's own reader (tar.exe) cannot read is said as such, so the window can
-    /// tell the player to unpack it with an archive program (issue 22, 2026-11-12: "Truncated data
+    /// tell the player to unpack it with an archive program (issue 22: "Truncated data
     /// in huffman tables" from a rar another program unpacked); anything else tar refuses stays
     /// not_zip.</summary>
     public class RarRefusals : Fixture

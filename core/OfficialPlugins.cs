@@ -18,7 +18,7 @@ namespace Hd2Mod
         /// for a community plugin.</summary>
         public bool Button;
         /// <summary>From the community list: listed by its author's pull request, checked
-        /// (tools/check_community.py) but not reviewed (the user, 2026-11-28).</summary>
+        /// (tools/check_community.py) but not reviewed.</summary>
         public bool Community;
         public List<(string Version, string Tag, string Sha256)> Versions = new List<(string, string, string)>();
 
@@ -35,8 +35,8 @@ namespace Hd2Mod
     public static partial class PluginFiles
     {
         /// <summary>The official list (hd2qd-plugins' plugins.json), read from its repository, so
-        /// that a plugin added to it shows without a new copy of this program (the user,
-        /// 2026-11-03: "列表不能内置"). HD2QD_PLUGIN_LIST for tests.</summary>
+        /// that a plugin added to it shows without a new copy of this program.
+        /// HD2QD_PLUGIN_LIST for tests.</summary>
         public static string ListUrl = Environment.GetEnvironmentVariable("HD2QD_PLUGIN_LIST")
             ?? "https://raw.githubusercontent.com/pat-pat-patrick/hd2qd-plugins/main/plugins.json";
 
@@ -44,8 +44,8 @@ namespace Hd2Mod
         /// GitHub cannot be reached.</summary>
         public static string ListCache => Store.PathOf("official_plugins.json");
 
-        /// <summary>A language's translations of the list (locales/<lang>.json beside it, the
-        /// user, 2026-11-03: one field per language would not scale): for each plugin file, its
+        /// <summary>A language's translations of the list (locales/<lang>.json beside it;
+        /// one field per language would not scale): for each plugin file, its
         /// title and summary. English is the list itself.</summary>
         public static string LocaleUrl(string lang) => LocaleBeside(ListUrl, lang);
 
@@ -53,8 +53,8 @@ namespace Hd2Mod
 
         public static string LocaleCache(string lang) => Store.PathOf("official_plugins." + lang + ".json");
 
-        /// <summary>The community list (community.json beside the official one, the user,
-        /// 2026-11-28: a store where third-party plugins are shown): plugins any author lists by a
+        /// <summary>The community list (community.json beside the official one:
+        /// a store where third-party plugins are shown): plugins any author lists by a
         /// pull request that a check passes, not reviewed. Same shape as the official list, kept
         /// the same way; a manager older than this one never reads it.</summary>
         static string CommunityBeside(string list) => list.Substring(0, list.LastIndexOf('/') + 1) + "community.json";

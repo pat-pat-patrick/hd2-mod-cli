@@ -14,7 +14,7 @@
 
   <Border x:Name="Frame" BorderBrush="{StaticResource Grid}" BorderThickness="1">
     <DockPanel>
-      <!-- the tabs, as a browser's (PluginTabs.cs; the user, 2026-11-26: plugin windows piled
+      <!-- the tabs, as a browser's (PluginTabs.cs; plugin windows piled
            up): the manager the first, each open window plugin one more. The row is the window's
            top, with its caption buttons, while a plugin is open; hidden while none is -->
       <Border x:Name="TabStrip" DockPanel.Dock="Top" Visibility="Collapsed" Height="40"
@@ -31,9 +31,9 @@
               BorderThickness="0,0,0,1" Height="72">
         <Grid>
           <DockPanel x:Name="HeadDock" LastChildFill="False">
-          <!-- this window's own mark, the one on its icon: a drop pod coming down onto a planet
-               (the user's design, gui\design\droppod-icon, 2026-10-26). The hazard tape belongs to HD2 Mod Setting GUI,
-               another window (the user, 2026-10-24) -->
+          <!-- this window's own mark, the one on its icon: a drop pod coming down onto a planet.
+               The hazard tape belongs to HD2 Mod Setting GUI,
+               another window -->
           <Image DockPanel.Dock="Left" Source="logo.png" Width="44" Height="44" Margin="16,0,10,0" VerticalAlignment="Center"
                  RenderOptions.BitmapScalingMode="HighQuality"/>
           <StackPanel x:Name="HeadTitle" DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -50,14 +50,14 @@
             <Path Data="M0,0.5 H10" Stroke="{StaticResource Ink}" StrokeThickness="1"/>
           </Button>
           <StackPanel x:Name="HeadRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,0">
-            <!-- the two buttons draw Windows' own glyphs (the user, 2026-11-02), as Settings and
+            <!-- the two buttons draw Windows' own glyphs, as Settings and
                  Edge's extensions do: Puzzle (EA86) and Setting (E713), from Segoe Fluent Icons
                  (Windows 11) or Segoe MDL2 Assets (Windows 10), both in every Windows, at 20,
                  one of the font's sizes for a crisp glyph -->
             <!-- the window plugins with an icon, each a button of its own (PinnedPlugins; the
-                 user, 2026-11-03: the mod console needs a button on the main window) -->
+                 mod console needs a button on the main window) -->
             <StackPanel x:Name="PinnedBox" Orientation="Horizontal" VerticalAlignment="Center"/>
-            <!-- the plugins page (the user, 2026-11-02: the license plugin out of the
+            <!-- the plugins page (the license plugin out of the
                  settings): only when a plugin sits beside the program -->
             <Button x:Name="PluginsBtn" Width="38" Height="38" VerticalAlignment="Center" Margin="0,0,12,0" Cursor="Hand"
                     Style="{StaticResource Ghost}" Padding="0" Click="Plugins_Click"
@@ -79,18 +79,18 @@
               <Grid Width="20" Height="20">
               <TextBlock x:Name="GearGlyph" Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="20"
                          Foreground="{StaticResource Ink}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              <!-- a newer version of this program is out (the user, 2026-10-25): a red dot at
+              <!-- a newer version of this program is out: a red dot at
                    the gear's top right, ringed in the header's ground to stand clear of it -->
               <Ellipse x:Name="UpdateDot" Visibility="Collapsed" Width="10" Height="10" Fill="{StaticResource Red}"
                        Stroke="{StaticResource Ground700}" StrokeThickness="2"
                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,-4,0"/>
               </Grid>
             </Button>
-            <!-- what is deployed as hard links is on the storage page only (the user, 2026-11-03:
-                 the caption had no room for the plugins' buttons, and the numbers did little there) -->
+            <!-- what is deployed as hard links is on the storage page only (the
+                 caption had no room for the plugins' buttons, and the numbers did little there) -->
           </StackPanel>
           </DockPanel>
-          <!-- the pages, in the middle of the window (the user, 2026-10-24). They are used
+          <!-- the pages, in the middle of the window. They are used
                often, so each is a wide target. FitHeader moves them left of the gear when the
                middle is too narrow -->
           <Border x:Name="PageBar" BorderBrush="{StaticResource Grid}" BorderThickness="1" HorizontalAlignment="Left"
@@ -110,13 +110,13 @@
       <Border DockPanel.Dock="Bottom" Background="{StaticResource Ground700}" BorderBrush="{StaticResource Grid}" BorderThickness="0,1,0,0">
         <DockPanel Margin="24,12">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <!-- no purge here: a deploy never needs one first (the user, 2026-10-24: break the
-                 habit); it is at the bottom of the deploy target card -->
+            <!-- no purge here: a deploy never needs one first; it is at the
+                 bottom of the deploy target card -->
             <Button x:Name="DeployBtn" Style="{StaticResource Primary}" MinHeight="44" MinWidth="160" Click="Deploy_Click"/>
             <Button x:Name="LaunchBtn" Style="{StaticResource Ghost}" MinHeight="44" Margin="8,0,0,0" MinWidth="120" Click="Launch_Click"/>
           </StackPanel>
-          <!-- the status (a click does nothing: the user, 2026-11-03); a dock panel, so a long line
-               is cut short before the buttons instead of running under them (the user, 2026-11-29) -->
+          <!-- the status (a click does nothing); a dock panel, so a long line
+               is cut short before the buttons instead of running under them -->
           <DockPanel VerticalAlignment="Center" Margin="0,0,16,0" LastChildFill="True">
             <Ellipse x:Name="FootDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,8,0"/>
             <TextBlock x:Name="FootText" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -147,13 +147,12 @@
               <Button x:Name="AddBtn" Style="{StaticResource Ghost}" MinHeight="44" Click="Add_Click"/>
               <Button x:Name="RefreshBtn" Style="{StaticResource Ghost}" MinHeight="44" Margin="8,0,0,0" Click="Refresh_Click"/>
             </StackPanel>
-            <!-- no title of the list's own: the library's panel on the left says which list it is
-                 (the user, 2026-11-04) -->
+            <!-- no title of the list's own: the library's panel on the left says which list it is -->
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
               <!-- with profiles on, the title is the profile in use, and opens the profiles -->
               <Button x:Name="ProfileBtn" Visibility="Collapsed" Cursor="Hand" FocusVisualStyle="{x:Null}"
                       VerticalAlignment="Center" Click="Profile_Click"/>
-              <!-- the groups as Finder's columns, or the load order (the user, 2026-10-27) -->
+              <!-- the groups as Finder's columns, or the load order -->
               <Border x:Name="ViewSwitch" BorderBrush="{StaticResource Grid}" BorderThickness="1" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                   <RadioButton x:Name="ViewGroups" Style="{StaticResource Segment}" GroupName="listview" MinWidth="88" Click="View_Click"/>
@@ -173,7 +172,7 @@
               <Border DockPanel.Dock="Left" Width="1" Background="{StaticResource Grid}" Margin="0,7,0,7"/>
               <Button x:Name="TagFilterBtn" DockPanel.Dock="Left" Style="{StaticResource InField}" Click="TagFilter_Click"/>
               <Border DockPanel.Dock="Left" Width="1" Background="{StaticResource Grid}" Margin="0,7,0,7"/>
-              <!-- a drawn cross, centred: the text "✕" was cut by the button's padding (the user, 2026-10-26) -->
+              <!-- a drawn cross, centred: the text "✕" was cut by the button's padding -->
               <Button x:Name="SearchClear" DockPanel.Dock="Right" Width="36" Style="{StaticResource InField}"
                       Padding="0" Visibility="Collapsed" Click="SearchClear_Click">
                 <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{StaticResource Ink}" StrokeThickness="1.5"
@@ -256,9 +255,9 @@
         <StackPanel x:Name="SettingsBox" Margin="32,24,32,32" MaxWidth="720"/>
       </ScrollViewer>
       <!-- the plugins page, opened by the plug beside the gear: the same one column, with the
-           guide on its left (the user, 2026-11-10: which plugins are added, and a click goes to
+           guide on its left (which plugins are added, and a click goes to
            one's card); in the Browse tab the list of plugins, the same width so that the page does
-           not move between the tabs (the user, 2026-11-28). ShowPage shows and hides the
+           not move between the tabs. ShowPage shows and hides the
            two with the column (PluginsPage) -->
       <Grid x:Name="PluginsArea" Visibility="Collapsed" Background="Transparent"
             AllowDrop="True" DragEnter="PluginsPage_DragOver" DragOver="PluginsPage_DragOver"

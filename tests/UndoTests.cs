@@ -6,7 +6,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>Undoing the changes made since the last deploy (undo-changes; the window's button
-    /// under Restore vanilla; the user, 2026-11-04): the deploy keeps the library as it took it.</summary>
+    /// under Restore vanilla): the deploy keeps the library as it took it.</summary>
     public class UndoChanges : Fixture
     {
         static string IdOf(string name) => Library.Load().Mods.Single(m => m.Name == name).Id;
@@ -72,8 +72,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A deploy made before the library was kept with it: while nothing is left to
-        /// deploy, a state read keeps the library as that deploy's (the user, 2026-11-04: the
-        /// button never came). Must live: kept, then a change can be undone. Must die: with a
+        /// deploy, a state read keeps the library as that deploy's (for example,
+        /// the button never came). Must live: kept, then a change can be undone. Must die: with a
         /// change not deployed, nothing is kept (the library is not what the game has).</summary>
         [Fact]
         public void An_older_deploy_gets_the_library_once_nothing_is_left_to_deploy()

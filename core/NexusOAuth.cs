@@ -12,7 +12,7 @@ using System.Text;
 namespace Hd2Mod
 {
     /// <summary>Signing in to Nexus Mods with OAuth 2.0 and PKCE, as Nexus Mods asks of a public app
-    /// such as a mod manager (their reply, 2026-10-27, and modding.wiki/en/api/oauth2-guide): the
+    /// such as a mod manager (their reply, and modding.wiki/en/api/oauth2-guide): the
     /// player allows this program on Nexus Mods' own page, in their browser; the code comes back to
     /// a listener on this computer only (127.0.0.1); it is exchanged for an access token, which every
     /// API request then carries ("Authorization: Bearer"), and a refresh token that renews it. No
@@ -25,7 +25,7 @@ namespace Hd2Mod
         /// takes from nexus_client_id.txt beside build.bat (not in the repository: a build anyone else
         /// makes registers its own application with Nexus Mods). Null without one: no sign-in.
         /// Nothing at run time can give it another (no setting, no environment variable): a build
-        /// without one cannot sign in (the user, 2026-10-27).</summary>
+        /// without one cannot sign in.</summary>
         public static string ClientId => ForTests ?? Built;
 
         /// <summary>Tests only: a client id of the fake sign-in service's.</summary>

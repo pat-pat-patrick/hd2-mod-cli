@@ -20,7 +20,7 @@ namespace Hd2Mod
         public List<Mod> Mods = new List<Mod>();
     }
 
-    /// <summary>The mod library folders (the user, 2026-10-24: "像 Steam 设置里设置游戏库一样"): the
+    /// <summary>The mod library folders: the
     /// ones added, the default (where new mods go), and every folder the library's mods are in;
     /// moving mods between them, as Steam moves an install folder.</summary>
     /// <summary>What a library folder holds that the library does not have yet.</summary>
@@ -63,7 +63,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A library folder looked into, the way Steam looks into a library folder it is
-        /// given (the user, 2026-10-25: "添加库文件夹，可以检测各个 mod 管理器的"). The mods other
+        /// given. The mods other
         /// managers keep there come in through those managers' own lists, so their order, on/off and
         /// options come too; any other mod folder in it is offered as it stands. Our own unpacked
         /// folders no mod uses (older versions) are the Storage page's leftovers, not mods to add.
@@ -108,7 +108,7 @@ namespace Hd2Mod
             try { if (Importers.EchelonFile() != null) Offer("echelon", "Echelon", root, null, Importers.ReadEchelon(), false); }
             catch (Exception e) when (Readable(e)) { finds.Problems.Add(ImportSource.Unreadable("echelon", "Echelon", Importers.EchelonFile(), e)); }
             // a manager's store whose list was not found: imported through that list or not at all
-            // (the user, 2026-10-26: without it there is no order, no switches, no options)
+            // (without it there is no order, no switches, no options)
             var store = Importers.StoreOf(root);
             if (store != null && !listed.Contains(store))
             {
@@ -163,7 +163,7 @@ namespace Hd2Mod
 
         /// <summary>A library folder that is somewhere else now (moved by hand, or another drive
         /// letter): the list, the default and every mod in it follow, each one that is at the new
-        /// place too (the user, 2026-10-25). Nothing on disk is moved. The library is the caller's
+        /// place too. Nothing on disk is moved. The library is the caller's
         /// to save.</summary>
         public static (int Followed, int Missing) ChangeFolder(Library lib, string from, string to)
         {

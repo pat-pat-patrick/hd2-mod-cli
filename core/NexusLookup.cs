@@ -25,7 +25,7 @@ namespace Hd2Mod
         public bool Available => Status == null || string.Equals(Status, "published", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Why it cannot be downloaded, in words. What Nexus Mods answers for Helldivers 2's
-        /// mods (2026-10-29): published, not_published, hidden, removed, wastebinned, under_moderation.</summary>
+        /// mods: published, not_published, hidden, removed, wastebinned, under_moderation.</summary>
         public string StatusWords
         {
             get
@@ -43,9 +43,9 @@ namespace Hd2Mod
         }
     }
 
-    // Mods are passed around by their number alone in Chinese-speaking groups ("N站16662"; the user,
-    // 2026-10-29): the number, or a page, looked up on Nexus Mods without signing in, in every build
-    // (the user, 2026-11-04: the developer build leaves out downloads only).
+    // Mods are passed around by their number alone in Chinese-speaking groups ("N站16662"):
+    // the number, or a page, looked up on Nexus Mods without signing in, in every build
+    // (the developer build leaves out downloads only).
     public static partial class Nexus
     {
         static readonly Regex PageLink = new Regex(@"nexusmods\.com/([\w-]+)/mods/(\d+)", RegexOptions.IgnoreCase);

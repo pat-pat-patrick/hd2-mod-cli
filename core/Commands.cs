@@ -290,8 +290,8 @@ namespace Hd2Mod
                 err.WriteLine("hd2qd " + argv[0] + ": error: " + e.Message);
                 return 2;
             }
-            // the manager's log: every command that changes something, how it ended and what it said
-            // (the user, 2026-11-01); the reading ones (state, every second in the window) would drown it
+            // the manager's log: every command that changes something, how it ended and what it said;
+            // the reading ones (state, every second in the window) would drown it
             bool logged = Writes(argv[0], a);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var tee = logged ? new ManagerLog.Tee(output) : null;
@@ -438,7 +438,7 @@ namespace Hd2Mod
             }
         }
 
-        /// <summary>A library folder added, and what it holds told (the user, 2026-10-25: as Steam
+        /// <summary>A library folder added, and what it holds told (as Steam
         /// finds the games in a library folder it is given).</summary>
         static void FolderAdd(Args a, TextWriter o)
         {
@@ -499,7 +499,7 @@ namespace Hd2Mod
             else Import(Importers.ReadEchelon(a.Value("--file")), a.Flag("--replace"), "Echelon", o);
         }
 
-        /// <summary>Another manager's profiles, every one, into the library (the user, 2026-10-25).
+        /// <summary>Another manager's profiles, every one, into the library.
         /// A library that had mods and no profiles keeps them as a profile Default first.</summary>
         static void ImportProfiles(ImportedProfiles imp, bool replace, string who, TextWriter o)
         {
@@ -593,7 +593,7 @@ namespace Hd2Mod
             var lib = Library.Load();
             var path = a.Pos["path"];
             // a folder of mods (another manager's store, as HD2 Arsenal's): taken as one mod it became
-            // one entry holding all of them (players, 2026-10-26); it is a library folder
+            // one entry holding all of them; it is a library folder
             if (Directory.Exists(path) && !a.Flag("--whole"))
             {
                 var held = Ops.ModsInside(path);
@@ -629,7 +629,7 @@ namespace Hd2Mod
                     var same = matches.FirstOrDefault(m => m.For == declaredFor);
                     // its only entry an earlier version from before its manifest declared targets
                     // (for both games, in no pair, the player chose none): this is its new version
-                    // (the user, 2026-11-20: Boot Mod Loader 0.14.1 went beside 0.13.4 as its
+                    // (for example, Boot Mod Loader 0.14.1 went beside 0.13.4 as its
                     // official build, switched off, and 0.13.4 kept running)
                     if (same == null && matches.Count == 1 && matches[0].For == null && matches[0].Pair == null && !Targets.DeclaredFor(matches[0], out _))
                         same = matches[0];
@@ -659,7 +659,7 @@ namespace Hd2Mod
                 }
             }
             // a new version by its download source: put in its place; by its name only: asked
-            // (the user, 2026-11-01: dropping any mod's new version in updates it)
+            // (dropping any mod's new version in updates it)
             if (a.Value("--name") == null && !a.Flag("--new") && forTarget == null)
             {
                 var found = NewVersions.Of(lib, folder, File.Exists(path) ? path : null, mod.Name);
@@ -710,8 +710,8 @@ namespace Hd2Mod
         /// <summary>An added mod the library has already (the same Guid or download source):
         /// replaced, and put into the profile in use when it is not in it. Without that, a mod
         /// imported into another profile and then dropped in again stayed outside the one in
-        /// use, off, and the window said it was added (a player, 2026-11-15: "左下角显示已添加或
-        /// 更新一个mod，但是配置文件里就是显示不出来"). Only adding does this: an update (hd2qd
+        /// use, off, and the window said it was added.
+        /// Only adding does this: an update (hd2qd
         /// replace, a download's new version) leaves the mod in the profiles it is in.</summary>
         static void ReplaceAdded(Args a, TextWriter o)
         {
@@ -726,7 +726,7 @@ namespace Hd2Mod
         }
 
         /// <summary>MDL3 dragged in or updated: its native part installed at once when the game is
-        /// closed, else at the next deploy (the user, 2026-10-31).</summary>
+        /// closed, else at the next deploy.</summary>
         static void Mdl3Line(Mod mod, TextWriter o)
         {
             var said = Mdl3Native.Added(mod, Store.GameDir(required: false));
@@ -753,7 +753,7 @@ namespace Hd2Mod
             {
                 // files that do not say where they came from: the page stays, the old download's file
                 // and version go, for they are not what is installed now. Kept, they made every check
-                // call the newest version an update (the user, 2026-11-05); without them the check
+                // call the newest version an update; without them the check
                 // learns the file from the archive's MD5 (Fingerprints), or the version from the name
                 if (mod.Nexus != null) mod.Nexus = new NexusRef { Game = mod.Nexus.Game, Mod = mod.Nexus.Mod };
                 if (mod.GitHub != null) mod.GitHub = new GitHubRef { Owner = mod.GitHub.Owner, Repo = mod.GitHub.Repo };
@@ -763,7 +763,7 @@ namespace Hd2Mod
             else if (!string.IsNullOrEmpty(manifest?.Name))
             {
                 // a name the player gave the mod stays; only the name it came with is the new
-                // version's (the user, 2026-10-25: a replace put "Boot Mod Loader v0.9.0" over
+                // version's (for example, a replace put "Boot Mod Loader v0.9.0" over
                 // the player's "Boot Mod Loader" and left the old version as the name it came with)
                 if (mod.RealName != null) mod.RealName = string.Equals(manifest.Name, mod.Name, StringComparison.Ordinal) ? null : manifest.Name;
                 else mod.Name = manifest.Name;
@@ -776,8 +776,8 @@ namespace Hd2Mod
         }
 
         /// <summary>The folder the old version was unpacked into, once the library no longer
-        /// points at it: an armour pack leaves hundreds of megabytes behind otherwise (the user,
-        /// 2026-10-25). Only a folder this program unpacked itself, and only when no other mod
+        /// points at it: an armour pack leaves hundreds of megabytes behind otherwise.
+        /// Only a folder this program unpacked itself, and only when no other mod
         /// uses it.</summary>
         static void DropOld(Library lib, Dictionary<string, object> cfg, string had, string now, TextWriter o)
         {
@@ -868,7 +868,7 @@ namespace Hd2Mod
             o.WriteLine("deleted " + n + " folder" + (n == 1 ? "" : "s") + ": " + freed + " bytes came back; the game is untouched");
         }
 
-        /// <summary>A name of the player's own for a mod (the user, 2026-10-24). The name it came
+        /// <summary>A name of the player's own for a mod. The name it came
         /// with is kept, so the details can say both; renaming it back to that name drops it.</summary>
         static void Rename(Args a, TextWriter o)
         {
@@ -888,7 +888,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A mod matched against its own source, the way a reference manager fills a paper
-        /// in (the user, 2026-10-24). --all does every mod that has a source worth asking.</summary>
+        /// in. --all does every mod that has a source worth asking.</summary>
         static void Match(Args a, TextWriter o)
         {
             var lib = Library.Load();
@@ -967,7 +967,7 @@ namespace Hd2Mod
         }
 
         /// <summary>One label onto several mods in one call, so a library can be labelled in
-        /// one go instead of mod by mod (the user's tester, 2026-10-25).</summary>
+        /// one go instead of mod by mod.</summary>
         static void TagMany(Args a, TextWriter o)
         {
             var lib = Library.Load();
@@ -992,7 +992,7 @@ namespace Hd2Mod
             o.WriteLine(mod.Name + ": " + (mod.Tags.Count == 0 ? "no labels" : string.Join(", ", mod.Tags)));
         }
 
-        /// <summary>The labels in the player's order (the user, 2026-11-14: dragged on the labels
+        /// <summary>The labels in the player's order (dragged on the labels
         /// page): the named ones first, as named, then every other label as it was.</summary>
         static void TagOrder(Args a, TextWriter o)
         {
@@ -1260,7 +1260,7 @@ namespace Hd2Mod
         {
             var path = Paths.Abs(a.Pos["path"]);
             // not a .dll file: an official plugin by its name, downloaded from its release (a
-            // LICENSE file in the folder is not the License plugin, 2026-11-03)
+            // LICENSE file in the folder is not the License plugin)
             if (!File.Exists(path) || !path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
                 var listed = PluginFiles.ListedNamed(a.Pos["path"]) ?? throw new ModError("no such file, and no listed plugin of that name: " + a.Pos["path"]);
@@ -1312,7 +1312,7 @@ namespace Hd2Mod
         }
 
         /// <summary>After a mod's update: what its new version needs that the library lacks or has
-        /// too old, done with it (the user, 2026-11-28: updated together); what cannot be is said.</summary>
+        /// too old, done with it (updated together); what cannot be is said.</summary>
         static void WithIt(string id, TextWriter o)
         {
             Recipes.Recipe Plan()
@@ -1436,7 +1436,7 @@ namespace Hd2Mod
                 }
             }
             // what would not start under each loader, the one in effect first; nothing for no loader
-            // (no Lua mod starts, as everyone knows: the user, 2026-10-26)
+            // (no Lua mod starts)
             var choices = LuaMods.Outcomes(lib, all).Where(x => x.Choice != null).ToList();
             if (choices.Count > 0)
             {
@@ -1454,7 +1454,7 @@ namespace Hd2Mod
                     }
                 }
             }
-            // the loaders the library has, never every loader there is (the user, 2026-10-26)
+            // the loaders the library has, never every loader there is
             var chosenId = Loaders.Chosen(lib)?.Id;
             // the library's loaders with that capability (LoaderCaps)
             string Have(string cap)
@@ -1548,7 +1548,7 @@ namespace Hd2Mod
 
         static void CheckUpdatesCmd(Args a, TextWriter o)
         {
-            // the window's check at start, on or off (the user, 2026-11-04)
+            // the window's check at start, on or off
             var at = a.Value("--at-start");
             if (at != null)
             {
@@ -1696,7 +1696,7 @@ namespace Hd2Mod
                     }
             }
             // a mod turned off takes its translation packs with it, and turned on again brings
-            // back the ones it took (the user, 2026-10-30)
+            // back the ones it took
             if (!on)
                 foreach (var p in LuaMods.Of(lib).Where(x => x.Mod.Enabled && x.PackOf != null && mods.Contains(x.PackOf) && !mods.Contains(x.Mod)))
                 {
@@ -1718,7 +1718,7 @@ namespace Hd2Mod
         {
             var lib = Library.Load();
             var mods = lib.Mods;
-            // several mods move as one block, in the order they have (the user, 2026-10-25: a
+            // several mods move as one block, in the order they have (a
             // drag of the mods taken together); every one is found before anything moves
             var block = a.Rest.Select(r => Ops.Pick(lib, r)).Distinct().OrderBy(m => mods.IndexOf(m)).ToList();
             string before = a.Value("--before"), after = a.Value("--after");
@@ -1770,7 +1770,7 @@ namespace Hd2Mod
             var (opt, sub) = Ops.OptionAt(chosen, a.Pos["option"]);
             bool value = a.Pos["value"] == "on";
             // a sub-option is one of a kind: they replace the same static resources, so one is
-            // chosen and choosing another drops it (the user, 2026-10-27). --only is what "on"
+            // chosen and choosing another drops it. --only is what "on"
             // always does now, and is still taken
             if (sub == null) opt.Enabled = value;
             else if (value) foreach (var x in opt.Subs) x.Enabled = x == sub;
@@ -1884,7 +1884,7 @@ namespace Hd2Mod
                 o.WriteLine("kept " + s.Kept + ", moved " + s.Moved + ", wrote " + s.Written + " (" + s.Linked + " linked, " + s.Copied +
                             " copied), deleted " + s.Deleted + "; " + s.Files + " files in the game");
                 // what was meant to be written is not always what is there: a deploy that was
-                // interrupted, an antivirus, another manager (the user, 2026-10-25)
+                // interrupted, an antivirus, another manager
                 var c = Deploy.Check(lib, g);
                 if (!c.Ok)
                     o.WriteLine("but the game folder is still not what the library asks for: " + c.Missing.Count + " missing, " +
@@ -1958,7 +1958,10 @@ namespace Hd2Mod
             if (t == "both") t = null;
             else if (t != Targets.Official && PluginTargets.All(PluginHost.Make()).All(x => x.Id != t))
                 throw new ModError("no plugin offers the deploy target " + Ops.Repr(t) + " (hd2qd targets lists them)", "no_target", t);
+            bool wasOn = mod.Enabled && Targets.Belongs(lib, mod);
             mod.For = t;
+            mod.ForChosen = t != null;
+            Targets.PutInto(lib, mod, t, wasOn);
             Targets.Enforce(lib);
             lib.Save();
             o.WriteLine(mod.Name + ": for " + (t ?? "both") + (mod.Enabled || Targets.Belongs(lib, mod) ? "" : " (disabled: the current target is " + Targets.Current(lib) + ")"));

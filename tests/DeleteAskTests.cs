@@ -5,7 +5,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>What the delete question says is left of a mod, by what it was added from (issue
-    /// 16, 2026-11-09: it always said the archive was kept, also for a mod added as a plain folder,
+    /// 16: it always said the archive was kept, also for a mod added as a plain folder,
     /// whose folder is the only copy).</summary>
     public class DeleteAsk : Fixture
     {

@@ -153,7 +153,7 @@ namespace Hd2Mod.Tests
         [Fact]
         public void A_member_mod_not_installed_is_never_downloaded_here()
         {
-            // update only (the user, 2026-12-01): an install list's step of a member mod is not got
+            // update only: an install list's step of a member mod is not got
             // from the members' site, though the plugin offers the package and the member is signed in
             Recipes.TestText = Plan;
             var hud = Recipes.Kept().Single().Steps.Single(s => s.Guid == G);

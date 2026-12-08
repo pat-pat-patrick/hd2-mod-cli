@@ -7,8 +7,8 @@ using System.Text;
 
 namespace Hd2Mod
 {
-    /// <summary>A mod with a script keeps the version it had before the newest, for a rollback
-    /// (the user, 2026-10-30): script mods are small, change often (fixes, game patches) and
+    /// <summary>A mod with a script keeps the version it had before the newest, for a rollback:
+    /// script mods are small, change often (fixes, game patches) and
     /// differ in quality, while a mod of resources only rarely needs one. It is a setting, off
     /// unless the player turns it on. Every version is unpacked into a folder of its own, so
     /// keeping one is not deleting its folder. One version is kept: the one before it goes.

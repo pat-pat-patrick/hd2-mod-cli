@@ -45,7 +45,7 @@ namespace QuickDeploy
         /// <summary>The acrylic and the frame over the window off (on again
         /// with false). The system draws them over the window's whole
         /// rectangle, its region or not: the peek's cut-down window stayed
-        /// grey and blurred round its control (the user, 10-22).</summary>
+        /// grey and blurred round its control.</summary>
         public static void Pause(Window w, bool pause)
         {
             if (!(PresentationSource.FromVisual(w) is HwndSource src)) return;

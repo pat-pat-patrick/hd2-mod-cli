@@ -22,7 +22,7 @@ namespace Hd2Mod
     /// It never refuses a deploy and never bans: a report is a lead the creator confirms, not a
     /// verdict. It reads only licensed mods (an hd2_license.json with an issuer and a key), and
     /// checks only those whose issuer serves a manifest signed with the mod's key: the creator's
-    /// choice lives on the issuer, out of the player's reach (2026-11-19: it was an "integrity": 1
+    /// choice lives on the issuer, out of the player's reach (it was an "integrity": 1
     /// in the mod's own file, which a player could delete and keep the mod working). The sending, the throttle, the manifest fetch, the accounts and the clock are an
     /// <see cref="IIntegrityEnv"/> seam, so the comparison and the crypto are tested on their own.
     /// </summary>
@@ -184,7 +184,7 @@ namespace Hd2Mod
                 // sent for it, its segments included.
                 if (manifest == null) continue;
                 // found by the licence's segments id, but signed for another Guid than the mod's
-                // manifest.json names: the Guid was changed (2026-11-19 audit: an edited Guid used to
+                // manifest.json names: the Guid was changed (an edited Guid used to
                 // make the lookup miss and the whole check go quiet). A package of its own.
                 if (!string.Equals(signedMod, m.Guid, StringComparison.OrdinalIgnoreCase))
                 {
@@ -278,8 +278,8 @@ namespace Hd2Mod
             {
                 string key = f.Mod + ":" + f.Kind;
                 long last = env.LastSent(key);
-                // 0 = never sent -> allowed; a time still to come is no sending at all (2026-11-19
-                // audit: one set far ahead in the state file silenced the mod for good)
+                // 0 = never sent -> allowed; a time still to come is no sending at all
+                // (one set far ahead in the state file silenced the mod for good)
                 if (last != 0 && last <= now && now - last < ThrottleSeconds) continue;
                 var url = "https://" + f.Issuer + "/integrity/report";
                 bool ok;

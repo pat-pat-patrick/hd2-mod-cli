@@ -14,7 +14,7 @@ namespace QuickDeploy
     {
 
         /// <summary>Whether the window shows the lines that explain things. Off for a player who
-        /// knows the program (the user, 2026-10-24: "一看就知道，不需要看这些东西").</summary>
+        /// knows the program.</summary>
         public static bool Hints = LoadHints();
 
         static bool LoadHints()
@@ -36,8 +36,8 @@ namespace QuickDeploy
             catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
         }
 
-        /// <summary>Whether a fast wheel on the list shows a jump button by the pointer (the user,
-        /// 2026-10-26: a setting, on by default).</summary>
+        /// <summary>Whether a fast wheel on the list shows a jump button by the pointer (a
+        /// setting, on by default).</summary>
         public static bool FlingButton = LoadFlag("fling_button", true);
 
         static bool LoadFlag(string key, bool otherwise)
@@ -60,8 +60,8 @@ namespace QuickDeploy
         }
 
         /// <summary>Whether the list is shown with the mod that wins at its top. Only the way the
-        /// list is drawn: the load order, what wins and the numbers stay as they are (the user,
-        /// 2026-10-25, after HD2 Arsenal's "将第一个模组设置为最高优先级").</summary>
+        /// list is drawn: the load order, what wins and the numbers stay as they are (after
+        /// HD2 Arsenal's "将第一个模组设置为最高优先级").</summary>
         public static bool TopWins = LoadTopWins();
 
         static bool LoadTopWins()
@@ -85,7 +85,7 @@ namespace QuickDeploy
 
         /// <summary>The window's words, one file per language, embedded: Lang\<tag>.json (and our
         /// own builds' words in private\gui\Lang\<tag>.json). Adding a language is adding a file
-        /// (the user, 2026-11-03: never a pair of English and Chinese). Each file names its language
+        /// (never a pair of English and Chinese). Each file names its language
         /// in "_language". A word missing in a language is the English one.</summary>
         static readonly Dictionary<string, Dictionary<string, string>> ByTag = Load();
 
@@ -110,7 +110,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The window's language, a language tag ("en", "zh-CN"): the window's own setting
-        /// (gui.json "lang"; the user, 2026-10-24: not the settings window's), else Windows's.</summary>
+        /// (gui.json "lang"; not the settings window's), else Windows's.</summary>
         public static string Lang = Language();
 
         /// <summary>The languages the window has: tag and name; English last, as the picker always showed it (中文 | English), like HD2 Mod Setting GUI.</summary>
@@ -133,7 +133,7 @@ namespace QuickDeploy
             try
             {
                 var s = Json.Str(Store.Load("gui.json"), "lang");
-                if (!string.IsNullOrEmpty(s)) return Nearest(s);           // "zh" from before 2026-11-03: zh-CN
+                if (!string.IsNullOrEmpty(s)) return Nearest(s);           // "zh" from older versions: zh-CN
             }
             catch (System.Exception e) when (e is System.IO.IOException || e is System.FormatException || e is System.UnauthorizedAccessException) { }
             return Nearest(CultureInfo.CurrentUICulture.Name);
@@ -183,7 +183,7 @@ namespace QuickDeploy
         public static string N(int n) => n.ToString("#,0", CultureInfo.InvariantCulture);
 
         /// <summary>Between the items of a list in running text, as the language writes it (hard-coded
-        /// 、 showed in the English window, 2026-11-01).</summary>
+        /// 、 showed in the English window).</summary>
         public static string Sep => Get("sep_list");
     }
 }

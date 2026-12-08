@@ -6,8 +6,8 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>Files another program changed in the game folder since the last deploy (the user,
-    /// 2026-11-03: a sound fix written into deployed files lasts here and not under other
+    /// <summary>Files another program changed in the game folder since the last deploy (a
+    /// sound fix written into deployed files lasts here and not under other
     /// managers, because a hard link written in place changes the library's file too): said on
     /// the mod's row, in the state's check block and by check; gone once deployed again.</summary>
     public class AlteredFiles : Fixture
@@ -94,8 +94,8 @@ namespace Hd2Mod.Tests
     }
 
     /// <summary>Whose copy of a shared resource the game has now, against the load order's winner:
-    /// they part when another mod is chosen, and meet again at the deploy (the user, 2026-11-03:
-    /// the conflicts view must show a choice not yet deployed).</summary>
+    /// they part when another mod is chosen, and meet again at the deploy (the
+    /// conflicts view must show a choice not yet deployed).</summary>
     public class DeployedWinners : Fixture
     {
         Dictionary<string, object> Set() =>
@@ -117,7 +117,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A resource's hash is kept while its archive is unchanged (Deploy.Hashes,
-        /// resource_hashes.json, 2026-11-03). Must live: the same bytes stay shared on the next
+        /// resource_hashes.json). Must live: the same bytes stay shared on the next
         /// read, from what was kept. Must die: an archive written over is hashed again.</summary>
         [Fact]
         public void A_kept_hash_follows_an_archive_written_over()
@@ -135,8 +135,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The name list the Resource names plugin downloads into the settings folder is
-        /// read before HD2SDK's in Blender, and a new download is used at the next read (the user,
-        /// 2026-11-03: the player fetches it from HD2SDK's repository). Must live: its name. Must
+        /// read before HD2SDK's in Blender, and a new download is used at the next read (it is
+        /// fetched from HD2SDK's repository). Must live: its name. Must
         /// die: after a download without that resource, no name.</summary>
         [Fact]
         public void The_downloaded_name_list_is_read_and_followed()
@@ -155,8 +155,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A resource is named by the game items whose archives hold it, every one of them
-        /// (one body model in two armour sets), and a mod says what it replaces (the user,
-        /// 2026-11-03). Must live: both sets named. Must die: a resource no archive holds has none.</summary>
+        /// (one body model in two armour sets), and a mod says what it replaces.
+        /// Must live: both sets named. Must die: a resource no archive holds has none.</summary>
         [Fact]
         public void A_resource_is_named_by_the_game_archives_that_hold_it()
         {
@@ -182,9 +182,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The conflicts view has one set for each game item, with every mod that replaces
-        /// any of its resources (the user, 2026-11-03: "护甲：O-3 Free Spirit" was two sets, of six
-        /// mods and of four); an armour and the helmet of its name are two items (the user, the
-        /// same day: they are separate things). Must live: item A's resources, shared by different
+        /// any of its resources (for example, "护甲：O-3 Free Spirit" was two sets, of six
+        /// mods and of four); an armour and the helmet of its name are two items. Must live: item A's resources, shared by different
         /// mods, are one set of all three mods, whose version is the one most of them take. Must
         /// die: item B's resource, with the same mods as one of A's, is not put with it, nor the
         /// helmet named as A.</summary>
@@ -220,8 +219,8 @@ namespace Hd2Mod.Tests
             finally { GameArchives.NamesOverride = null; GameArchives.MapOverride = null; }
         }
 
-        /// <summary>A conflict often comes from an option, and another option avoids it (the user,
-        /// 2026-11-03). Must live: the sub-option chosen is named as where the conflict comes from,
+        /// <summary>A conflict often comes from an option, and another option avoids it.
+        /// Must live: the sub-option chosen is named as where the conflict comes from,
         /// and says whom it conflicts with. Must die: the other sub-option, which replaces something
         /// else, conflicts with nothing.</summary>
         [Fact]
@@ -244,8 +243,8 @@ namespace Hd2Mod.Tests
             Assert.Empty(Json.List(subs[1], "clashes"));
         }
 
-        /// <summary>The conflicts view keeps a set whose conflict an option avoids (the user,
-        /// 2026-11-03: a mod vanished from it once its option was changed). Must live: Blue chosen,
+        /// <summary>The conflicts view keeps a set whose conflict an option avoids (for
+        /// example, a mod vanished from it once its option was changed). Must live: Blue chosen,
         /// the set is there, "options". Must die: Red chosen, it says "conflict", and the deploy's
         /// own sets have it too.</summary>
         [Fact]
@@ -272,8 +271,8 @@ namespace Hd2Mod.Tests
             Assert.Single(Sets(doc, "conflicts"));
         }
 
-        /// <summary>The conflicts view lists every mod in a conflict, on or off, with its switch
-        /// (the user, 2026-11-03); the rest of the window marks a conflict only while the mods are
+        /// <summary>The conflicts view lists every mod in a conflict, on or off, with its switch;
+        /// the rest of the window marks a conflict only while the mods are
         /// on. Must live: the mod turned off is in all_conflicts. Must die: not in conflicts.</summary>
         [Fact]
         public void A_mod_turned_off_is_still_in_the_conflicts_view()

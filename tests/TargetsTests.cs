@@ -31,8 +31,8 @@ namespace Hd2Mod.Tests
             return a;
         }
 
-        /// <summary>What the game's Lua cannot run follows the target in use (the user, 2026-11-12:
-        /// on HellForge the window still said the game does not run LuaJIT bytecode). The official
+        /// <summary>What the game's Lua cannot run follows the target in use (for
+        /// example, on HellForge the window still said the game does not run LuaJIT bytecode). The official
         /// game's Lua 5.1 refuses LuaJIT bytecode, its libraries and its syntax; a target whose
         /// plugin says "luajit" (HellForge's older game) refuses only code LuaJIT cannot compile.</summary>
         [Fact]
@@ -62,8 +62,8 @@ namespace Hd2Mod.Tests
             Assert.Null(LuaMods.GameLua(Library.Load()));
         }
 
-        /// <summary>A target's game runs only the loaders its plugin names (the user, 2026-11-12:
-        /// on HellForge the loader is Bingus Shared Loader). Bingus Shared Loader is known by the
+        /// <summary>A target's game runs only the loaders its plugin names (on
+        /// HellForge the loader is Bingus Shared Loader). Bingus Shared Loader is known by the
         /// manifest it ships (v20 has no boot script) and runs without the start-up slot.</summary>
         [Fact]
         public void ATargetRunsOnlyTheLoadersItsPluginNames()
@@ -152,6 +152,69 @@ namespace Hd2Mod.Tests
             Assert.Equal("Gamma", lib.Mods.Last().Name);
         }
 
+        /// <summary>With profiles on, a mod added while one target is in use comes into the other
+        /// target's profile in use, off: outside it, the list there hid it (and the other list hid
+        /// it too once it was made for that target), so it could not be found anywhere.</summary>
+        [Fact]
+        public void AModAddedOnOneTargetIsInTheOthersProfile()
+        {
+            AddTwo();
+            PluginFiles.Install(Sample);
+            Cli("profiles-on");
+            Cli("target", "sample");
+            Cli("target", "official");
+            Cli("add", Mod("Gamma", Files((B + ".patch_0", "gamma"))));
+            Cli("target", "sample");
+            var lib = Library.Load();
+            var gamma = lib.Mods.Single(m => m.Name == "Gamma");
+            Assert.False(gamma.Enabled);
+            Assert.True(Profiles.InProfile(lib, gamma));
+            Assert.Contains(gamma.Id, Profiles.InUse(lib).Order);
+            // a mod the player took out of this target's profile stays out
+            Cli("profile-remove", "Beta");
+            Cli("target", "official");
+            Cli("target", "sample");
+            lib = Library.Load();
+            Assert.False(Profiles.InProfile(lib, lib.Mods.Single(m => m.Name == "Beta")));
+        }
+
+        /// <summary>A mod set for a target not in use goes into that target's list and its profile
+        /// in use, on as it was: before, it was off and outside that profile, hidden on both
+        /// targets. Set by the player, it is made ready there like any mod ("port": false); a build
+        /// added for the target goes in as it is ("port": true).</summary>
+        [Fact]
+        public void AModSetForAnotherTargetIsInThatTargetsProfile()
+        {
+            AddTwo();
+            PluginFiles.Install(Sample);
+            Cli("profiles-on");
+            Cli("target", "sample");
+            Cli("profile-remove", "Beta");
+            Cli("target", "official");
+            Assert.True(Library.Load().Mods.Single(m => m.Name == "Beta").Enabled);
+            Cli("for", "Beta", "sample");
+            var lib = Library.Load();
+            var beta = lib.Mods.Single(m => m.Name == "Beta");
+            Assert.False(beta.Enabled);                                     // off where it is not for
+            Assert.True(beta.ForChosen);
+            Cli("target", "sample");
+            lib = Library.Load();
+            beta = lib.Mods.Single(m => m.Name == "Beta");
+            Assert.True(Profiles.InProfile(lib, beta));
+            Assert.True(beta.Enabled);
+
+            Cli("add", Mod("Delta", Files((B + ".patch_0", "delta"))), "--for", "sample");
+            lib = Library.Load();
+            Assert.False(lib.Mods.Single(m => m.Name == "Delta").ForChosen);
+            var handed = PluginHost.Mods(lib);
+            Assert.False((bool)handed.Single(e => (string)e["name"] == "Beta")["port"]);
+            Assert.True((bool)handed.Single(e => (string)e["name"] == "Delta")["port"]);
+
+            // set back to both: no longer the player's choice of a target
+            Cli("for", "Beta", "both");
+            Assert.False(Library.Load().Mods.Single(m => m.Name == "Beta").ForChosen);
+        }
+
         [Fact]
         public void TheStateSaysTheTargetAndWhatWaits()
         {
@@ -186,7 +249,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A target plugin that throws refuses: hd2qd ends with exit code 1 and the
-        /// plugin's message, not an unhandled exception (2026-11-12: HellForge's "a session is
+        /// plugin's message, not an unhandled exception (for example, HellForge's "a session is
         /// running" ended hd2qd.exe, .NET Runtime event 1026).</summary>
         [Fact]
         public void APluginThatThrowsRefusesTheDeployAndThePurge()

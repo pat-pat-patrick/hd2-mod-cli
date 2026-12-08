@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Hd2Mod
 {
-    /// <summary>The manager's own log (the user, 2026-11-01), hd2qd.log in the settings folder,
+    /// <summary>The manager's own log, hd2qd.log in the settings folder,
     /// for the window, the command line and the problem report alike: what was run and how it
     /// ended. One entry is "YYYY-MM-DD HH:MM:SS LEVEL [where] text", its further lines indented;
     /// the level is written, not guessed (ERROR, WARN, INFO, DEBUG). Past Max the log becomes

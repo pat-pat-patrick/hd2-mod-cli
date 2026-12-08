@@ -70,7 +70,7 @@ namespace Hd2Mod
         /// <summary>A plugin's call whose failure is a refusal: what the plugin throws (its own
         /// exception types, as HellForge's "a session is running") becomes a ModError
         /// "plugin_failed" with the plugin's message, so the command line ends with exit code 1 and
-        /// the window says the message. Before (2026-11-12), a plugin's exception left
+        /// the window says the message. Before, a plugin's exception left
         /// Commands.Run unhandled and ended hd2qd.exe (.NET Runtime event 1026). The whole
         /// exception, with its stack, goes to the log.</summary>
         static object Guarded(Offer o, string method, Func<object> call)
@@ -105,8 +105,7 @@ namespace Hd2Mod
         }
 
         /// <summary>A deploy to the target, logged with its time and the steps its plugin names
-        /// (TargetDeploy's optional "log"), so a slow one says where the time went (the user,
-        /// 2026-11-12: "HellForge 部署怎么用时这么久").</summary>
+        /// (TargetDeploy's optional "log"), so a slow one says where the time went.</summary>
         public static Dictionary<string, object> Deploy(Offer o, Dictionary<string, object> host)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();

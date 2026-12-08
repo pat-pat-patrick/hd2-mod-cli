@@ -174,8 +174,8 @@ namespace Hd2Mod
         }
 
         /// <summary>A 7z unpacked by tar, else by our own reader: Windows 10's tar reads no LZMA
-        /// ("LZMA codec is unsupported", the user, 2026-11-02), and nearly every 7z is LZMA or
-        /// LZMA2. tar goes first because it is faster (16 s against 24 s for a 258 MB 7z).</summary>
+        /// ("LZMA codec is unsupported"), and nearly every 7z is LZMA or
+        /// LZMA2. tar goes first because it is faster.</summary>
         static void Extract7z(string archive, string into)
         {
             ModError tar;
@@ -231,12 +231,12 @@ namespace Hd2Mod
                     try { Directory.Delete(into, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                     var why = string.Join("; ", err.Result.Split('\n').Select(x => Regex.Replace(x.Trim(), @"^tar(\.exe)?:\s*", ""))
                         .Where(x => x.Length > 0 && x != "(null)" && !x.StartsWith("Error exit delayed")));
-                    // tar reads no encrypted 7z or rar (2026-11-01, bsdtar 3.7.7: "The archive header
+                    // tar reads no encrypted 7z or rar (bsdtar 3.7.7: "The archive header
                     // is encrypted, but currently not supported")
                     if (Regex.IsMatch(why, "encrypt|password", RegexOptions.IgnoreCase))
                         throw new ModError("cannot unpack " + archive + ": it is protected by a password", "archive_password", archive);
                     // a rar that Windows's reader cannot read, though another program unpacks it
-                    // (issue 22, 2026-11-12, bsdtar: "Truncated data in huffman tables"): said as
+                    // (issue 22, bsdtar: "Truncated data in huffman tables"): said as
                     // such, with what the player can do, not as tar's words alone
                     if (IsRar(archive))
                         throw new ModError("cannot unpack " + archive + ": Windows's own reader cannot read this rar (" + (why.Length > 0 ? why : "tar exit " + p.ExitCode) + ")", "rar_unreadable", archive + "\n" + why);
@@ -261,7 +261,7 @@ namespace Hd2Mod
 
         /// <summary>Why an archive cannot be whole, before it is unpacked, or null: a zip whose
         /// directory cannot be read, a 7z shorter than its own start header says (a 7z keeps
-        /// its index at the end, and tar says only "(null)" about a cut-off one, 2026-11-01).</summary>
+        /// its index at the end, and tar says only "(null)" about a cut-off one).</summary>
         internal static string Damaged(string path)
         {
             var head = new byte[32];
@@ -286,7 +286,7 @@ namespace Hd2Mod
             File.Exists(path) && (IsZip(path) || new[] { ".zip", ".7z", ".rar", ".tar", ".gz", ".xz" }.Contains(System.IO.Path.GetExtension(path).ToLowerInvariant()));
 
         /// <summary>What is left of a mod once its folder is deleted, by what it was added from
-        /// (issue 16, 2026-11-09: the question always said the archive was kept, also for a mod
+        /// (issue 16: the question always said the archive was kept, also for a mod
         /// added as a plain folder, whose folder is the only copy): "archive", an archive still on
         /// the disk outside the folder; "page", a page it was downloaded from; else "none".</summary>
         public static string LeftAfterDelete(string source, string folder)
@@ -308,8 +308,8 @@ namespace Hd2Mod
         {
             if (!File.Exists(path)) return false;
             // a zip starts "PK": anything else is not opened as one, as .NET looks for a zip's end
-            // record by reading the whole file backwards -- 40 s for a 300 MB 7z, twice per
-            // download, all of it at 100% (the user, 2026-10-30)
+            // record by reading the whole file backwards -- long for a large 7z, twice per
+            // download, all of it at 100%
             var head = new byte[4];
             using (var f = File.OpenRead(path))
                 if (f.Read(head, 0, 4) < 4 || head[0] != 'P' || head[1] != 'K') return false;
@@ -344,7 +344,7 @@ namespace Hd2Mod
         /// <summary>The name of a mod whose manifest names none (an audio mod packed by hand often
         /// has no manifest): the archive's own name when it came as one, else its folder's. Never
         /// the folder a zip was unpacked into, whose name ends in "_" and 12 characters of the
-        /// zip's SHA-256 (a player, 2026-11-08: "名字后面会多一串字母").</summary>
+        /// zip's SHA-256.</summary>
         public static string PlainName(string folder, string source)
         {
             if (!string.IsNullOrEmpty(source) && IsArchive(source))
@@ -388,7 +388,7 @@ namespace Hd2Mod
 
         /// <summary>The folders this program unpacked that no mod in the library uses any more:
         /// what a mod's older versions leave behind, which is nothing for a small mod and
-        /// hundreds of megabytes for an armour pack (the user, 2026-10-25).</summary>
+        /// hundreds of megabytes for an armour pack.</summary>
         public static List<string> Leftovers(Library lib, Dictionary<string, object> cfg)
         {
             var mods = Store.ModsDir(cfg);
@@ -405,7 +405,7 @@ namespace Hd2Mod
         /// <summary>What a left-over folder holds: its mod's name, and the library mod it is an
         /// older version of (the same manifest Guid, else the same name), or null when none is
         /// found: most often a mod taken out of the library, which can be added back from here
-        /// (issue 16, 2026-11-09: a removed mod had no way back in the window). Added back, one
+        /// (issue 16: a removed mod had no way back in the window). Added back, one
         /// of the first kind would take its newer version's place, so only the second is offered;
         /// one with neither Guid nor a matching name comes back as a mod of its own.</summary>
         public static (string Title, string Of) LeftoverOf(string folder, Library lib)
@@ -449,7 +449,7 @@ namespace Hd2Mod
 
         static bool SamePath(string a, string b) => string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>A mod off the disk for good (the user, 2026-10-24: "能把 mod 文件真实从硬盘上删除"):
+        /// <summary>A mod off the disk for good:
         /// out of the library, out of the game (a deploy), then its folder deleted, not to the
         /// Recycle Bin. Refused before anything changes when the game runs, or when the folder
         /// is not the mod's own (a drive, the game or settings folders or one above them, or a
@@ -500,8 +500,8 @@ namespace Hd2Mod
             return (r, folder, bytes);
         }
 
-        /// <summary>Several mods deleted from the disk at once (the Storage page's ticked mods; the
-        /// user, 2026-10-25: a page for seeing what takes space is where it gets deleted). Every
+        /// <summary>Several mods deleted from the disk at once (the Storage page's ticked mods:
+        /// a page for seeing what takes space is where it gets deleted). Every
         /// folder is checked before anything changes, one deploy takes them out of the game, then
         /// the folders go. A folder that cannot be deleted is named; the others still go.</summary>
         public static (DeployResult Deployed, long Bytes, List<string> Failed) DeleteMods(Library lib, IList<Mod> mods, string game)
@@ -582,7 +582,7 @@ namespace Hd2Mod
             // Arsenal 0.37 (librarySystemVersion 1) keeps every mod once in modsLibrary; a profile
             // only names each by uuid, with its own on/off and choices (optionsConfig). Before, each
             // profile entry held the mod itself. Read as the old shape, the new one gave no mods,
-            // and Arsenal was not found at all (a player's file, 2026-10-26)
+            // and Arsenal was not found at all
             var library = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
             foreach (var x in Json.List(d, "modsLibrary").OfType<Dictionary<string, object>>())
             {
@@ -605,7 +605,7 @@ namespace Hd2Mod
                                    .Select(s => new SubChoice { Name = Json.Str(s, "name") ?? "", Enabled = Truthy(s, "enabled", false) }).ToList(),
                     });
                 var p = Json.Str(m, "path");
-                // an entry without a folder is no mod to bring (one in the user's Default Profile, 2026-10-25)
+                // an entry without a folder is no mod to bring
                 if (p == null) continue;
                 lib.Mods.Add(new Mod
                 {
@@ -617,11 +617,11 @@ namespace Hd2Mod
             }
             // Arsenal's "将第一个模组设置为最高优先级" (setTopPriority) keeps its list as shown and
             // deploys it from the bottom up, so the top one wins. Here the last one wins, so the
-            // list comes in the other way round (proven 2026-10-25: Arsenal deployed 278 files
+            // list comes in the other way round (proven: Arsenal deployed files
             // with it on; the list reversed matched all of them, the list as stored did not).
             if (Truthy(d, "setTopPriority", false)) lib.Mods.Reverse();
             // entries, and not one of them read: a shape this program does not know, said as such
-            // (the user, 2026-10-26: a list read as empty was hidden, as if there were none)
+            // (a list read as empty was hidden, as if there were none)
             int entries = Json.List(prof, "mods").OfType<Dictionary<string, object>>().Count(x => Json.Str(x, "type") != "separator");
             if (entries > 0 && lib.Mods.Count == 0)
                 throw new ModError("HD2 Arsenal's list has " + entries + " mods, and none of them could be read: its format may have changed" +
@@ -631,7 +631,7 @@ namespace Hd2Mod
         }
 
         /// <summary>HD2 Arsenal's tags, as labels. It keeps them under lowercase keys ("misc",
-        /// "armor", "vfx") and shows "Misc", "Armor", "VFX" (the user, 2026-10-25, from its
+        /// "armor", "vfx") and shows "Misc", "Armor", "VFX" (on its
         /// screen): a word of three letters or fewer is taken as an abbreviation.</summary>
         static List<string> ArsenalTags(Dictionary<string, object> m)
         {

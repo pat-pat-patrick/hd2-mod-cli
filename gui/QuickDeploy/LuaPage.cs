@@ -11,9 +11,8 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    /// <summary>The Lua loaders page, after Deploy (the user, 2026-11-01: a page of its own that
-    /// makes the loaders clear, as easy to use and as complete as can be; the loader card on the
-    /// deploy page's left stays). From the top:
+    /// <summary>The Lua loaders page, after Deploy (the loader card on the deploy page's left
+    /// stays). From the top:
     /// - where things stand: the loader in effect, how many Lua mods start, how many do not, the
     ///   conflicts;
     /// - the loaders of the library side by side, "no loader" too: what would not start under
@@ -77,7 +76,7 @@ namespace QuickDeploy
             LuaBox.Children.Add(tiles);
 
             // ---------------------------------------------------------- the tabs
-            // (the user, 2026-11-01: with a long list of Lua mods the logs were far down the page)
+            // (with a long list of Lua mods the logs were far down the page)
             var tabs = new StackPanel { Orientation = Orientation.Horizontal };
             foreach (var (key, text) in new[] { ("loaders", Texts.Get("lp_tab_loaders")), ("mods", Texts.F("lp_tab_mods", mods.Count)), ("logs", Texts.Get("lp_tab_logs")) })
             {
@@ -402,9 +401,9 @@ namespace QuickDeploy
         static readonly string[] CompatKinds = { "bml", "chef", "mdl3", "bsl", "uml" };
 
         /// <summary>Which of the library's loaders can be used together, a line for each pair: whether,
-        /// how and under what conditions (the user, 2026-11-01: no basis column). The verdict is
+        /// how and under what conditions (no basis column). The verdict is
         /// LoaderCaps.Pair's, from the same table the deploy asks; this only words it. Only the
-        /// loaders the library has (the user, 2026-10-26); null with fewer than two kinds.</summary>
+        /// loaders the library has; null with fewer than two kinds.</summary>
         FrameworkElement CompatTable(List<ModRow> loaders)
         {
             var byKind = CompatKinds.Select(k => loaders.LastOrDefault(x => x.LoaderKind == k)).Where(x => x != null).ToList();

@@ -10,8 +10,8 @@ using System.Threading.Tasks;
 
 namespace Hd2Mod
 {
-    /// <summary>A whole setup moved to another computer in one file (the user, 2026-11-25: "一键搬迁
-    /// ... 不要再找路径、复制粘贴"): the mods in the library, what the player chose (order, on/off,
+    /// <summary>A whole setup moved to another computer in one file:
+    /// the mods in the library, what the player chose (order, on/off,
     /// options, groups, labels, profiles, targets), the plugins, the mods' pictures, the window's
     /// settings and the mods' own settings files in the game's folder. Restored on the other side
     /// into a mod folder on the game's drive, every path made over to it; a deploy then fills the
@@ -29,9 +29,8 @@ namespace Hd2Mod
     ///   after, CRC-32, the bytes;
     /// - 'E' the end: how many files and bytes.
     /// The first file is move.json (what is in the package). Every piece of up to 4 MB is
-    /// compressed on its own, so all the processor's cores compress at once (the user's library
-    /// 2026-11-25: 4,694 files, 19.5 GB; deflate's fastest level kept 28% of a sample at
-    /// 124 MB/s a core). A part ends before 4 GB, FAT32's limit for a file, the format of most
+    /// compressed on its own, so all the processor's cores compress at once.
+    /// A part ends before 4 GB, FAT32's limit for a file, the format of most
     /// USB sticks; the next is "NAME.2", "NAME.3", ...</summary>
     public static class MovePack
     {
@@ -44,7 +43,7 @@ namespace Hd2Mod
         public static long PartLimit = (4L << 30) - (16L << 20);
 
         /// <summary>Tests: split at PartLimit on any drive. Otherwise only a FAT32 drive gets parts:
-        /// on NTFS and exFAT the package is one file, as the player asked.</summary>
+        /// on NTFS and exFAT the package is one file.</summary>
         public static bool SplitAnywhere;
 
         /// <summary>Whether a folder's drive is FAT32 (or FAT); a drive that cannot be asked (a

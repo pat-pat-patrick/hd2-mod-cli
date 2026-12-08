@@ -130,8 +130,8 @@ namespace Hd2Mod
         }
 
         /// <summary>Every mod's files, on or off, numbered as a deploy of them all would number
-        /// them: the conflicts view shows every mod in a conflict, with its switch (the user,
-        /// 2026-11-03). The loaders as Plan has them; a mod that cannot be read is left out.</summary>
+        /// them: the conflicts view shows every mod in a conflict, with its switch.
+        /// The loaders as Plan has them; a mod that cannot be read is left out.</summary>
         public static List<Wanted> PlanAll(Library lib)
         {
             var chosen = Loaders.Chosen(lib);
@@ -143,8 +143,8 @@ namespace Hd2Mod
 
         /// <summary>Every mod's files under every option and sub-option, chosen or not, on or off:
         /// the conflicts view lists what conflicts now and what could, so a mod whose option was
-        /// changed to one that does not conflict stays in it (the user, 2026-11-03: it vanished,
-        /// which was strange; the view is for every conflict and every possible one).</summary>
+        /// changed to one that does not conflict stays in it
+        /// (the view is for every conflict and every possible one).</summary>
         public static List<Wanted> PlanEvery(Library lib)
         {
             var chosen = Loaders.Chosen(lib);
@@ -231,7 +231,7 @@ namespace Hd2Mod
                 }
             }
             // a boot that only starts its own mod goes to the game off the start-up slot, for
-            // Boot Mod Loader to run (GuestBoots; the user, 2026-10-26)
+            // Boot Mod Loader to run (GuestBoots)
             GuestBoots.Apply(out_);
             return out_;
         }
@@ -261,7 +261,7 @@ namespace Hd2Mod
 
         // answers of SameContent, by both files' identity, size and time, kept in same.json:
         // a mod's option variants often ship one identical 146 MB .gpu_resources each, and
-        // after a mod is turned off every state read compared them again (1 GB, 500 ms)
+        // after a mod is turned off every state read compared them again
         static Dictionary<string, object> sameKnown;
         static string sameHome;
         static bool sameDirty;
@@ -310,8 +310,8 @@ namespace Hd2Mod
         {
             if (Size(a) != Size(b)) return false;
             // 4 KB buffers first, 1 MB ones only once the starts match: two archives of one
-            // size differ in their headers, and two 1 MB buffers for each of 308 such pairs
-            // made turning one mod off (170 renames) take 550 ms
+            // size differ in their headers, and two 1 MB buffers for each such pair
+            // made turning one mod off slow
             using (var fa = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096))
             using (var fb = new FileStream(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096))
             {
@@ -417,7 +417,7 @@ namespace Hd2Mod
             }
             // the cheap answers first, bytes last: a spare file that is the same file (a hard
             // link), else one the last deploy recorded as it, else one with the same bytes.
-            // Reading bytes first made turning one mod off (170 renames) take 550 ms.
+            // Reading bytes first made turning one mod off slow.
             var ids = new Dictionary<(uint, ulong), List<string>>();
             foreach (var f in spare)
             {
@@ -477,7 +477,7 @@ namespace Hd2Mod
             var held = Protected.Withheld(lib);
             r.Withheld = held.Where(x => x.Source.Key != "protected_session").Select(x => x.Mod.Name).ToList();
             r.SessionOnly = held.Where(x => x.Source.Key == "protected_session").Select(x => x.Mod.Name).ToList();
-            // MDL3's boot needs its native part: installed or updated with it (the user, 2026-10-31)
+            // MDL3's boot needs its native part: installed or updated with it
             r.Mdl3 = Mdl3Native.Ensure(lib, game, dryRun);
             if (dryRun)
             {
@@ -525,7 +525,7 @@ namespace Hd2Mod
                 ["library"] = lib.Snapshot(),
                 ["names"] = lib.Mods.ToDictionary(m => m.Id, m => (object)m.Name),
             });
-            // when, and which mods: after a crash, what was in the game then (the user, 2026-10-26)
+            // when, and which mods: after a crash, what was in the game then
             try { LuaMods.Record(d.All.Select(w => w.Mod)); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }
@@ -570,8 +570,8 @@ namespace Hd2Mod
             // the rest of the wanted files, as a deploy records them, if this is the first
             // record -- but only the ones that really are that file. A file under the right name
             // can be another mod's: numbering moves everything after a mod that was added or
-            // taken out. Recording one of those says a mod is deployed when it is not (the user,
-            // 2026-10-25: the window said the loader was deployed while the game ran the old one).
+            // taken out. Recording one of those says a mod is deployed when it is not (for example,
+            // the window said the loader was deployed while the game ran the old one).
             foreach (var w in d.All)
             {
                 if (files.ContainsKey(w.Name)) continue;
@@ -588,9 +588,9 @@ namespace Hd2Mod
         /// <summary>What the game folder holds that the library does not account for. A patch
         /// file left behind is the hardest kind of mistake to find: the game's own integrity
         /// check does not know these files and never removes them, so a player who later moves
-        /// to another manager sees mods fight and has no way to see why (HS历史学家 on bilibili,
-        /// 2026-10-25). Reading no bytes: names, sizes and the file id, which tells a hard link
-        /// to the library from anything else. 65 ms on a library of 284 files.</summary>
+        /// to another manager sees mods fight and has no way to see why.
+        /// Reading no bytes: names, sizes and the file id, which tells a hard link
+        /// to the library from anything else.</summary>
         public class CheckResult
         {
             /// <summary>Wanted, and not in the game folder.</summary>
@@ -608,11 +608,10 @@ namespace Hd2Mod
             /// are. These are the ones worth saying out loud: everything else a deploy is on its
             /// way to put right, and the window already counts that as work to do. A file here
             /// means the deploy record is wrong about it, which is how a mod can sit in the
-            /// library looking deployed while the game runs something else (the user,
-            /// 2026-10-25).</summary>
+            /// library looking deployed while the game runs something else.</summary>
             public List<string> Wrong = new List<string>();
-            /// <summary>Files another program changed since the last deploy (the user,
-            /// 2026-11-03: a sound fix kept by this manager and lost by others): How is
+            /// <summary>Files another program changed since the last deploy (for example,
+            /// a sound fix kept by this manager and lost by others): How is
             /// "library", a hard link written in place, so the library's own file changed with
             /// it and a deploy does not undo it; "game", the game's copy changed or replaced, which
             /// a deploy puts back; "added", a patch file this program did not put there, which a
@@ -701,7 +700,7 @@ namespace Hd2Mod
         /// <summary>A deploy another program is in the middle of. While one runs, the game
         /// folder is half renumbered, and anything read from it is about a state that is on its
         /// way somewhere: a window that reads it then shows a frightening number of changes that
-        /// are nobody's fault (the user, 2026-10-25).</summary>
+        /// are nobody's fault.</summary>
         public class Busy
         {
             public int Pid;
@@ -794,7 +793,7 @@ namespace Hd2Mod
         /// <summary>Every resource in a patch archive: a 72-byte header with the type and file
         /// counts at 4 and 8, 32-byte type rows, then 80-byte file rows — the id and the type
         /// first, then the three offsets (archive, stream, gpu), two numbers this reader does
-        /// not use, then the three sizes. Read on every mod in the library 2026-10-24: each
+        /// not use, then the three sizes. Each
         /// row's offset and size stay inside its file.</summary>
         public static List<Res> Rows(string path)
         {
@@ -807,15 +806,15 @@ namespace Hd2Mod
 
         // each archive's rows and its resources' hashes, kept while the files are unchanged
         // (their sizes and times): every state read listed every archive and hashed every shared
-        // resource again, and the conflicts view over every mod, on or off, made that 1 s of a
-        // read (2026-11-03). What is returned is never changed by its callers.
+        // resource again, and the conflicts view over every mod, on or off, made that most of a
+        // read. What is returned is never changed by its callers.
         static readonly Dictionary<string, (string Sig, List<Res> Rows)> rowsKnown =
             new Dictionary<string, (string, List<Res>)>(StringComparer.OrdinalIgnoreCase);
         static readonly Dictionary<string, (string Sig, HashSet<(ulong, ulong)> Tried, Dictionary<(ulong, ulong), string> Hashes)> hashesKnown =
             new Dictionary<string, (string, HashSet<(ulong, ulong)>, Dictionary<(ulong, ulong), string>)>(StringComparer.OrdinalIgnoreCase);
 
         // the hashes are kept between runs too, in resource_hashes.json: the first read of a run
-        // hashed every shared resource of every mod, 1 s at the window's start (2026-11-03)
+        // hashed every shared resource of every mod at the window's start
         static string hashesFrom;       // the settings folder they were read from
         static bool hashesDirty;
 
@@ -916,8 +915,8 @@ namespace Hd2Mod
 
         /// <summary>The scripts a mod replaces when it brings its own loader: "boot", the script
         /// the engine starts from (murmur64 of "boot"), and the script the community's shared
-        /// loaders ship. Read over the user's 75 mods 2026-10-24: only Boot Mod Loader, Bingus
-        /// Shared Loader, MDL and two mods that carry a loader of their own hold one of them.
+        /// loaders ship. Only Boot Mod Loader, Bingus
+        /// Shared Loader, MDL and mods that carry a loader of their own hold one of them.
         /// Two mods holding the same one cannot both have their way: the last to load wins.</summary>
         public static readonly ulong[] LoaderScripts = { 0xF476DF93691895FA, 0x7251FDD9BB62480A };
 
@@ -951,8 +950,8 @@ namespace Hd2Mod
         }
 
         /// <summary>The resource types a patch archive holds, from its type table alone (32-byte
-        /// rows after the 72-byte header, the type at +8): no file row is read. Checked on
-        /// 68 mods 2026-10-24: the 40 with scripts have LuaType, sound / texture / UI mods not.</summary>
+        /// rows after the 72-byte header, the type at +8): no file row is read. Mods
+        /// with scripts have LuaType, sound / texture / UI mods not.</summary>
         public static HashSet<ulong> Types(string path)
         {
             var out_ = new HashSet<ulong>();
@@ -971,7 +970,7 @@ namespace Hd2Mod
 
         /// <summary>A resource more than one mod ships, with its mods in load order (the last
         /// one wins). Same: all of them ship the very same bytes, so whichever wins the game
-        /// gets the same resource — worth saying, but not a conflict (the user, 2026-10-24).</summary>
+        /// gets the same resource — worth saying, but not a conflict.</summary>
         public class Clash
         {
             public ulong Type, Id;
@@ -1194,7 +1193,7 @@ namespace Hd2Mod
         /// <summary>Abs, and "" for no path: Windows refuses an empty one ("The path is not of a legal
         /// form", in Chinese "路径的形式不合法"), and a setting never made, such as the default mod
         /// folder, is no path. Changing a library folder's path stopped on it for every player who
-        /// had not chosen a default (a player, 2026-11-06). For comparing; "" matches no folder.</summary>
+        /// had not chosen a default. For comparing; "" matches no folder.</summary>
         public static string AbsOrEmpty(string path) => string.IsNullOrWhiteSpace(path) ? "" : Abs(path);
     }
 }

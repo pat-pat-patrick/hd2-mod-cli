@@ -9,8 +9,8 @@ using System.Windows.Shapes;
 
 namespace QuickDeploy
 {
-    // Window plugins as tabs of this window, not windows of their own (the user, 2026-11-26:
-    // players opened three to five plugin windows, which piled up). The tabs are a browser's: a
+    // Window plugins as tabs of this window, not windows of their own (open
+    // plugin windows piled up). The tabs are a browser's: a
     // row at the window's top, the manager the first tab and each open plugin one more, shown
     // only while a plugin is open; the window's caption buttons move into it. A plugin's tab
     // takes the whole window under the row, the manager's title bar and footer hidden. A plugin
@@ -59,7 +59,7 @@ namespace QuickDeploy
                 foreach (var b in caption) from.Children.Remove(b);
                 for (int i = 0; i < caption.Length; i++) to.Children.Insert(i, caption[i]);
                 // the plugins and settings buttons (and the plugins' own) stay where they were,
-                // the caption buttons' room kept free under the strip (the user, 2026-11-28: they
+                // the caption buttons' room kept free under the strip (they
                 // went to the window's right edge while a plugin was open)
                 HeadRight.Margin = new Thickness(0, 0, 28 + (strip ? caption.Length * 46 : 0), 0);
                 UpdateLayout();
@@ -119,7 +119,7 @@ namespace QuickDeploy
         bool reopening;
 
         /// <summary>Whether the plugin tabs open when the program ended open again at the next
-        /// start (a setting; the user, 2026-11-26). Off at first: a plugin opened at the start
+        /// start (a setting). Off at first: a plugin opened at the start
         /// costs the start its reading.</summary>
         static bool ReopenTabsOn
         {
@@ -289,7 +289,7 @@ namespace QuickDeploy
             FitTabWidths();
         }
 
-        // every tab as wide as a browser's, whatever its title (the user, 2026-11-26: the manager's
+        // every tab as wide as a browser's, whatever its title (the manager's
         // tab, the one used most, was as narrow as its word); narrower, all alike, only when they
         // no longer fit. Below TabFull the tabs not on show lose their close button (Ctrl+W and
         // the middle button still close them), below TabIconOnly their titles too, as a

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>Our own 7z reader (the user, 2026-11-02: "LZMA codec is unsupported" from Windows
+    /// <summary>Our own 7z reader ("LZMA codec is unsupported" from Windows
     /// 10's tar). The samples in data\sevenzip are one made-up mod in every method py7zr writes
     /// (make.py there); expected.txt is what each must unpack to.</summary>
     public class SevenZipReader : Fixture
@@ -99,7 +99,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A zip whose entries are packed with LZMA (method 14), which .NET's zip reader
-        /// refuses: HD2 Clear Sight 0.0.5 (the user, 2026-11-03: many players could not add it).
+        /// refuses: HD2 Clear Sight 0.0.5.
         /// Must live: every file as Python wrote it. Must die: an entry whose LZMA properties are
         /// out of range is refused as damaged, and nothing is left behind.</summary>
         [Fact]

@@ -11,10 +11,10 @@ using Hd2Mod;
 
 namespace QuickDeploy
 {
-    // (the user, 2026-11-28: some plugins need a key that brings their window up in the game;
-    // "做成公共功能") a plugin's key, while the game runs, brings its tab (or its own window) up
+    // Some plugins need a key that brings their window up in the game. A plugin's key, while
+    // the game runs, brings its tab (or its own window) up
     // over the game, on top and with the keys; the same key again puts it away and gives the
-    // game back its focus. As HD2 Mod Setting GUI has done since 10-30 (MainWindow.Overlay.cs
+    // game back its focus. As HD2 Mod Setting GUI does (MainWindow.Overlay.cs
     // there), proven in game: a key of the system's (RegisterHotKey), held only while the game
     // runs, nothing in the game's process, a window over a borderless game window. The keys are
     // the plugins' own (PluginKeys.Declared), the player's choice on each plugin's card.

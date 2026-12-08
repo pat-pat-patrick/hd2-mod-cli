@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace Hd2Mod
 {
-    /// <summary>What a resource is, for the conflicts (the user, 2026-10-25: say which resource
+    /// <summary>What a resource is, for the conflicts (which resource
     /// two mods fight over, not only how many). Its type comes from the engine's own type names,
     /// kept here; its name from HD2SDK's friendlynames.txt when the player has HD2SDK installed.
     /// That list has no licence, so it is read where it is and never shipped with this program.</summary>
@@ -44,7 +44,7 @@ namespace Hd2Mod
         static DateTime namesChecked;
 
         /// <summary>The list the Resource names plugin downloads from HD2SDK's own repository
-        /// into the settings folder (the user, 2026-11-03: the player fetches it, nothing of it
+        /// into the settings folder (the player fetches it, nothing of it
         /// ships with this program).</summary>
         public static string Downloaded => Store.PathOf(Path.Combine("resource_names", "friendlynames.txt"));
 

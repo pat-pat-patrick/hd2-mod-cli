@@ -9,7 +9,7 @@ using Hd2Mod;
 namespace QuickDeploy
 {
     /// <summary>The window's place and size: kept in gui.json ("window") when it closes and given
-    /// back at the next start, always inside the screen's work area (issue 11, 2026-11-04: at
+    /// back at the next start, always inside the screen's work area (issue 11: at
     /// 1920x1080 and 125% the 900-high window ran past the screen, its top buttons out of reach,
     /// and a size the player set was lost at every start).</summary>
     public partial class MainWindow

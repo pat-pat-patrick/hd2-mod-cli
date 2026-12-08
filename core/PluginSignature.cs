@@ -8,7 +8,7 @@ using System.Text;
 namespace Hd2Mod
 {
     /// <summary>
-    /// Who built a plugin file (the user, 2026-11-28: an official plugin built after the official
+    /// Who built a plugin file (before this, an official plugin built after the official
     /// list was written, or a version never listed, was shown as a third-party one). The
     /// maintainer signs every official build with a key only the maintainer holds; this program
     /// knows its public half. A signed file is an official plugin whatever its version, and the

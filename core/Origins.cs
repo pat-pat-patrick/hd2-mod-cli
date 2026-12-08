@@ -7,8 +7,8 @@ using System.Text.RegularExpressions;
 
 namespace Hd2Mod
 {
-    /// <summary>Where a mod came from, for update checks on its own channel (the user, 2026-10-24:
-    /// "从 GitHub 下下来的，就从 GitHub 检查更新"): Nexus Mods, a GitHub release, or another
+    /// <summary>Where a mod came from, for update checks on its own channel:
+    /// Nexus Mods, a GitHub release, or another
     /// site's page (AyakaMods, GameBanana, ModWorkshop and direct links are checked: Sites).</summary>
     public static class Origins
     {
@@ -152,7 +152,7 @@ namespace Hd2Mod
         /// folder's), "name" (the name it came with, not one the player gave it), "folder"; nulls
         /// when none says it. One exception to that order: when the installed folder carries a
         /// version that is not the recorded one, the files were replaced since the download, and
-        /// the folder is what is installed (the user, 2026-10-25: Boot Mod Loader 0.9.0 installed
+        /// the folder is what is installed (for example, Boot Mod Loader 0.9.0 installed
         /// from a build of its own, 0.7.0 shown from the Nexus Mods record). Update checks do not
         /// use this. The manifest's "Version" is its format's version (always 1), not the mod's.</summary>
         public static (string Version, string From) VersionOf(Mod m)

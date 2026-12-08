@@ -28,13 +28,13 @@ namespace QuickDeploy
         State st;
         string selectedId, filter = "all";
         readonly HashSet<string> open = new HashSet<string>();
-        // more than one mod taken at once, with Ctrl or Shift (the user, 2026-10-24); the one
+        // more than one mod taken at once, with Ctrl or Shift; the one
         // the details show is selectedId, which is also where a Shift range starts
         readonly HashSet<string> picked = new HashSet<string>();
         bool busy, overMax, acrylic, checking;
         // what was just done, for the bottom line: said by every state read in the next 10 s, so
         // the read the folder watcher starts after our own write does not put "pending" over it
-        // at once (the MDL3 drop picture, 2026-11-01)
+        // at once
         string lastDone { get => doneLine; set { doneLine = value; doneAt = DateTime.Now; } }
         string doneLine;
         DateTime doneAt;
@@ -43,7 +43,7 @@ namespace QuickDeploy
         /// <summary>The loader panel's i button: it opens the details (LoaderInfo).</summary>
         FrameworkElement loaderInfoBtn;
         /// <summary>The details, while open: the left column is drawn anew on every state, and the popup
-        /// follows the new i button (it jumped to the column's corner when its button left: the user, 2026-10-26).</summary>
+        /// follows the new i button (it jumped to the column's corner when its button left).</summary>
         System.Windows.Controls.Primitives.Popup loaderPop;
         // the last update check, by mod id (kept while the window is open)
         readonly Dictionary<string, UpdateInfo> updates = new Dictionary<string, UpdateInfo>();
@@ -87,7 +87,7 @@ namespace QuickDeploy
 
         /// <summary>The page tabs in the middle of the window while there is room, else as far
         /// right as the gear lets them; and the window no narrower than the title, the tabs and
-        /// the gear side by side (the user, 2026-11-02: narrowed, the gear sat on the tabs). Run
+        /// the gear side by side (narrowed, the gear sat on the tabs). Run
         /// whenever one of them changes size: the language and the file count change their widths.</summary>
         void FitHeader()
         {
@@ -109,7 +109,7 @@ namespace QuickDeploy
             Mark("window made");
             InitializeComponent();
             RestorePlace();
-            // the pages' text selects and copies across lines (the user, 2026-11-06); not the mod
+            // the pages' text selects and copies across lines; not the mod
             // list, whose rows are dragged to reorder
             foreach (var page in new FrameworkElement[] { Detail, LuaBox, Storages, TagsBox, Downloads, SettingsBox, PluginsBox })
                 Selectable.Group(page);
@@ -126,9 +126,9 @@ namespace QuickDeploy
                 if (busy || DateTime.Now <= quietUntil) return;   // not now: the timer tries again
                 settle.Stop();
                 // the files as the last read found them when it began: that read shows them, done or
-                // still going. Our own command's write was read twice, the list drawn twice (the user,
-                // 2026-11-06); and while that read was still going it was read a second time anyway,
-                // 3 s more after a target switch (measured 2026-11-19)
+                // still going. Our own command's write was read twice, the list drawn twice;
+                // and while that read was still going it was read a second time anyway, after
+                // a target switch
                 if (Written() == readStamp) return;
                 Refresh();
             };
@@ -196,7 +196,7 @@ namespace QuickDeploy
             PageStorage.Content = Texts.Get("page_storage");
             PageTags.Content = Texts.Get("page_tags");
             // one name in every build: the page downloads from a link of any site (issue 26), and a
-            // build without Nexus Mods downloads keeps the look-up by number there (2026-11-04)
+            // build without Nexus Mods downloads keeps the look-up by number there
 #if HAS_NEXUS
             SearchHint.Text = Texts.Get("search_hint");
 #else
@@ -385,7 +385,7 @@ namespace QuickDeploy
                 // measuring only: 6 s after the start every window plugin added is opened; then for
                 // each page with a scroller (the manager's and each plugin's tab), scrolled to 400,
                 // left for a plugin's tab and for another of the manager's pages, and come back to:
-                // the offset it came back at is logged (the user, 2026-11-28: back at the top)
+                // the offset it came back at is logged (for example, back at the top)
                 var steps = new List<Action>();
                 ScrollViewer Scroller(string p)
                 {
@@ -595,7 +595,7 @@ namespace QuickDeploy
             if (page == "jobfoot")
             {
                 // "jobfoot" (pictures only): 3 s after the start, a download with a long title in the
-                // footer, as it shows while a file comes (the user, 2026-11-29: it ran under the buttons)
+                // footer, as it shows while a file comes (it ran under the buttons)
                 var tj = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                 tj.Tick += (s, e) =>
                 {
@@ -766,7 +766,7 @@ namespace QuickDeploy
                         row.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, at + 40 * n, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
                         if (++n < 6) return;
                         turn.Stop();
-                        // then two turns on the button itself: the list still moves (the user, 2026-10-27).
+                        // then two turns on the button itself: the list still moves.
                         // A library too short to call it up gets it shown here, for that turn alone
                         bool came = flingBtn != null;
                         if (!came) { ListScroll.ScrollToTop(); UpdateLayout(); ShowFling(-1, new Point(200, 120)); UpdateLayout(); }
@@ -859,7 +859,7 @@ namespace QuickDeploy
             {
                 // "groupmove": the first mod at the top level of the group view put into the first
                 // group, as a drop does; whether the column shows it there at once, and how often
-                // the state is drawn in the 4 s after (the user, 2026-11-06: twice, "卡卡的"), go
+                // the state is drawn in the 4 s after, go
                 // to HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var t17 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
@@ -893,7 +893,7 @@ namespace QuickDeploy
                 // "flicker": each thing done to the list, the way a click does it, then every frame for
                 // 3 s pictured by the window itself: the list and the details hashed, and each new look
                 // saved. A look that comes after the first change has settled, or comes back, is the
-                // list flickering (the user, 2026-11-06: "开关mod还会闪"). The draws of the state, the
+                // list flickering. The draws of the state, the
                 // list and the details are logged with what they made anew. Into the folder
                 // HD2QD_WHEEL_OUT names
                 var dir = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
@@ -1005,8 +1005,8 @@ namespace QuickDeploy
                 // "quickpress": presses on a mod's line in the group view and in the order, as the
                 // mouse sends them: a second quick press (ClickCount 2) on its switch, its picture and
                 // its name, and a click on its picture. Only the name renames; the picture's click
-                // opens the preview (the user, 2026-11-06: quick clicks on the switch renamed; the
-                // picture should open the preview). Each window opened is listed and closed. To
+                // opens the preview (quick clicks on the switch renamed). Each window opened
+                // is listed and closed. To
                 // HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var lines = new List<string>();
@@ -1133,7 +1133,7 @@ namespace QuickDeploy
                 // "viewtimes": the list's two views swapped as their switch does, from the view the
                 // window opened in, six times: each timed from the click to its first frame on screen,
                 // split into the draw, the layout and the frame, with the rows and items made anew (the
-                // user, 2026-11-06: the first swap to the order after the window opened was slow). The
+                // first swap to the order after the window opened was slow). The
                 // first swap is the one that counts. To HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var lines = new List<string>();
@@ -1267,7 +1267,7 @@ namespace QuickDeploy
                 // "filtertimes": the library's filters on the left clicked as a player does, All, On,
                 // Off and back, twice round, in the order and in the groups: each timed from the click
                 // to its first frame on screen, split into the draw, the layout and the frame, with the
-                // rows made anew (the user, 2026-11-06: half a second each). To HD2QD_WHEEL_OUT
+                // rows made anew. To HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var lines = new List<string>();
                 var plan = new List<(string View, string Key)>();
@@ -1353,7 +1353,7 @@ namespace QuickDeploy
             {
                 // "storagetick": the storage page, then the first mod's tick clicked as a player does,
                 // on and off: from the click to the frame that shows it, and whether the page was
-                // made anew (the user, 2026-11-06: the tick felt sticky). To HD2QD_WHEEL_OUT
+                // made anew (the tick felt sticky). To HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var lines = new List<string>();
                 int round = 0;
@@ -1389,9 +1389,8 @@ namespace QuickDeploy
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "pagetimes")
             {
                 // "pagetimes": every page opened as its button does, twice round, each timed from the
-                // click to its first frame on screen: building it, laying it out, drawing it (the
-                // user, 2026-11-06: Download, Storage and About took about a second); with how many
-                // elements and text boxes it holds. To HD2QD_WHEEL_OUT
+                // click to its first frame on screen: building it, laying it out, drawing it;
+                // with how many elements and text boxes it holds. To HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var pages = new List<(string Name, Action Open)>
                 {
@@ -1441,8 +1440,7 @@ namespace QuickDeploy
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "abouttab")
             {
                 // "abouttab": the settings' About and diagnostics tab opened as its button does, timed:
-                // drawing it, then laying it out; the general tab the same (the user, 2026-11-06:
-                // about a second before it showed); to HD2QD_WHEEL_OUT
+                // drawing it, then laying it out; the general tab the same; to HD2QD_WHEEL_OUT
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var t23 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
                 t23.Tick += (s, e) =>
@@ -1467,8 +1465,8 @@ namespace QuickDeploy
             }
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "transitions")
             {
-                // "transitions": one after another, what the window does on a click (the user,
-                // 2026-11-06: "缺少过渡动画"), each pictured by the window itself 60 ms after it
+                // "transitions": one after another, what the window does on a click, each
+                // pictured by the window itself 60 ms after it
                 // began, mid-way, and once more when it is over; into the folder HD2QD_WHEEL_OUT
                 // names, with a list of what was done and any error
                 var dir = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
@@ -1545,7 +1543,7 @@ namespace QuickDeploy
             {
                 // "deletemod": the chosen mod deleted from the disk as the question's yes does (run on
                 // a library whose folders are copies); every draw of the state and of the list in the
-                // 8 s after, with its time, goes to HD2QD_WHEEL_OUT (the user, 2026-11-06: the list
+                // 8 s after, with its time, goes to HD2QD_WHEEL_OUT (the list
                 // was drawn again after the row had gone)
                 var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
                 var t20 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
@@ -1654,7 +1652,7 @@ namespace QuickDeploy
             }
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "selectmouse")
             {
-                // "selectmouse": a drag through all of WPF's input (the user, 2026-11-06: selectacross
+                // "selectmouse": a drag through all of WPF's input (selectacross
                 // drove the group by itself and passed, while a real drag stayed in one line): raw
                 // mouse reports handed to the input manager, as the window's own mouse messages are
                 // (posted messages are dropped for a window the real cursor is not over). It checks
@@ -1748,7 +1746,7 @@ namespace QuickDeploy
                 // "selectacross": in the chosen mod's details, a drag from the middle of the first
                 // changed line to the middle of the fourth piece after it, as Selectable makes it;
                 // what Ctrl+C on the first piece and the menu on the last then copy go to
-                // HD2QD_WHEEL_OUT (the user, 2026-11-06: one line at a time before)
+                // HD2QD_WHEEL_OUT (one line at a time before)
                 var t12 = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
                 t12.Tick += (s, e) =>
                 {
@@ -2537,7 +2535,7 @@ namespace QuickDeploy
             watcher.Renamed += (s, e) => h(s, e);
             watcher.Deleted += h;
             // it dies silently on an overflow or when the folder is taken away: without this a
-            // window left open would never see another change (the user, 2026-10-25)
+            // window left open would never see another change
             watcher.Error += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
             {
                 try { watcher.Dispose(); } catch (Exception x) when (x is IOException || x is ObjectDisposedException) { }
@@ -2623,14 +2621,14 @@ namespace QuickDeploy
                     {
                         // the list on show was read before this one failed. It is not the library
                         // any more, so it is taken away rather than left standing there looking
-                        // current, and the reading goes on until it works (the user, 2026-10-25)
+                        // current, and the reading goes on until it works
                         Lost(Last(r.Message));
                         return;
                     }
                     Found();
                     // a quick change is still on its way: what was just read is already out of
-                    // date, so read it again rather than drop it and show nothing (the user,
-                    // 2026-10-25: another session deployed and the window never caught up)
+                    // date, so read it again rather than drop it and show nothing (otherwise,
+                    // after another deploy, the window never caught up)
                     if (waiting > 0) { refreshAgain = true; await Task.Delay(250); continue; }
                     State read;
                     try { read = Cli.ReadState(r.Out); }
@@ -2670,10 +2668,9 @@ namespace QuickDeploy
 
         /// <summary>The pages behind the buttons built and laid out once the window is idle after it
         /// opens, one at a time, so the first click on each shows it at once: the first visit made
-        /// their controls and pictures for the first time and took a quarter of a second (the user,
-        /// 2026-11-06). Once a session; a page drawn since is left as it is. The list's other view
-        /// first: the first swap from the groups to the order made its rows and took 0.75 s on 94
-        /// mods, the other way 0.17 s (the user, 2026-11-06).</summary>
+        /// their controls and pictures for the first time. Once a session; a page drawn since is
+        /// left as it is. The list's other view first: the first swap from the groups to the order
+        /// made its rows, the slower way round.</summary>
         void WarmPages()
         {
             var pages = new Queue<string>(new[] { "view", "storage", "download", "tags", "plugins" });
@@ -2777,8 +2774,8 @@ namespace QuickDeploy
         readonly HashSet<string> adjoined = new HashSet<string>();
 
         /// <summary>A translation pack goes right after the mod it translates in the load order
-        /// (the user, 2026-10-26: "直接调整和原来的mod挨着", a deploy is quick). After, not before:
-        /// that is how ActionCam简体中文 ran in game (BML 0.11.0, 2026-10-25). One move a read; the
+        /// (a deploy is quick). After, not before: that is how ActionCam简体中文 ran in game
+        /// (BML 0.11.0). One move a read; the
         /// read the move brings does the next.</summary>
         void AdjoinPacks()
         {
@@ -2796,8 +2793,8 @@ namespace QuickDeploy
         }
 
         // the last state read, kept when the window closes; the list it showed, drawn at once at
-        // the next start while the library and the game folder are read again (the user,
-        // 2026-10-26: "以前我都没看过读取中"). Until that read comes, nothing is deployed from it.
+        // the next start while the library and the game folder are read again. Until that read
+        // comes, nothing is deployed from it.
         string stateJson;
         bool fromSaved;
 
@@ -2834,12 +2831,11 @@ namespace QuickDeploy
         }
 
         /// <summary>The mods' scripts read in the background, once, then the state read again:
-        /// the list never waits for them (the user, 2026-10-26).</summary>
+        /// the list never waits for them.</summary>
         /// <summary>A full collection once the window is idle after a state read: a read allocates
-        /// hundreds of megabytes (864 MB on 102 mods, 2.8 GB when every script is read again), and
-        /// an idle window allocates nothing more, so no collection ever came and the last read's
-        /// garbage stayed: 700 MB at rest on 102 mods where 75 MB is live, a player's window at
-        /// 2.9 GB (2026-11-14). One collection per read, after it is drawn.</summary>
+        /// hundreds of megabytes (more when every script is read again), and an idle window
+        /// allocates nothing more, so no collection ever came and the last read's garbage stayed.
+        /// One collection per read, after it is drawn.</summary>
         void CollectWhenIdle()
         {
             if (collectQueued) return;
@@ -2860,7 +2856,7 @@ namespace QuickDeploy
         /// <summary>The licensed mods' integrity check (IntegrityWiring.RunBackground: only mods
         /// whose creator publishes a signed manifest, silent, nothing logged) after the first read
         /// and after a read that found the state files changed, at most every 10 minutes and one
-        /// at a time, off the window's thread. It had no caller, so it never ran (2026-11-19 audit).</summary>
+        /// at a time, off the window's thread.</summary>
         void IntegritySoon()
         {
             var stamp = readStamp;
@@ -2935,7 +2931,7 @@ namespace QuickDeploy
 
         static string VersionTip(ModRow m) => m.ShownVersion == null ? Texts.Get("ver_none") : Texts.F("ver_tip", Texts.Get("ver_from_" + m.VersionFrom));
 
-        /// <summary>Once, on the first start (the user, 2026-10-24): installing mods never needs a
+        /// <summary>Once, on the first start: installing mods never needs a
         /// purge; deploying does it all, only what changed. Remembered in gui.json.</summary>
         void NoPurgeTip()
         {
@@ -2974,7 +2970,7 @@ namespace QuickDeploy
         /// <summary>A command, the window holding still meanwhile: it takes no clicks at once, and
         /// greys and says it is working only when the command takes longer than 0.3 s. Greyed at
         /// once, the whole list flashed grey and back for a command done in a tenth of a second (a
-        /// move to the top, a rename, Prefer this; the user, 2026-11-06: "列表闪来闪去").</summary>
+        /// move to the top, a rename, Prefer this).</summary>
         async Task<CliResult> Exec(Func<CliResult> work)
         {
             busy = true;
@@ -3035,7 +3031,6 @@ namespace QuickDeploy
                 mdl3Note = m3;
                 if (bad) Dialog.Tell(this, m3);
                 // said after the state read, which would otherwise put "pending" over it at once
-                // (the MDL3 drop picture, 2026-11-01)
                 else lastDone = lastDone != null ? lastDone + " · " + m3 : m3;
             }
             return r.Ok;
@@ -3043,14 +3038,14 @@ namespace QuickDeploy
 
         /// <summary>A mod added whose name alone matches one in the library (NewVersions): asked
         /// whether it is that mod's new version, then put in its place or added on its own; a
-        /// cancel adds nothing (the user, 2026-11-01).</summary>
+        /// cancel adds nothing.</summary>
         async Task<CliResult> NewVersionOrNot(CliResult r)
         {
             var parts = r.Refused.Arg.Split('\n');
             if (parts.Length != 2) return r;
             var old = Library.Load().Mods.FirstOrDefault(m => m.Id == parts[0]);
             var name = IOPath.GetFileName(parts[1].TrimEnd('\\'));
-            switch (Dialog.Choose(this, Texts.F("add_maybe_update", name, old?.Name ?? name),
+            switch (Dialog.Choose(this, Texts.F("add_maybe_update", name, old?.Name ?? name) + HiddenNote(st?.Mods.FirstOrDefault(m => m.Id == parts[0])),
                                   Texts.Get("add_as_new_version"), Texts.Get("add_as_own_mod"), Texts.Get("cancel")))
             {
                 case 0: return await Exec(() => Cli.Run("replace", parts[0], parts[1]));
@@ -3082,14 +3077,13 @@ namespace QuickDeploy
             local(m);
             m.Assumed = m.Enabled ? "pending" : "off";
             // its translation packs go off with it and come back with it, as the command line does
-            // (the user, 2026-10-30)
             if (!m.Enabled)
                 foreach (var p in st.Mods.Where(x => x.Lu?.PackOf == m.Id && x.Enabled)) { p.Enabled = false; p.Assumed = "off"; }
             else
                 foreach (var p in st.Mods.Where(x => x.OffWith == m.Id && !x.Enabled)) { p.Enabled = true; p.Assumed = "pending"; }
             RenderList();
             if (id == selectedId) RenderDetail();
-            // the switches of the row drawn anew slide over, as one clicked does (the user, 2026-11-06)
+            // the switches of the row drawn anew slide over, as one clicked does
             var sw = (Style)FindResource("Switch");
             foreach (var row in RowsShowing(id, false))
                 foreach (var c in Motion.Under<CheckBox>(row).Where(x => x.Style == sw)) Motion.Slide(c);
@@ -3118,9 +3112,9 @@ namespace QuickDeploy
                     Dialog.Tell(this, Texts.Get("game_ask"));
                     ChooseGame();
                     return true;
-                case "duplicate": Dialog.Tell(this, Texts.F("add_dupe", r.Refused.Arg)); break;
+                case "duplicate": if (!DupeHidden(r.Refused.Arg)) Dialog.Tell(this, Texts.F("add_dupe", r.Refused.Arg)); break;
                 // a folder of mods, not a mod: offered as a library folder, whose mods come in one by
-                // one, through their manager's list when it has one (players, 2026-10-26)
+                // one, through their manager's list when it has one
                 case "library_folder":
                     if (Dialog.Ask(this, Texts.F("add_library_folder", r.Refused.Arg), Texts.Get("add_library_folder_do")))
                         AddLibraryFolder(r.Refused.Arg);
@@ -3215,19 +3209,19 @@ namespace QuickDeploy
             }
             if (st.GameDir == null) Foot(Texts.Get("no_game"), "Yellow");
             // another program is writing to the game folder: what was just read is a state on
-            // its way somewhere, and its numbers are nobody's fault (the user, 2026-10-25)
+            // its way somewhere, and its numbers are nobody's fault
             else if (st.Deploying != null) Foot(Texts.F("deploy_busy", st.Deploying.Since), "Yellow");
             // files a deploy would leave alone that are not what it thinks they are: an
             // interrupted deploy, another manager, an antivirus. Said before anything else,
             // because nothing else here is true while it holds. What a deploy is on its way to
-            // put right is not said here: the Deploy button already counts that (the user,
-            // 2026-10-25: a library waiting to be deployed is not a fault)
+            // put right is not said here: the Deploy button already counts that (a library
+            // waiting to be deployed is not a fault)
             else if (st.Check.Wrong > 0) Foot(Texts.F("mismatch", st.Check.Wrong), "Yellow");
             // a download on its way: the list is free meanwhile, and a state read must not hide it
             else if (fetchLine != null) Foot(fetchLine, "Blue");
             else if (lastDone != null) Foot(Texts.F("done", lastDone), "Blue");
-            // another program changed the game folder since the last deploy (the user,
-            // 2026-11-03): the rows say which mods and how
+            // another program changed the game folder since the last deploy: the rows say which
+            // mods and how
             else if (st.Check.AlteredMods > 0 || st.Check.Added > 0)
                 Foot(string.Join(Texts.Get("sep_sentence"), new[] { st.Check.AlteredMods > 0 ? Texts.F("altered_foot", st.Check.AlteredMods) : null,
                                               st.Check.Added > 0 ? Texts.F("added_foot", st.Check.Added) : null }.Where(t => t != null)), "Yellow");
@@ -3237,8 +3231,8 @@ namespace QuickDeploy
         }
 
         // after a launch, the bottom line says the game runs while it does and goes back to the
-        // library's state when it closes, or when no game appeared within three minutes (the user,
-        // 2026-10-26: "正在通过 Steam 启动游戏" was still there after the game had quit). Asked every
+        // library's state when it closes, or when no game appeared within three minutes
+        // (otherwise "正在通过 Steam 启动游戏" stayed after the game had quit). Asked every
         // 5 s while the window watches, which is only after a launch
         DispatcherTimer gameWatch;
 
@@ -3352,9 +3346,9 @@ namespace QuickDeploy
         /// counted (they go last in a deploy whatever their place).</summary>
         int Num(ModRow m) => m.Index - (st?.Mods.Count(x => (x.Loader || ForElsewhere(x)) && x.Index < m.Index) ?? 0);
 
-        // a loader is not in the list: the panel on the left holds the loaders (the user, 2026-10-26)
+        // a loader is not in the list: the panel on the left holds the loaders
         /// <summary>In the list: no loader (they have their panel), in the profile, and made for the
-        /// target in use or both (the user, 2026-11-12: HellForge's and the official game's mods
+        /// target in use or both (otherwise HellForge's and the official game's mods
         /// were shown together; a mod for the other target is managed there).</summary>
         bool InScope(ModRow m) => st == null || (!m.Loader && !ForElsewhere(m) && (!st.ProfilesOn || viewLibrary || m.InProfile));
 
@@ -3367,7 +3361,7 @@ namespace QuickDeploy
         {
             var shown = st.Mods.Where(Shown).ToList();
             // a translation pack is a line under the mod it translates, not a row of its own,
-            // while that mod is in the list (the user, 2026-10-26)
+            // while that mod is in the list
             var ids = new HashSet<string>(shown.Select(x => x.Id));
             shown = shown.Where(x => x.Lu?.PackOf == null || !ids.Contains(x.Lu.PackOf)).ToList();
             if (Texts.TopWins) shown.Reverse();
@@ -3459,7 +3453,7 @@ namespace QuickDeploy
                 Text = text, TextWrapping = TextWrapping.Wrap, Foreground = B(colour), Margin = new Thickness(0, 2, 0, 2),
                 FontWeight = strong ? FontWeights.SemiBold : FontWeights.Normal,
             });
-            // a line with a name or an error in it: it can be copied (the user, 2026-10-26); whole,
+            // a line with a name or an error in it: it can be copied; whole,
             // when the screen shows only its first line, is what right-click -> Copy takes
             void CopyLine(string text, string colour, string whole = null)
             {
@@ -3480,7 +3474,7 @@ namespace QuickDeploy
             }
             else if (lu.ChefRuns) Line(Texts.Get("lua_chef_runs"), "Muted");
             // a loader deployed beside the one in effect (MDL3 as its guest, Chef handed to): its boot
-            // runs too, so never "does not run" (the MDL3 drop picture, 2026-11-01)
+            // runs too, so never "does not run"
             else if (m.Loader && m.Id != st.LoaderChoice && st.LoaderHelpers.Contains(m.Id)) Line(HelperSaid(m), "Blue");
             else if (lu.Boot != null)
             {
@@ -3492,7 +3486,7 @@ namespace QuickDeploy
                 else if (owner != null) Line(Texts.F("lua_boot_off", owner.Name), "Yellow");
             }
             // what starts it: only the loaders the library has, never a list of every loader
-            // there is (the user, 2026-10-26: others may come)
+            // there is (others may come)
             if (lu.Needs != null)
             {
                 var able = LibraryLoaders(lu.Needs != "chef" ? LoaderCaps.Addons : lu.NeedsWhy == "name" ? LoaderCaps.ChefNames : LoaderCaps.ChefMods);
@@ -3510,14 +3504,14 @@ namespace QuickDeploy
                         Line(Texts.F("lua_wrong_loader", running ?? "-"), "Yellow");
                     // run by MDL3 in Chef's place: what it draws does not show yet
                     if (lu.Mdl3Chef) Line(Texts.Get("lua_mdl3_chef"), "Yellow");
-                    // started by Chef Shared Loader, which reads no script over 4 MB (2026-10-26)
+                    // started by Chef Shared Loader, which reads no script over 4 MB
                     if (issues.Any(i => i.Kind == "too_big_for_chef")) Line(Texts.F("lua_too_big", Texts.Size(lu.Biggest)), "Yellow");
-                    // the loader in effect is not repeated here: the card on the left says it (the user, 2026-10-26);
+                    // the loader in effect is not repeated here: the card on the left says it;
                     // a script name another mod declares too is its own card below, where it is chosen
                 }
             }
-            // a mod on MDL3's interface: where that comes from, or that nothing provides it (the MDL3
-            // drop picture, 2026-11-01: without MDL3 the details said nothing)
+            // a mod on MDL3's interface: where that comes from, or that nothing provides it (without
+            // MDL3 the details said nothing)
             // (not on a target whose game runs no MDL3, such as HellForge's: there HD2Data comes from
             // its own port, and MDL3 is no choice to point at)
             if (lu.UsesMdl3 && m.Enabled && st.RunsLoader("mdl3"))
@@ -3527,7 +3521,7 @@ namespace QuickDeploy
                 else Line(Texts.Get(st.Mods.Any(x => x.Loader && x.LoaderKind == "mdl3") ? "lua_mdl3_off" : "lua_mdl3_missing"), "Yellow");
             }
             // its scripts by the names the loader's log and Mod Lag Watchdog print (mods/author/name),
-            // whole, so a name from a log can be matched to the mod (the user, 2026-10-26). Each name
+            // whole, so a name from a log can be matched to the mod. Each name
             // once: a script the game's Lua cannot run says why beneath its name, then one short
             // sentence on just what they use: the game does not provide it at present, nor do the
             // library's loaders (no update dates or Lua versions)
@@ -3554,12 +3548,12 @@ namespace QuickDeploy
                     tb.Children.Add(cannot);
                     tb.Children.Add(Selectable.Text(why, 12));
                     // a line from the script's name down to its reason, so the reason is not read
-                    // as the next script's (the user, 2026-10-26)
+                    // as the next script's
                     var reason = new DockPanel { Margin = new Thickness(0, 1, 0, 0) };
                     var hook = new Border
                     {
                         // the same gap above (below the name) as on the right (before the reason):
-                        // 4 px each, measured (the user, 2026-10-26: -5 touched the name); the
+                        // 4 px each, measured (-5 touched the name); the
                         // corner at the middle of the reason's first line
                         Width = 8, Height = 9, BorderBrush = B("Muted"), BorderThickness = new Thickness(1, 0, 0, 1),
                         VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(3, -1, 4, 0),
@@ -3629,7 +3623,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The left column's card on the load order's Lua: the loader in effect, what
-        /// will not run, the last session (the user, 2026-10-26).</summary>
+        /// will not run, the last session.</summary>
         void LuaSide()
         {
             var lua = st.Lua;
@@ -3637,8 +3631,8 @@ namespace QuickDeploy
             // a plugin's target loads Lua its own way (HellForge: Bingus Shared Loader only); its plugin says so on the rows
             if (!st.OnOfficial) { if (loaderPop != null) loaderPop.IsOpen = false; return; }
             var loaders = st.Mods.Where(x => x.Loader && st.RunsLoader(x.LoaderKind) && !ForElsewhere(x)).ToList();   // only those the target's game runs, made for it
-            // no loader in the library: no panel at all (the user, 2026-10-26). No crash card either: it said
-            // nothing a player could act on ("没有一点用"); the facts stay in hd2qd lua and the state for a
+            // no loader in the library: no panel at all. No crash card either: it said
+            // nothing a player could act on; the facts stay in hd2qd lua and the state for a
             // crash analysis of its own later
             if (loaders.Count == 0)
             {
@@ -3649,13 +3643,13 @@ namespace QuickDeploy
             {
                 var running = RunningLabel();
                 // the loaders, one chosen for every profile; the manager puts it in the game last and
-                // leaves the others out (the user, 2026-10-26: not a list position for the player to
+                // leaves the others out (not a list position for the player to
                 // think about). A name opens its details.
-                // the title, and an i button that opens the details (the user, 2026-10-26: only the states
-                // on the panel itself, "点一下再显示这些详细信息")
+                // the title, and an i button that opens the details (only the states
+                // on the panel itself)
                 var head = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
                 {
-                    // the i drawn as a dot and a stem, its ink centred in the ring (a font's "i" sat high: the user, 2026-10-26)
+                    // the i drawn as a dot and a stem, its ink centred in the ring (a font's "i" sat high)
                     var glyph = new Canvas { Width = 13.6, Height = 13.6 };
                     var dot = new Rectangle { Width = 1.8, Height = 1.8, Fill = B("Muted") };
                     Canvas.SetLeft(dot, 5.9); Canvas.SetTop(dot, 2.9);
@@ -3695,8 +3689,7 @@ namespace QuickDeploy
                     switch (g.Key)
                     {
                         // what depends on the loader is said under each choice (LoaderChoice), not here
-                        // a script name two mods declare: said in those mods' details, where it can be
-                        // settled (the user, 2026-10-27)
+                        // a script name two mods declare: said in those mods' details, where it can be settled
                         case "cannot_run": Say(Texts.F("lua_side_broken", g.Count())); break;
                         case "pack_alone": Say(Texts.F("lua_side_pack", g.Count())); break;
                     }
@@ -3747,7 +3740,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The loader panel's details, from its i button, in a box of their own beside it (the
-        /// user, 2026-10-26: the panel shows only the states; "只放在详细信息里"): under every loader, the one
+        /// panel shows only the states): under every loader, the one
         /// in effect too, the same question, which mods would not start and why. Nothing for no loader: no
         /// Lua mod starts, as everyone knows. Closes like a menu: a click elsewhere, or Esc.</summary>
         void LoaderInfo(FrameworkElement at)
@@ -3755,7 +3748,7 @@ namespace QuickDeploy
             if (loaderPop != null && loaderPop.IsOpen) { CloseLoaderInfo(); return; }     // the i again: closed
             if (pressClosedInfo) { pressClosedInfo = false; return; }                         // this click's press closed it
             // placed on the screen, not on the button: the left column is drawn anew on every state, and a
-            // popup on a button that leaves jumped to the column's corner (the user, 2026-10-26)
+            // popup on a button that leaves jumped to the column's corner
             var pop = new System.Windows.Controls.Primitives.Popup
             {
                 Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute,
@@ -3799,7 +3792,7 @@ namespace QuickDeploy
             var lua = st.Mods.Any(y => y.Enabled && !y.Loader && y.Lu?.Needs != null);
             bool firstOne = true;
             var sep = Texts.Sep;
-            // every line can be selected and copied (the user, 2026-10-26)
+            // every line can be selected and copied
             void Say(string text, string colour)
             {
                 var t = Selectable.Text(text, 12, colour);
@@ -3839,7 +3832,7 @@ namespace QuickDeploy
 
         /// <summary>A loader chosen in the panel (null: none): shown at once, the ring moved and the line
         /// saying it is switching, while the choice is saved and the state read again in the background
-        /// (the user, 2026-10-26: the panel waited for the whole check before a click showed).</summary>
+        /// (the panel had waited for the whole check before a click showed).</summary>
         async void ChooseLoader(ModRow x)
         {
             if (st == null || busy || loaderSwitching) return;
@@ -3932,8 +3925,8 @@ namespace QuickDeploy
         }
 
         /// <summary>The details follow what the list shows: the chosen mod while it is in the
-        /// list, else the first one in it. For the search, and for the list on the left (the
-        /// user, 2026-10-25: 冲突 showed a mod in no conflict).</summary>
+        /// list, else the first one in it. For the search, and for the list on the left (冲突
+        /// showed a mod in no conflict).</summary>
         void FollowList()
         {
             var first = Seen().FirstOrDefault();
@@ -3945,7 +3938,7 @@ namespace QuickDeploy
         }
 
         /// <summary>Text typed on the mod list with no text box to take it goes to the search: no
-        /// click on the box first (the user, 2026-10-26). Added to what the box holds. Not with
+        /// click on the box first. Added to what the box holds. Not with
         /// Ctrl, Alt or Win (shortcuts), not a lone space (it presses the focused button), not
         /// while a row is dragged or another page is on show.</summary>
         void TypeToSearch(object sender, TextCompositionEventArgs e)
@@ -4015,7 +4008,7 @@ namespace QuickDeploy
                 tagExclude.RemoveWhere(t => !known.Contains(t));
             }
             int on = st.Mods.Count(m => m.Enabled);
-            // only the missing game folder is said under the title: the counts were noise there (the user, 2026-10-25)
+            // only the missing game folder is said under the title: the counts were noise there
             SummaryText.Text = st.GameDir == null ? Texts.Get("no_game") : "";
             SummaryText.Visibility = st.GameDir == null ? Visibility.Visible : Visibility.Collapsed;
             DeployBtn.Content = st.Pending > 0 ? Texts.F("deploy_n", st.Pending) : Texts.Get("deploy");
@@ -4064,7 +4057,7 @@ namespace QuickDeploy
 #endif
             if (StoragePage.Visibility == Visibility.Visible) RenderStorage();
             if (LuaPage.Visibility == Visibility.Visible) RenderLua();
-            // the labels page shows the new read too (a drag of labels put in order, 2026-11-14,
+            // the labels page shows the new read too (a drag of labels put in order
             // stayed in the old order until the page was opened again); not under a drag, which
             // the drawing would end: drawn once it is let go
             // nor while a label's note is being typed (its box is made anew): a later read draws it
@@ -4091,9 +4084,9 @@ namespace QuickDeploy
             var defs = new[]
             {
                 // what needs doing something, counted in what the list shows (the profile in use,
-                // or the library); what a mod is (Lua and the rest) is the Filter's (the user, 2026-10-25)
+                // or the library); what a mod is (Lua and the rest) is the Filter's
                 // no "to deploy": one small change makes many files to deploy, and the count said
-                // little (the user, 2026-11-03); the Deploy button counts them
+                // little; the Deploy button counts them
                 ("all", scope.Count),
                 ("updates", scope.Count(HasUpdate)),
                 ("on", scope.Count(m => m.Enabled)),
@@ -4139,23 +4132,23 @@ namespace QuickDeploy
                 Nav.Children.Add(btn);
             }
 
-            // the deploy target, without a heading: its state says what it is (the user, 2026-10-25)
+            // the deploy target, without a heading: its state says what it is
             Nav.Children.Add(new Border { Height = 24 });
             var card = new StackPanel();
             if (!st.OnOfficial) { TargetSide(card); return; }
             int far = st.Mods.Count(m => m.Exists && !m.SameDrive);
             string state = far == 0 ? "target_link" : far == st.Mods.Count(m => m.Exists) ? "target_copy" : "target_mixed";
             // the dot, then the title in the width that is left: in a horizontal StackPanel it had no
-            // width to wrap in, and a long title was cut ("Some mods on another d", 2026-10-26)
+            // width to wrap in, and a long title was cut ("Some mods on another d")
             var head = new DockPanel();
             var dot = new Ellipse { Width = 8, Height = 8, Fill = B(far == 0 ? "Blue" : "Yellow"), Margin = new Thickness(0, 3.5, 8, 0), VerticalAlignment = VerticalAlignment.Top };
             DockPanel.SetDock(dot, Dock.Left);
             head.Children.Add(dot);
             head.Children.Add(new TextBlock { Text = Texts.Get(state), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             card.Children.Add(head);
-            // no folders here: the Storage page shows them and changes them (the user, 2026-10-25)
-            // only shown here: a "Change…" in this card read as changing the mod library too (the
-            // user, 2026-10-25); the game folder is changed on the Storage page. With none set yet
+            // no folders here: the Storage page shows them and changes them
+            // only shown here: a "Change…" in this card read as changing the mod library too;
+            // the game folder is changed on the Storage page. With none set yet
             // the card offers to choose one.
             if (st.GameDir == null)
             {
@@ -4198,7 +4191,7 @@ namespace QuickDeploy
             };
             purge.Click += Purge_Click;
             card.Children.Add(purge);
-            // every change since the last deploy taken back (the user, 2026-11-04): only while
+            // every change since the last deploy taken back: only while
             // there is one
             if (st.CanUndo)
             {
@@ -4221,7 +4214,7 @@ namespace QuickDeploy
 
 
         /// <summary>A row of a list on a faint band every other row, so a name on the left and its
-        /// number on the right pair up at a glance (the user, 2026-10-25). In a card the band runs
+        /// number on the right pair up at a glance. In a card the band runs
         /// to the card's edges; in a list that scrolls, to the list's.</summary>
         Border Band(UIElement row, int index, bool toCardEdges = true) => new Border
         {
@@ -4302,8 +4295,8 @@ namespace QuickDeploy
             top.Children.Add(c2);
             Downloads.Children.Add(top);
 
-            // a mod by its Nexus number, as players pass it around (the user, 2026-10-29: "N站16662"),
-            // or by a link of any site (issue 26), in one box (the user, 2026-11-23)
+            // a mod by its Nexus number, as players pass it around (for example "N站16662"),
+            // or by a link of any site (issue 26), in one box
             Downloads.Children.Add(Card(FindMod(ours)));
             Downloads.Children.Add(new Border { Height = 20 });
 
@@ -4325,7 +4318,7 @@ namespace QuickDeploy
 
             // the downloads so far
             // every one kept, in a list about ten rows high that scrolls: all of them in the page
-            // took the page over (the user, 2026-10-25). The wheel moves on from its end as any
+            // took the page over. The wheel moves on from its end as any
             // list inside a page does (Wheel).
             var history = Nexus.History();
             Downloads.Children.Add(new TextBlock
@@ -4343,7 +4336,7 @@ namespace QuickDeploy
                 void AddRow(Dictionary<string, object> h)
                 {
                     var row = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
-                    // the page it was downloaded from, at the file itself (the user, 2026-10-25)
+                    // the page it was downloaded from, at the file itself
                     long hMod = Json.Long(h, "mod"), hFile = Json.Long(h, "file");
                     if (hMod > 0)
                     {
@@ -4463,8 +4456,8 @@ namespace QuickDeploy
         SiteOffer foundSite;
         bool findTested;
 
-        /// <summary>The download page's look-up, one box for every source (the user, 2026-11-23:
-        /// "从链接添加" and "按 Nexus 编号查找" in one, a link's mod shown as a number's is): a Nexus
+        /// <summary>The download page's look-up, one box for every source ("从链接添加" and
+        /// "按 Nexus 编号查找" in one, a link's mod shown as a number's is): a Nexus
         /// Mods number or page shows what its page says and the way to its Files tab (Found); a
         /// GameBanana, ModWorkshop, AyakaMods or GitHub page or a direct link to an archive shows
         /// the same card with its files to add (SiteFound). A file taken is downloaded with its
@@ -4474,8 +4467,7 @@ namespace QuickDeploy
         {
             var panel = new StackPanel();
             panel.Children.Add(Heading(Texts.Get("dl_find")));
-            // the sites it takes, whatever the hints setting: players knew only Nexus Mods here (the
-            // user, 2026-11-23: "很多人看着以为只有 Nexus")
+            // the sites it takes, whatever the hints setting, so Nexus Mods is not taken for the only one
             panel.Children.Add(Small(Texts.Get("dl_find_n"), new Thickness(0, 4, 0, 0)));
             var row = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
             var go = new Button { Content = Texts.Get("dl_find_do"), Style = (Style)FindResource("Primary"), MinHeight = 40, Margin = new Thickness(8, 0, 0, 0), IsEnabled = findBusy == null && !busy && job?.FromFind != true };
@@ -4782,7 +4774,7 @@ namespace QuickDeploy
         string pageBack = "deploy";
 
         /// <summary>One of the pages: "deploy", "download", "storage", "tags", or "settings" (the
-        /// gear; a page of its own since 2026-10-27, the window was taller than the main one).</summary>
+        /// gear; a page of its own, the window was taller than the main one).</summary>
         // the page on show, so a page that comes in fades in (Motion); the window opens on the deploy page
         string shownPage = "deploy";
         // what each page was last drawn for by ShowPage (state read, language, hints, direction)
@@ -4825,15 +4817,15 @@ namespace QuickDeploy
             PluginsBtn.BorderBrush = page == "plugins" ? B("Yellow") : B("Grid");
             PlugGlyph.Foreground = page == "plugins" ? B("TapeInk") : B("Ink");
             // a page drawn for the state on show, in this language, is shown as it is: each was drawn
-            // again on every visit, and Storage, Download, Plugins and Settings took up to a second to
-            // come (the user, 2026-11-06). The Lua page and the settings carry logs that grow, and are
+            // again on every visit, which was slow for Storage, Download, Plugins and Settings. The
+            // Lua page and the settings carry logs that grow, and are
             // always drawn
             bool Fresh(string p) => PageFresh(p);
             if (page == "download" && !Fresh("download")) RenderDownloads();
             if (page == "storage" && !Fresh("storage")) RenderStorage();
             if (page == "lua") RenderLua();
             if (page == "tags" && !Fresh("tags")) RenderTags();
-            // each page comes back where it was scrolled to, as the others do (the user, 2026-11-28:
+            // each page comes back where it was scrolled to, as the others do (otherwise,
             // back from a plugin's tab, the plugins page was at its top again)
             if (page == "settings") RenderSettings();
             if (page == "plugins") { if (!Fresh("plugins")) RenderPlugins(); RefreshListSoon(false); }
@@ -4844,7 +4836,7 @@ namespace QuickDeploy
 
         // ---------------------------------------------------------------- the storage page
 
-        // how the two lists of mods are sorted (the user, 2026-10-24)
+        // how the two lists of mods are sorted
         string storageSort = "size";
         string downloadSort = "order";
 
@@ -4913,7 +4905,7 @@ namespace QuickDeploy
             Storages.Children.Clear();
             var lib = Library.Load();
             // each mod's size as the last state read found it: the page walked every mod folder on
-            // the disk twice to draw (the user, 2026-11-06: a second to open)
+            // the disk twice to draw
             var known = st?.Mods.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().LibraryBytes) ?? new Dictionary<string, long>();
             long? Known(Mod x) => x.Id != null && known.TryGetValue(x.Id, out var b) ? b : (long?)null;
             var folders = Storage.Folders(lib, GameDir(), Known);
@@ -4938,7 +4930,7 @@ namespace QuickDeploy
             Storages.Children.Add(new Border { Height = 20 });
 
             // what the hard links have saved over every deploy: a number that only grows, so it
-            // lives here and not in the caption (the user, 2026-10-24)
+            // lives here and not in the caption
             var won = new StackPanel();
             won.Children.Add(Heading(Texts.Get("st_saved_title")));
             var nums = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
@@ -4952,7 +4944,7 @@ namespace QuickDeploy
             Stat("stat_links", st == null ? "—" : Texts.F("stat_links_v", Texts.N(st.LinkedFiles), Texts.Size(st.LinkedBytes)));
             Stat("stat_saved", st == null ? "—" : Texts.Size(st.SavedBytes));
             won.Children.Add(nums);
-            // an explaining line, gone with the others (the user, 2026-10-25)
+            // an explaining line, gone with the others
             if (Texts.Hints) won.Children.Add(Small(Texts.Get("st_saved_note"), new Thickness(0, 12, 0, 0)));
             var wonCard = new Border { BorderBrush = B("Grid"), BorderThickness = new Thickness(1), Background = B("Ground700"), Padding = new Thickness(16), Child = won };
 
@@ -4981,8 +4973,7 @@ namespace QuickDeploy
             foreach (var f in folders) Storages.Children.Add(FolderCard(f));
 
             // below the folders, side by side and of one height: what the hard links saved, and
-            // the whole setup to another computer and back from one (MoveView) (the user,
-            // 2026-11-25: "这两个完全可以并列吧，然后我认为应该放在这个库的下边")
+            // the whole setup to another computer and back from one (MoveView)
             var pair = new Grid { Margin = new Thickness(0, 10, 0, 8) };
             pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             pair.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
@@ -4999,11 +4990,11 @@ namespace QuickDeploy
             ticked.RemoveWhere(id => sel.Mods.All(m => m.Id != id));
             Storages.Children.Add(new Border { Height = 12 });
             var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            // plain, as "Open its folder": moving is not the page's main act (the user, 2026-10-25)
+            // plain, as "Open its folder": moving is not the page's main act
             var moveBtn = new Button { Content = Texts.F("st_move_n", ticked.Count), Style = (Style)FindResource("Ghost"), MinHeight = 40, IsEnabled = ticked.Count > 0 };
             moveBtn.Click += (s, e) =>
             {
-                // no other library folder: a menu of one choice is a click for nothing (the user, 2026-10-25)
+                // no other library folder: a menu of one choice is a click for nothing
                 if (!folders.Any(x => x != sel))
                 {
                     var p = PickFolder("pick_move_title");
@@ -5023,7 +5014,7 @@ namespace QuickDeploy
                 menu.Items.Add(pick);
                 menu.IsOpen = true;
             };
-            // the page for seeing what takes space is where it gets deleted (the user, 2026-10-25);
+            // the page for seeing what takes space is where it gets deleted;
             // Delete at the end, Move before it
             var delBtn = new Button
             {
@@ -5050,7 +5041,7 @@ namespace QuickDeploy
             };
             // a tick changes the ticks and the two buttons' counts, nothing else: it drew the whole
             // page again, the folder list read from the disk and every row made anew, and the tick
-            // felt sticky (the user, 2026-11-06)
+            // felt sticky
             var boxes = new List<(string Id, CheckBox Box)>();
             void Ticks()
             {
@@ -5072,7 +5063,7 @@ namespace QuickDeploy
             if (sel.Mods.Count == 0) { Storages.Children.Add(Small(Texts.Get("st_empty"), new Thickness(0, 0, 0, 0))); return; }
             var list = new StackPanel();
             // keyed one by one, not with ToDictionary: two mods with the same id must not bring
-            // the window down while it is only drawing a list (the user, 2026-10-24)
+            // the window down while it is only drawing a list
             var sizes = new Dictionary<string, long>();
             foreach (var x in sel.Mods)
                 sizes[x.Id ?? ""] = Known(x) ?? (Directory.Exists(x.Path) ? StateDoc.LibraryBytes(new DirectoryInfo(x.Path)) : 0L);
@@ -5084,7 +5075,7 @@ namespace QuickDeploy
             {
                 var id = m.Id;
                 // the tick is the box alone, so the mod's name and folder beside it can be selected
-                // and copied (the user, 2026-10-26)
+                // and copied
                 var box = new CheckBox { Style = (Style)FindResource("Tick"), IsChecked = ticked.Contains(id), VerticalAlignment = VerticalAlignment.Center };
                 var line = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
                 DockPanel.SetDock(box, Dock.Left);
@@ -5092,7 +5083,7 @@ namespace QuickDeploy
                 var size = new TextBlock { Text = Directory.Exists(m.Path) && sizes.TryGetValue(m.Id ?? "", out var own) ? Gb(own) : "—", FontFamily = Mono, FontSize = 12, Foreground = B("Muted"), Width = 90, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                 DockPanel.SetDock(size, Dock.Right);
                 line.Children.Add(size);
-                // the mod's own picture: a name and a folder are hard work to read (the user, 2026-10-24)
+                // the mod's own picture: a name and a folder are hard work to read
                 var pic = Picture(st?.Mods.FirstOrDefault(x => x.Id == id)?.Icon, GlyphMod, 40, m.Enabled ? "Blue" : "Muted");
                 pic.Margin = new Thickness(0, 0, 12, 0);
                 DockPanel.SetDock(pic, Dock.Left);
@@ -5114,7 +5105,7 @@ namespace QuickDeploy
 
         readonly HashSet<string> prevPick = new HashSet<string>();
 
-        /// <summary>The versions kept for a rollback (Versions; the user, 2026-10-30): seen, opened,
+        /// <summary>The versions kept for a rollback (Versions): seen, opened,
         /// rolled back to, deleted. Apart from the old versions left over, which no mod uses.</summary>
         void KeptVersions()
         {
@@ -5246,8 +5237,8 @@ namespace QuickDeploy
         }
 
         /// <summary>The folders older versions were unpacked into, which no mod uses any more:
-        /// nothing for a small mod, hundreds of megabytes for an armour pack (the user,
-        /// 2026-10-25). Ticked off and deleted here; the game is not touched.</summary>
+        /// nothing for a small mod, hundreds of megabytes for an armour pack. Ticked off and
+        /// deleted here; the game is not touched.</summary>
         void OldVersions()
         {
             var left = st?.Leftovers ?? new List<Leftover>();
@@ -5256,7 +5247,7 @@ namespace QuickDeploy
             var box = new StackPanel();
             var bar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             // one tick for all of them, as in the mod list; "Clear" beside "Select all" read as
-            // something else again (the user, 2026-10-25)
+            // something else again
             int picked = left.Count(l => oldPick.Contains(l.Path));
             var drop = new Button
             {
@@ -5317,8 +5308,8 @@ namespace QuickDeploy
                 };
                 DockPanel.SetDock(size, Dock.Right);
                 line.Children.Add(size);
-                // a mod taken out of the library comes back from here, where it is (issue 16,
-                // 2026-11-09); an older version of a library mod is not offered: added, it would
+                // a mod taken out of the library comes back from here, where it is (issue 16);
+                // an older version of a library mod is not offered: added, it would
                 // take the newer one's place
                 if (l.Of == null)
                 {
@@ -5370,7 +5361,7 @@ namespace QuickDeploy
         /// <summary>One folder as Steam shows a library folder: path, badges, the drive's use, its
         /// mods and size, and what can be done with it.</summary>
         /// <summary>A library folder added, then what it holds offered, as Steam finds the games
-        /// in a library folder it is given (the user, 2026-10-25).</summary>
+        /// in a library folder it is given.</summary>
         void AddLibraryFolder(string p)
         {
             var r = Cli.Call(() => Storage.AddFolder(p));
@@ -5379,14 +5370,14 @@ namespace QuickDeploy
             RenderStorage();
             var finds = Storage.Look(r.Out, Library.Load());
             // a manager's store whose list was not found, or found and not read, is said and its list
-            // asked for, as Import from managers does: the folder was only added, in silence (players
-            // on 0.11.0 picked their HD2 Arsenal folder there, 2026-10-27)
+            // asked for, as Import from managers does: the folder was only added, in silence (on
+            // 0.11.0, for example, an HD2 Arsenal folder picked there)
             if (finds.Managers.Count > 0 || finds.Loose.Count > 0 || finds.NeedsConfig != null || finds.Problems.Count > 0)
                 ImportFromManagers(false, finds, r.Out);
         }
 
         /// <summary>The menu at the list's title: the profiles (one is in use), the mod library,
-        /// then making, renaming and deleting profiles (the user, 2026-10-25).</summary>
+        /// then making, renaming and deleting profiles.</summary>
         void Profile_Click(object sender, RoutedEventArgs e)
         {
             if (JustClosed(ProfileBtn) || st == null) return;
@@ -5467,8 +5458,7 @@ namespace QuickDeploy
                 take.Click += (s, e) => Run(new[] { "profile-remove" }.Concat(inside.Select(x => x.Id)).ToArray());
                 menu.Items.Add(take);
             }
-            // a copy into another profile, with how each stands here: on/off and options (the user,
-            // 2026-11-16: "从A配置文件把1号MOD复制进B配置文件")
+            // a copy into another profile, with how each stands here: on/off and options
             var others = st.Profiles.Where(p => p != st.Profile).ToList();
             if (inside.Count > 0 && others.Count > 0)
             {
@@ -5486,8 +5476,8 @@ namespace QuickDeploy
         }
 
         /// <summary>The game folder on the Storage page: where it is, whether Helldivers 2 is
-        /// really there, and changing it, by hand or found in the Steam libraries (the user,
-        /// 2026-10-25: changed here, not in the deploy target card).</summary>
+        /// really there, and changing it, by hand or found in the Steam libraries (changed here,
+        /// not in the deploy target card).</summary>
         Border GameCard()
         {
             var g = GameDir();
@@ -5711,13 +5701,13 @@ namespace QuickDeploy
             var all = finds != null ? finds.Managers.Concat(finds.Problems).ToList() : Importers.Found();
             var found = all.Where(x => x.Problem == null).ToList();
             var loose = finds?.Loose ?? new List<string>();
-            // a list found and not read is said, never left out as if there were none (the user, 2026-10-26)
+            // a list found and not read is said, never left out as if there were none
             var problems = string.Join("\n\n", all.Where(x => x.Problem != null).Select(x =>
                 Texts.F(x.ProblemKind == "bad_format" || x.ProblemKind == "bad_version" ? "im_problem_format" : "im_problem", x.Name, x.Where, x.Problem)));
             if (found.Count == 0 && loose.Count == 0)
             {
                 // a library folder whose manager's list could not be read: said, and another file
-                // of that manager can be chosen (the user, 2026-10-27)
+                // of that manager can be chosen
                 var unread = folder != null ? all.FirstOrDefault(x => x.Problem != null) : null;
                 if (unread != null)
                 {
@@ -5735,7 +5725,7 @@ namespace QuickDeploy
             var ask = Texts.Get(folder != null ? "lf_ask" : firstStart ? "im_ask_first" : "im_ask");
             var pick = Dialog.Ticks(this, problems.Length > 0 ? problems + "\n\n" + ask : ask, items.ToArray(), Texts.Get("arsenal_import"));
             if (pick == null || !pick.Any(x => x)) return;
-            // managers that keep several profiles: all of them as profiles, or each one's in use (the user, 2026-10-25)
+            // managers that keep several profiles: all of them as profiles, or each one's in use
             var several = found.Where((x, k) => pick[k] && x.ProfileNames.Count > 1).ToList();
             bool allProfiles = false;
             if (several.Count > 0)
@@ -6017,7 +6007,7 @@ namespace QuickDeploy
         /// <summary>A Nexus file downloaded and unpacked in the background with the window free,
         /// then put in the library in the queue's turn. A big file stood at 100% for over a
         /// minute while it unpacked, the list held all the while, with no word whether it had
-        /// failed (the user, 2026-10-30): each stage is said, with its bar (Job).</summary>
+        /// failed: each stage is said, with its bar (Job).</summary>
         async Task<(CliResult R, Mod Mod, bool Replaced)> NexusInstall(NxmLink link, string title)
         {
             await BeginJob(title, "Nexus Mods");
@@ -6106,8 +6096,8 @@ namespace QuickDeploy
                 want.Add(had.Row);
                 seen.Add(m.Id);
             }
-            // the rows of mods another filter hides are kept for when it shows them again (the
-            // user, 2026-11-06: each filter made them anew); only those of mods gone are dropped
+            // the rows of mods another filter hides are kept for when it shows them again (each
+            // filter made them anew); only those of mods gone are dropped
             var present = new HashSet<string>(st.Mods.Select(x => x.Id));
             foreach (var gone in rows.Keys.Where(k => !present.Contains(k)).ToList()) rows.Remove(gone);
             // a row new to the load order comes into its place
@@ -6146,7 +6136,7 @@ namespace QuickDeploy
             var sb = new System.Text.StringBuilder();
             void Add(object x) => sb.Append(x).Append('\u001f');
             // not the filter: a row is the same in every one (CanDragRows is asked when it is used),
-            // and with it every row was made anew at each filter, 0.7 s for 90 (the user, 2026-11-06)
+            // and with it every row was made anew at each filter
             Add(m.Id == selectedId); Add(picked.Contains(m.Id)); Add(open.Contains(m.Id));
             Add(m.InProfile); Add(viewLibrary); Add(st.Profile);
             Add(st.Target); Add(m.For); Add(StatusText(m).Item1);
@@ -6199,7 +6189,7 @@ namespace QuickDeploy
             };
             chev.Click += async (s, e) =>
             {
-                // closing: what it shows under its head fades out first (the user, 2026-11-06)
+                // closing: what it shows under its head fades out first
                 if (open.Contains(m.Id) && rows.TryGetValue(m.Id, out var was) && was.Row.Child is Border we && we.Child is StackPanel wc)
                     await Task.WhenAll(wc.Children.Cast<UIElement>().Skip(1).Select(x => Motion.Out(x, 100)));
                 if (!open.Remove(m.Id)) open.Add(m.Id);
@@ -6235,8 +6225,8 @@ namespace QuickDeploy
             how.Children.Add(new TextBlock { Text = stText, FontFamily = Mono, FontSize = 12, Foreground = B(stColour), HorizontalAlignment = HorizontalAlignment.Right });
             DockPanel.SetDock(how, Dock.Right);
             line.Children.Add(how);
-            // this one mod's update check, where its file count used to be (the user,
-            // 2026-10-24): one small mark, not a button the size of the row. It keeps the
+            // this one mod's update check, where its file count used to be:
+            // one small mark, not a button the size of the row. It keeps the
             // colour of the last answer, which its tip spells out
             bool asking = checkingOne.Contains(m.Id);
             var said = Checked(m);
@@ -6262,7 +6252,7 @@ namespace QuickDeploy
             ask.Click += (s, e) =>
             {
                 // the mod checked is the one shown: its result is in the details, and showing
-                // another mod's left it out of sight until the row was clicked (the user, 2026-10-25)
+                // another mod's left it out of sight until the row was clicked
                 if (selectedId != m.Id)
                 {
                     Current(m.Id);
@@ -6298,7 +6288,7 @@ namespace QuickDeploy
             nameLine.Children.Add(new TextBlock { Text = m.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = m.Name });
             names.Children.Add(nameLine);
             // the line under the name: everything on it shares one centre, the LUA tag as
-            // much as the words (the user, 2026-10-24)
+            // much as the words
             var meta = new WrapPanel();
             TextBlock Fact(string text, string colour, string tip = null) => new TextBlock
             {
@@ -6324,7 +6314,7 @@ namespace QuickDeploy
                     Child = new TextBlock { Text = t, FontSize = 10, FontWeight = FontWeights.Bold, Foreground = B("Ink"), VerticalAlignment = VerticalAlignment.Center },
                 });
             // a loader replaces one of the game's own scripts: its own colour, because two
-            // loaders cannot both have their way (the user, 2026-10-24)
+            // loaders cannot both have their way
             if (m.Loader)
                 meta.Children.Add(new Border
                 {
@@ -6341,7 +6331,7 @@ namespace QuickDeploy
             if (m.Lua) meta.Children.Add(ContentTag("LUA", Texts.Get("lua_tip")));
             if (m.Conflicts > 0) meta.Children.Add(Fact(Texts.F("row_clash", m.Conflicts), "Yellow"));
             foreach (var (text, tip, colour) in NotesOf(m)) meta.Children.Add(Fact(text, colour, tip));
-            // the same bytes in two mods are only worth a mention (the user, 2026-10-24)
+            // the same bytes in two mods are only worth a mention
             if (m.Shared > 0) meta.Children.Add(Fact(Texts.F("row_same", m.Shared), "Muted", Texts.Get("same_tip")));
             if (m.Error != null) meta.Children.Add(new TextBlock { Text = Texts.Get("broken"), FontSize = 12, Foreground = B("Yellow") });
             // its scripts will not run, and the shortest why (the details say the rest)
@@ -6351,7 +6341,7 @@ namespace QuickDeploy
             who.Children.Add(names);
             pick.Content = who;
             pick.Click += (s, e) => Take(m);
-            // a name of the player's own: two clicks on the mod (the user, 2026-10-24)
+            // a name of the player's own: two clicks on the mod
             pick.PreviewMouseLeftButtonDown += (s, e) =>
             {
                 if (e.ClickCount == 2 && !OnButton(e.OriginalSource as DependencyObject, pick)) { e.Handled = true; dragFrom = null; RenameMod(m); }
@@ -6373,17 +6363,17 @@ namespace QuickDeploy
             item.PreviewMouseLeftButtonUp += (s, e) => dragFrom = null;
             // built when it opens, not with the row: rows are kept while what they show does not
             // change, and a menu built with one held the labels there were then -- a label made
-            // from another row's menu was missing until something drew this row again (the user,
-            // 2026-10-25). The mod is looked up again too, as the row may be from an older read.
+            // from another row's menu was missing until something drew this row again. The mod is
+            // looked up again too, as the row may be from an older read.
             item.ContextMenu = Menu(m);
             var id = m.Id;
             item.ContextMenuOpening += (s, e) => item.ContextMenu = Menu(st?.Mods.FirstOrDefault(x => x.Id == id) ?? m);
             return item;
         }
 
-        /// <summary>A translation pack as one small line under the mod it translates (the user,
-        /// 2026-10-26): its tick turns it on and off, its name shows its details, its menu is a row's.
-        /// In the groups too, under the mod's own item (the user, 2026-11-01: "分组视图也应该这么显示"),
+        /// <summary>A translation pack as one small line under the mod it translates:
+        /// its tick turns it on and off, its name shows its details, its menu is a row's.
+        /// In the groups too, under the mod's own item,
         /// its tick where the mod's name starts (the item's edge 3, margin 11, switch 44 + 10, picture
         /// 40 + 10), without the number: the groups show no load order.</summary>
         UIElement PackLine(ModRow p, bool inGroups = false)
@@ -6426,7 +6416,6 @@ namespace QuickDeploy
         {
             // in the groups, the column the mod is in, in its order: Shift took the load order's
             // range, mods of other groups out of sight among them, and a drag moved them all
-            // (the user, 2026-10-27)
             var mods = groupView ? GroupShown().Where(x => x.Group == m.Group).ToList() : Seen().ToList();
             var keys = Keyboard.Modifiers;
             if ((keys & ModifierKeys.Shift) != 0 && selectedId != null)
@@ -6461,7 +6450,7 @@ namespace QuickDeploy
         /// <summary>The row whose details are shown, moved by something other than a click on
         /// the list: the chevron, a drag, a download, a jump to a mod with an update. A row taken
         /// up this way is not part of a group that was picked before it, and leaving the group
-        /// behind it would show three rows marked and act on two (the user, 2026-10-25).</summary>
+        /// behind it would show three rows marked and act on two.</summary>
         void Current(string id)
         {
             if (id != null && !picked.Contains(id)) picked.Clear();
@@ -6471,7 +6460,7 @@ namespace QuickDeploy
         /// <summary>The mods taken together, in load order, when this one is among them.</summary>
         /// <summary>The mods an action on m acts on: the ones taken with it, else m alone. In the
         /// groups only those of m's own column, and shown: a drag must never move mods out of
-        /// sight (the user, 2026-10-27: other groups' mods were moved into the one dropped on).</summary>
+        /// sight (other groups' mods were moved into the one dropped on).</summary>
         List<ModRow> Taken(ModRow m)
         {
             if (picked.Count <= 1 || !picked.Contains(m.Id)) return new List<ModRow> { m };
@@ -6491,7 +6480,7 @@ namespace QuickDeploy
         // ---------------------------------------------------------------- dragging a row
 
         // While a row is dragged it follows the pointer: the row itself stays where it is,
-        // dimmed, and its picture is carried on DragLayer (the user, 2026-10-24: the row has
+        // dimmed, and its picture is carried on DragLayer (the row has
         // to follow the pointer, not jump only once the button is let go). The mouse is this
         // window's meanwhile, so no OLE drag runs and dropping files in still works.
         Border dragRow;          // the row being dragged
@@ -6522,7 +6511,7 @@ namespace QuickDeploy
             ground.A = 0xFF;
             var inside = new Grid();
             inside.Children.Add(new Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Fill });
-            // several carried: how many, on the picture's top edge, over no text (the user, 2026-10-25)
+            // several carried: how many, on the picture's top edge, over no text
             if (dragBlock.Count > 1)
                 inside.Children.Add(new Border
                 {
@@ -6552,7 +6541,7 @@ namespace QuickDeploy
             dragFrom = null;
             dragRow = row;
             dragMod = m;
-            // a row of the mods taken together carries all of them (the user, 2026-10-25)
+            // a row of the mods taken together carries all of them
             dragBlock = Taken(m);
             grabY = inRow;
             ghost = Ghost(row);
@@ -6648,8 +6637,8 @@ namespace QuickDeploy
         static string rowTarget;
         static Dictionary<string, string> rowStates;
 
-        /// <summary>A row's state. On a plugin's target, the target's own in the official game's words
-        /// (the user, 2026-11-12: "改成和原版一致"): 硬链接 / 复制 as its plugin placed it, 已转换 when
+        /// <summary>A row's state. On a plugin's target, the target's own in the official game's words:
+        /// 硬链接 / 复制 as its plugin placed it, 已转换 when
         /// the conversion wrote its files, 待部署 when a deploy would place it again, 未部署 when off.</summary>
         static (string, string) StatusText(ModRow m)
         {
@@ -6688,7 +6677,7 @@ namespace QuickDeploy
                 box.Children.Add(new TextBlock { Text = Texts.Get("no_options"), FontSize = 12, Foreground = B("Muted") });
                 return box;
             }
-            // each group folds under its heading (issue 20, 2026-11-10: a mod with many groups,
+            // each group folds under its heading (issue 20: a mod with many groups,
             // BAR - Better Aim Reticles, was one long page); with more than FoldAbove groups they
             // start folded, and "expand all" / "collapse all" is over them
             var parts = m.Options.Select((o, k) => (o, k)).Where(x => x.o.Subs.Count == 0).ToList();
@@ -6717,7 +6706,7 @@ namespace QuickDeploy
             // a heading that folds what follows it: the chevron and the name are what is clicked
             // (the switch keeps its own click); folded, it says what is chosen. fill makes the
             // cards, the first time the group is shown unfolded: a folded group makes none (issue
-            // 21, 2026-11-11: Better Aim Reticles' 758 options were all made, and each picture's
+            // 21: Better Aim Reticles' 758 options were all made, and each picture's
             // file looked at, on every drawing of the mod's row, folded or not)
             void Foldable(string key, DockPanel head, FrameworkElement title, TextBlock chosen, Action fill, params UIElement[] body)
             {
@@ -6794,7 +6783,7 @@ namespace QuickDeploy
                         string sref = (oi + 1) + "." + (j + 1);
                         cards.Children.Add(Card(sub.Name, sub.Icon, sub.Files, sub.Bytes, sub.Enabled, sub.Description, sub.Clashes, () =>
                         {
-                            // one of a kind: the sub-options replace the same resources (the user, 2026-10-27)
+                            // one of a kind: the sub-options replace the same resources
                             bool was = sub.Enabled;
                             if (!was)
                                 Change(m.Id, c => { for (int k = 0; k < c.Options[oi].Subs.Count; k++) c.Options[oi].Subs[k].Enabled = k == sj; },
@@ -6866,8 +6855,7 @@ namespace QuickDeploy
             if (!(optionFolds.TryGetValue(mod, out var v) && v is Dictionary<string, object> mf)) optionFolds[mod] = mf = new Dictionary<string, object>();
             mf[key] = fold;
             // written once the clicks stop, not inside each one: the file was read and written on
-            // the window's thread in every click, which a busy disk holds up (the user, 2026-11-20:
-            // a fold sometimes took two or three seconds)
+            // the window's thread in every click, which a busy disk holds up
             if (foldsSave == null)
             {
                 foldsSave = new DispatcherTimer(DispatcherPriority.ContextIdle) { Interval = TimeSpan.FromMilliseconds(800) };
@@ -6899,8 +6887,7 @@ namespace QuickDeploy
             Width = 10, Height = 10, Stretch = Stretch.None, RenderTransformOrigin = new Point(0.3, 0.5), RenderTransform = new RotateTransform(90),
         };
 
-        /// <summary>clashes: the enabled mods it conflicts with, said on the card before it is chosen
-        /// (the user, 2026-11-03).</summary>
+        /// <summary>clashes: the enabled mods it conflicts with, said on the card before it is chosen.</summary>
         Button Card(string name, string icon, int files, long bytes, bool on, string description, List<string> clashes, Action act)
         {
             // a picture when the mod has one; else only the words, all of them (the name and
@@ -6969,7 +6956,7 @@ namespace QuickDeploy
             var title = Selectable.Text(m.Name, 22);
             title.FontWeight = FontWeights.Bold;
             names.Children.Add(title);
-            // a name the player gave it: the one it came with is kept beneath (the user, 2026-10-24)
+            // a name the player gave it: the one it came with is kept beneath
             if (m.SiteAuthor != null)
             {
                 var by = Selectable.Text(Texts.F("by_author", m.SiteAuthor), 12, "Muted");
@@ -7020,7 +7007,7 @@ namespace QuickDeploy
                 man.Children.Add(dt);
             }
             else man.Children.Add(new TextBlock { Text = desc, Foreground = B(descColour), TextWrapping = TextWrapping.Wrap, LineHeight = 21, Margin = new Thickness(0, 12, 0, 0) });
-            // the whole of it in the details window (the user, 2026-11-06), with the changes
+            // the whole of it in the details window, with the changes
             if (longDesc) man.Children.Add(MoreButton(m));
             if (m.Error != null)
             {
@@ -7060,19 +7047,19 @@ namespace QuickDeploy
                 Grid.SetColumn(v, 1);
                 facts.Children.Add(v);
             }
-            // a loader has no place in the list (it goes last) and no options (the user, 2026-10-26)
+            // a loader has no place in the list (it goes last) and no options
             if (m.Loader) { }
             else if (st.ProfilesOn && !m.InProfile) Fact("d_order", Texts.Get("pf_outside"));
             else Fact("d_order", Texts.F("d_order_v", Num(m), st.ProfilesOn ? st.Mods.Count(x => x.InProfile && !x.Loader && !ForElsewhere(x)) : st.Mods.Count(x => !x.Loader && !ForElsewhere(x))), true);
             if (!m.Loader) Fact("d_opts", m.Options.Count > 0 ? m.Chosen + " / " + m.Choices : "—");
             if (!m.Loader && st.Groups.Count > 0)
                 Fact("d_group", m.Group != null ? string.Join(" › ", PathTo(m.Group).Select(x => x.Name)) : Texts.Get("g_top"));
-            // what it replaces, by game item (the user, 2026-11-03)
+            // what it replaces, by game item
             if (m.Replaces.Count > 0) Fact("d_replaces", ItemsLabel(m.Replaces));
             Fact("d_folder", m.Path, true, true);
             {
                 // remove from the library, and open the folder. A row that does not fit wraps onto
-                // the next line rather than cutting off the first button (the user, 2026-10-26); each
+                // the next line rather than cutting off the first button; each
                 // button keeps 8 px on its left, which the panel's -8 takes back at the line's start
                 int r = facts.RowDefinitions.Count;
                 facts.RowDefinitions.Add(new RowDefinition());
@@ -7098,14 +7085,13 @@ namespace QuickDeploy
             Detail.Children.Add(facts);
             // where the list cannot open a mod's options in place (the groups, the conflicts) they are
             // chosen in the preview (Space), not here: a long list of them kept the details scrolling
-            // (the user, 2026-10-27)
             if (!OrderShown && m.Options.Count > 0)
             {
                 var choose = new Button { Content = Texts.Get("pv_open"), Style = (Style)FindResource("Ghost"), MinHeight = 36, Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
                 choose.Click += (s, e) => { if (preview == null) OpenPreview(); else preview.Activate(); };
                 Detail.Children.Add(choose);
             }
-            // its scripts: what starts them, and whether they will run (the user, 2026-10-26);
+            // its scripts: what starts them, and whether they will run;
             // before its updates, which matter less than whether it runs at all
             var luaCard = LuaCard(m);
             if (luaCard != null) Detail.Children.Add(luaCard);
@@ -7162,7 +7148,7 @@ namespace QuickDeploy
                 else if (c.Same) box.Children.Add(Small(Texts.Get("same_tip"), new Thickness(0, 6, 0, 0)));
                 else
                 {
-                    // the one in effect shown at once, and chosen here by a click (the user, 2026-10-27:
+                    // the one in effect shown at once, and chosen here by a click (otherwise
                     // it took a button and a window to see it)
                     var ids = c.Mods.Select(n => st.Mods.FirstOrDefault(x => x.Name == n)?.Id).Where(id => id != null).ToList();
                     var winner = st.Mods.FirstOrDefault(x => x.Name == c.Winner)?.Id;
@@ -7174,7 +7160,7 @@ namespace QuickDeploy
                     }
                     else box.Children.Add(Small(Texts.F("clash_win", c.Winner), new Thickness(0, 6, 0, 0)));
                 }
-                // which resources (the user, 2026-10-25), one line for each kind of them
+                // which resources, one line for each kind of them
                 var list = ResourceLines(c, 8, 13, "Ink", true);
                 list.Margin = new Thickness(0, 10, 0, 0);
                 if (list.Children.Count > 0) box.Children.Add(list);
@@ -7196,7 +7182,7 @@ namespace QuickDeploy
                 dp.Children.Add(new TextBlock { Text = Texts.Get(key), FontSize = 12, Foreground = B("Muted") });
                 dep.Children.Add(dp);
             }
-            // only what the cards above do not say (the user, 2026-10-26: no repeats): how it sits in
+            // only what the cards above do not say (no repeats): how it sits in
             // the game while deployed; off, or waiting for a deploy, the card above says so. The
             // number of its files is at the top of the details
             bool deployed = m.Enabled && m.Changes == 0 && m.Files.Count > 0;
@@ -7264,7 +7250,7 @@ namespace QuickDeploy
             Key(B("Ink"), null, Texts.Get("c_write"), written + " · " + Texts.Size(write));
             box.Children.Add(legend);
             // the bar and its key say enough: the written and reused totals and the list of files
-            // went (the user, 2026-11-03)
+            // went
             return box;
         }
 
@@ -7315,8 +7301,8 @@ namespace QuickDeploy
         }
 
         /// <summary>A picture as the list shows it, on any thread: its small copy in thumbs        /// when there is one, else the picture itself, decoded to 256 px and its small copy kept.
-        /// 24 pictures took 345 ms of the list's first drawing (the user, 2026-10-26: the start
-        /// was slow); their small copies are a few kilobytes each.</summary>
+        /// Decoding the full pictures slowed the list's first drawing; their small copies are a
+        /// few kilobytes each.</summary>
         static ImageSource Decode(string file, DateTime written)
         {
             string thumb;
@@ -7411,12 +7397,12 @@ namespace QuickDeploy
                 it.Click += (s, e) => act();
                 menu.Items.Add(it);
             }
-            // several mods taken at once: what can be done to all of them (the user, 2026-10-24)
+            // several mods taken at once: what can be done to all of them
             var many = Taken(m);
             if (many.Count > 1)
             {
                 // only the switch that does something: all on, Turn off alone; all off, Turn on alone
-                // (the user, 2026-10-27: the menu had grown long)
+                // (the menu had grown long)
                 if (many.Any(x => !x.Enabled))
                 {
                     var on = new MenuItem { Header = Texts.F("many_on", many.Count) };
@@ -7460,7 +7446,7 @@ namespace QuickDeploy
                     RunMany(many.Select(x => new[] { "remove", x.Id }).ToList());
                 };
                 menu.Items.Add(gone);
-                // the files themselves, last and in red (the user, 2026-10-25): the same question
+                // the files themselves, last and in red: the same question
                 // and the same deletion as the ticked mods on the storage page
                 var del = new MenuItem { Header = Texts.F("many_delete", many.Count), Foreground = B("Red") };
                 del.Click += (s, e) =>
@@ -7471,9 +7457,8 @@ namespace QuickDeploy
                 menu.Items.Add(del);
                 return menu;
             }
-            // opening the folder and matching the source are on the mod's own page (the user,
-            // 2026-10-24: the menu had grown too long); removing and deleting are here too, as for
-            // several mods (the user, 2026-10-27)
+            // opening the folder and matching the source are on the mod's own page (the menu had
+            // grown too long); removing and deleting are here too, as for several mods
             ProfileItems(menu, Taken(m));
             Item("rename", () => RenameMod(m));
             menu.Items.Add(TagMenu(m));
@@ -7500,7 +7485,7 @@ namespace QuickDeploy
 
 /// <summary>The labels, as a menu of its own: every label there is, lit when the mods taken
         /// all carry it, and a line at the end to make a new one. A list of them in a question was
-        /// no good with ten of them (the user, 2026-10-24).</summary>
+        /// no good with ten of them.</summary>
         MenuItem TagMenu(ModRow m)
         {
             var many = Taken(m);
@@ -7572,8 +7557,8 @@ namespace QuickDeploy
         void Updates_Click(object sender, RoutedEventArgs e) => CheckAll(false);
 
         /// <summary>The last check's results at once (kept from the window before), then, when the
-        /// check at start is on and due (once a day), every mod checked in the background (the
-        /// user, 2026-11-04). It waits a few seconds, so the first read of the library and the
+        /// check at start is on and due (once a day), every mod checked in the background. It
+        /// waits a few seconds, so the first read of the library and the
         /// pictures go first; the window is usable throughout.</summary>
         async void ModUpdatesAtStart()
         {
@@ -7675,11 +7660,11 @@ namespace QuickDeploy
         // the mods whose own check is running: their row says so meanwhile
         readonly HashSet<string> checkingOne = new HashSet<string>();
 
-        // the mods updated while this window has been open: their mark is a tick (the user,
-        // 2026-10-24), which the next check takes away again
+        // the mods updated while this window has been open: their mark is a tick,
+        // which the next check takes away again
         readonly HashSet<string> updated = new HashSet<string>();
 
-        /// <summary>One mod checked on its own channel, from its own row (the user, 2026-10-24).
+        /// <summary>One mod checked on its own channel, from its own row.
         /// The row says "checking", then keeps the answer; the window stays usable and the other
         /// rows keep theirs. What came back is said in the footer, not in a window to close.</summary>
         async void CheckOne(ModRow m)
@@ -7720,8 +7705,8 @@ namespace QuickDeploy
             if (st != null) { RenderNav(); RenderList(); RenderDetail(); }
         }
 
-        /// <summary>The library after its archives' fingerprints are asked about (Fingerprints; the
-        /// user, 2026-11-04): the MD5s taken and Nexus Mods asked outside the queue, the answers put
+        /// <summary>The library after its archives' fingerprints are asked about (Fingerprints):
+        /// the MD5s taken and Nexus Mods asked outside the queue, the answers put
         /// in inside it. lib: the library as read (null: read now); onlyId: one mod's own check. Also
         /// how many mods learnt their source; the window reads the state again when any did.</summary>
         async Task<(Library Lib, int Known)> Fingerprinted(Library lib, string onlyId)
@@ -7790,14 +7775,14 @@ namespace QuickDeploy
                 box.Children.Add(dp);
             }
             // no source: the sentence below says so. The installed version is at the top of the
-            // details, so it is not said again here (the user, 2026-10-26: no repeats)
+            // details, so it is not said again here
             if (m.Channel != null) Line("d_channel", m.Channel);
             // what the source's page said its newest was, when it was last asked: never the
-            // installed version, and only shown when it is not the same (the user, 2026-10-25)
+            // installed version, and only shown when it is not the same
             if (!string.IsNullOrWhiteSpace(m.SiteVersion) &&
                 !string.Equals((m.SiteVersion ?? "").TrimStart('v', 'V'), (m.ShownVersion ?? "").TrimStart('v', 'V'), StringComparison.OrdinalIgnoreCase))
                 Line("d_site_version", V(m.SiteVersion));
-            // the version kept for a rollback (Versions; the user, 2026-10-30)
+            // the version kept for a rollback (Versions)
             if (m.PrevPath != null)
                 Line("d_previous", (m.PrevVersion != null ? V(m.PrevVersion) : Texts.Get("up_none")) +
                                    (m.PrevKept > 0 ? "  ·  " + DateTimeOffset.FromUnixTimeSeconds(m.PrevKept).LocalDateTime.ToString("yyyy-MM-dd") : ""), m.PrevPath);
@@ -7838,7 +7823,7 @@ namespace QuickDeploy
             if (apply && u.Changes.Count > 0) box.Children.Add(ChangesList(u.Changes, m));
 
             // the buttons in two columns of the same width, the odd one last across both:
-            // a row of them wrapped into a ragged second line (the user, 2026-10-24)
+            // a row of them wrapped into a ragged second line
             var buttons = new List<Button>();
             var check = new Button
             {
@@ -7891,10 +7876,10 @@ namespace QuickDeploy
         }
 
         /// <summary>What each version since the installed one changed, as its author wrote it on
-        /// Nexus Mods (the user, 2026-11-04), newest first: the newest few, then how many more the
+        /// Nexus Mods, newest first: the newest few, then how many more the
         /// page has.</summary>
         /// <summary>What each version since the installed one changed, newest first. In the details
-        /// pane at most five lines of it (the user, 2026-11-06: many versions saved up made it very
+        /// pane at most five lines of it (many versions saved up made it very
         /// long), the rest in the details window that more opens; there all of it.</summary>
         UIElement ChangesList(List<Change> changes, ModRow more = null)
         {
@@ -7945,7 +7930,7 @@ namespace QuickDeploy
         Window modTextWindow;
 
         /// <summary>The details window: the mod's whole description and, when there is an update,
-        /// everything each version since changed, scrolling when it is long (the user, 2026-11-06).
+        /// everything each version since changed, scrolling when it is long.
         /// The text selects and copies across lines.</summary>
         void ShowModText(ModRow m)
         {
@@ -8107,7 +8092,7 @@ namespace QuickDeploy
             url = url.Trim();
             if (url.Length == 0 || !url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) { Dialog.Tell(this, Texts.F("up_source_bad", url)); return; }
             // the address is kept, and then the site is asked what this mod is: a source typed
-            // in by hand should fill the rest in by itself (the user, 2026-10-24)
+            // in by hand should fill the rest in by itself
             SetThenMatch(m, url);
         }
 
@@ -8125,7 +8110,7 @@ namespace QuickDeploy
         }
 
         /// <summary>A mod matched against its source: the name, version, author, words and picture
-        /// the site has for it are filled in (the user, 2026-10-24, as a reference manager fills a
+        /// the site has for it are filled in (as a reference manager fills a
         /// paper in). The name it came with is kept and the details say it.</summary>
         async void MatchSource(ModRow m)
         {
@@ -8207,10 +8192,10 @@ namespace QuickDeploy
         /// <summary>A filter's menu stays open while choices are taken, so several can be lit at
         /// once. A menu is a window of its own, though, and while it is open the wheel goes to
         /// it wherever the pointer is: the list would not scroll anywhere until something was
-        /// clicked to dismiss it (the user, 2026-10-25). So a turn of the wheel from outside closes
+        /// clicked to dismiss it. So a turn of the wheel from outside closes
         /// it and scrolls the page on show instead of being spent on the menu. The pointer
         /// leaving it does not close it: a menu stays open until a choice, a click outside or Esc
-        /// (the user, 2026-10-25: closing on leave is not how menus behave).
+        /// (closing on leave is not how menus behave).
         ///
         /// The handlers go on that window's own root, not on the menu: with the mouse held by
         /// the menu, an event never reaches a child of the element that holds it. Only for menus
@@ -8264,20 +8249,20 @@ namespace QuickDeploy
         const int WheelHoldMs = 250;
 
         /// <summary>The wheel the way browsers have it, for a list with a scroll of its own inside
-        /// a scrolling page (the user, 2026-10-25). A ScrollViewer keeps every turn of the wheel,
+        /// a scrolling page. A ScrollViewer keeps every turn of the wheel,
         /// even with nothing to scroll, so the tags page never moved with the pointer over its
         /// add list, at the list's end or with no scroll bar on it at all. Now a turn goes to the
         /// innermost scroll under the pointer that can still move that way, and stays with it
         /// until the wheel rests for WheelRestMs. A list that reaches its end holds the wheel for
         /// WheelHoldMs, so a flick past its end does not throw the page; a wheel still turning
         /// after that moves the page at once. Holding until the wheel rested kept the page still
-        /// for as long as the wheel turned, 4 to 10 seconds (the user, 2026-10-25).</summary>
+        /// for as long as the wheel turned.</summary>
         void Wheel(object sender, MouseWheelEventArgs e)
         {
             if (!e.Handled && e.Delta != 0 && Keyboard.Modifiers == ModifierKeys.Shift && GroupScroll.IsVisible &&
                 e.OriginalSource is Visual sv && GroupScroll.IsAncestorOf(sv))
             {
-                // the groups' columns sideways with Shift, as browsers do (the user, 2026-10-27)
+                // the groups' columns sideways with Shift, as browsers do
                 GroupScroll.ScrollToHorizontalOffset(GroupScroll.HorizontalOffset - e.Delta);
                 e.Handled = true;
                 return;
@@ -8286,7 +8271,7 @@ namespace QuickDeploy
             var from = e.OriginalSource as DependencyObject;
             var scrolls = Scrolls(from).ToList();
             // the jump button floats over the list, outside its scroll: a wheel on it turns the
-            // list still (the user, 2026-10-27: the wheel stopped with the pointer on the button)
+            // list still (otherwise the wheel stopped with the pointer on the button)
             if (flingLayer != null && from is Visual v && flingLayer.IsAncestorOf(v)) scrolls = Scrolls(List).ToList();
             bool fresh = unchecked(e.Timestamp - wheelLast) > WheelRestMs || wheelTarget == null ||
                          !wheelTarget.IsVisible || !scrolls.Contains(wheelTarget);
@@ -8294,7 +8279,7 @@ namespace QuickDeploy
             var innermost = scrolls.FirstOrDefault(v => CanMove(v, e.Delta));
             if (fresh) { wheelTarget = innermost; wheelMoved = e.Timestamp; }
             // the page brought a list under a pointer that stayed put: the list takes the wheel at
-            // once, not when the wheel rests (the user, 2026-10-25: it took a long while)
+            // once, not when the wheel rests
             else if (innermost != null && innermost != wheelTarget && scrolls.IndexOf(innermost) < scrolls.IndexOf(wheelTarget))
             { wheelTarget = innermost; wheelMoved = e.Timestamp; }
             if (wheelTarget == null) return;                    // nothing here moves that way
@@ -8318,8 +8303,8 @@ namespace QuickDeploy
         // ------------------------------------------------------------ a fast wheel on the list
 
         /// <summary>The wheel turned fast on the list, this many notches (120 each) in one direction
-        /// within FlingWindowMs: a button by the pointer goes to the top or the end (the user,
-        /// 2026-10-26: the buttons over the list are far from the pointer).</summary>
+        /// within FlingWindowMs: a button by the pointer goes to the top or the end (the
+        /// buttons over the list are far from the pointer).</summary>
         const int FlingWindowMs = 700, FlingDelta = 5 * 120, FlingRestMs = 1500;
         readonly List<(int At, int Delta)> flingTurns = new List<(int, int)>();
         Canvas flingLayer;
@@ -8425,7 +8410,7 @@ namespace QuickDeploy
 
         /// <summary>Whether a click on the button that opens a menu is the one that just closed that
         /// menu: the press outside closes it, then the same click opened it again, so it flashed
-        /// instead of going (the user, 2026-10-25). A second click on the button closes its menu.</summary>
+        /// instead of going. A second click on the button closes its menu.</summary>
         bool JustClosed(UIElement button) =>
             ReferenceEquals(closedFor, button) && unchecked(Environment.TickCount - closedAt) < 300;
 
@@ -8447,7 +8432,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The choices in a filter's menu, nothing else: a line above them when they
-        /// follow another group, and each one lit while it is taken (the user, 2026-10-24).</summary>
+        /// follow another group, and each one lit while it is taken.</summary>
         void Group(ContextMenu menu, bool line, HashSet<string> set, List<(string Key, string Name, int N)> items)
         {
             if (line) menu.Items.Add(new Separator());
@@ -8466,8 +8451,7 @@ namespace QuickDeploy
 
         /// <summary>The labels in their menu. A click takes a label: a mod carrying any taken one
         /// is shown. Alt+click leaves a label out instead: a mod carrying it is not shown, drawn
-        /// in faded hazard stripes (the user, 2026-10-25: Alt+click on Probe hides every Probe
-        /// mod). One label is taken, left out or neither. A line at the bottom says how.</summary>
+        /// in faded hazard stripes (Alt+click on a label hides every mod that carries it). One label is taken, left out or neither. A line at the bottom says how.</summary>
         void TagGroup(ContextMenu menu, List<(string Name, int N)> items)
         {
             foreach (var (name, n) in items)
@@ -8497,7 +8481,7 @@ namespace QuickDeploy
                 };
                 menu.Items.Add(it);
             }
-            // the line that says how: an explaining line, gone with the others (the user, 2026-10-25)
+            // the line that says how: an explaining line, gone with the others
             if (Texts.Hints)
             {
                 menu.Items.Add(new Separator());
@@ -8680,7 +8664,7 @@ namespace QuickDeploy
             var args = new List<string> { "tag-order" };
             args.AddRange(order);
             // shown at once from what it implies, saved in the background, as the load order's
-            // drag (the user, 2026-11-14: the list stood still a second or two after the drop)
+            // drag (otherwise the list stood still after the drop)
             var rest = st.Tags.Where(t => !order.Contains(t, StringComparer.CurrentCultureIgnoreCase)).ToList();
             st.Tags = order.Concat(rest).ToList();
             st.TagsOrdered = true;
@@ -8705,13 +8689,12 @@ namespace QuickDeploy
         bool tagAuto;
 
         /// <summary>The labels page: every label with how many mods carry it, and under the chosen
-        /// one every mod in the library with a tick for whether it carries it (the user,
-        /// 2026-10-24: a whole page for the labels, after storage).</summary>
+        /// one every mod in the library with a tick for whether it carries it.</summary>
         // the two boxes the page types into, kept across renders so typing is not interrupted
         TextBox tagFind, tagHunt;
         /// <summary>The mods ticked in the add box, so a label goes onto many at once, and
         /// whether that box leaves out the mods that already carry a label of the player's
-        /// (the user's tester, 2026-10-25: labelling mod by mod is too slow).</summary>
+        /// (labelling mod by mod is too slow).</summary>
         /// <summary>The folders of old versions ticked on the storage page.</summary>
         readonly HashSet<string> oldPick = new HashSet<string>();
         readonly HashSet<string> tagPick = new HashSet<string>();
@@ -8854,7 +8837,7 @@ namespace QuickDeploy
             HookTagDrag(leftHost);
 
             // the name goes in the box, the button makes it: a box that only searched was taken
-            // for the name every time (the user, 2026-10-24). There are never enough labels to
+            // for the name every time. There are never enough labels to
             // need searching anyway
             var tools = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var make = new Button { Content = Texts.Get("tag_new"), Style = (Style)FindResource("Ghost"), MinHeight = 36, Margin = new Thickness(8, 0, 0, 0) };
@@ -8903,7 +8886,7 @@ namespace QuickDeploy
                     dp.Children.Add(mark);
                 }
                 // the colour has to be said: a button with a plain template of its own does not
-                // take the window's ink (the user, 2026-10-24)
+                // take the window's ink
                 dp.Children.Add(new TextBlock
                 {
                     Text = name, FontWeight = FontWeights.SemiBold, Foreground = B(off ? "Muted" : "Ink"),
@@ -8913,7 +8896,7 @@ namespace QuickDeploy
                 b.Content = edge;
                 var mineName = name;
                 b.Click += (s, e) => { tagSel = mineName; tagAuto = isAuto; RenderTags(); };
-                // my labels are put in order by dragging them (the user, 2026-11-14); a press
+                // my labels are put in order by dragging them; a press
                 // that does not move is still a click
                 if (!isAuto && mineShown.Count > 1)
                 {
@@ -9040,8 +9023,8 @@ namespace QuickDeploy
             var only = new Button { Content = Texts.Get("tag_only"), Style = (Style)FindResource("Ghost"), MinHeight = 34, Margin = new Thickness(8, 0, 0, 0), ToolTip = Texts.F("tag_only_tip", members.Count) };
             only.Click += (s, e) =>
             {
-                // the mods under the label turned on; the rest are left as they are (the user,
-                // 2026-10-24: nobody turns a part of their mods on and everything else off)
+                // the mods under the label turned on; the rest are left as they are (nobody
+                // turns a part of their mods on and everything else off)
                 foreach (var m in members.Where(x => !x.Enabled)) Change(m.Id, c => c.Enabled = true, "enable", m.Id);
                 tagDone = Texts.F("tag_only_done", tagSel, members.Count);
                 RenderTags();
@@ -9069,7 +9052,7 @@ namespace QuickDeploy
                 if (!tagAuto)
                 {
                     // a drawn cross, centred on the row: the text "✕" sat higher than the name beside
-                    // it (the user, 2026-11-04), as it was cut in the search field
+                    // it, as it was cut in the search field
                     var cross = new Path
                     {
                         Data = Geometry.Parse("M0,0 L9,9 M9,0 L0,9"), Stroke = B("Muted"), StrokeThickness = 1.5,
@@ -9154,7 +9137,7 @@ namespace QuickDeploy
             foot.Children.Add(rest);
             foot.Children.Add(new TextBlock
             {
-                // what was just done stays; the line that explains labels is an explaining line (the user, 2026-10-25)
+                // what was just done stays; the line that explains labels is an explaining line
                 Text = tagDone ?? (Texts.Hints ? Texts.Get("tag_foot") : ""), FontSize = 12, Foreground = B(tagDone != null ? "Blue" : "Muted"),
                 TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
             });
@@ -9162,7 +9145,7 @@ namespace QuickDeploy
         }
 
         /// <summary>The mods that do not carry the label yet: every one of them, each with a tick,
-        /// so a label goes onto many in one call (the user's tester, 2026-10-25: a box that showed
+        /// so a label goes onto many in one call (a box that showed
         /// six of them made labelling a library too slow).</summary>
         void FillTagHits()
         {
@@ -9197,7 +9180,7 @@ namespace QuickDeploy
             put.Click += (s, e) => TagThese(st.Mods.Where(m => tagPick.Contains(m.Id) && !Carries(m, label, false)).ToList(), label);
             DockPanel.SetDock(put, Dock.Right);
             foot.Children.Add(put);
-            // one tick for all of them, as in the mod list (the user, 2026-10-25)
+            // one tick for all of them, as in the mod list
             var every = new CheckBox
             {
                 Style = (Style)FindResource("Tick"), IsChecked = hits.All(m => tagPick.Contains(m.Id)), VerticalAlignment = VerticalAlignment.Center,
@@ -9299,8 +9282,7 @@ namespace QuickDeploy
             All = true,
         });
 
-        /// <summary>The settings page (the user, 2026-10-24; a page, not a window, since
-        /// 2026-10-27) in two tabs (the user, 2026-11-01: it had become a muddle): General, the
+        /// <summary>The settings page (a page, not a window) in two tabs: General, the
         /// interface and how mods are managed; About and diagnostics, this program's version and
         /// updates, the problem report, its log, who made it.</summary>
         void RenderSettings()
@@ -9396,7 +9378,7 @@ namespace QuickDeploy
             body.Children.Add(fline);
             body.Children.Add(Small(Texts.Get("set_fling_note"), new Thickness(0, 8, 0, 0)));
 
-            // the plugin tabs open again at the next start (PluginTabs.cs; the user, 2026-11-26)
+            // the plugin tabs open again at the next start (PluginTabs.cs)
             body.Children.Add(Label("set_reopen_tabs", new Thickness(0, 20, 0, 6)));
             var rtSw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = ReopenTabsOn, VerticalAlignment = VerticalAlignment.Center };
             var rtLine = new StackPanel { Orientation = Orientation.Horizontal };
@@ -9411,7 +9393,7 @@ namespace QuickDeploy
             body.Children.Add(Small(Texts.Get("set_reopen_tabs_note"), new Thickness(0, 8, 0, 0)));
 
             body.Children.Add(Group("set_group_mods"));
-            // profiles: a switch of their own (the user, 2026-10-25)
+            // profiles: a switch of their own
             body.Children.Add(Label("set_profiles", new Thickness(0, 20, 0, 6)));
             var pfSw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = st?.ProfilesOn == true, VerticalAlignment = VerticalAlignment.Center };
             var pfLine = new StackPanel { Orientation = Orientation.Horizontal };
@@ -9426,7 +9408,7 @@ namespace QuickDeploy
             body.Children.Add(pfLine);
             body.Children.Add(Small(Texts.Get("set_profiles_note"), new Thickness(0, 8, 0, 0)));
 
-            // script mods keep the version they had, for a rollback (the user, 2026-10-30)
+            // script mods keep the version they had, for a rollback
             body.Children.Add(Label("set_keep", new Thickness(0, 20, 0, 6)));
             var kpSw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = st?.KeepPrevious == true, VerticalAlignment = VerticalAlignment.Center };
             var kpLine = new StackPanel { Orientation = Orientation.Horizontal };
@@ -9440,7 +9422,7 @@ namespace QuickDeploy
             body.Children.Add(kpLine);
             body.Children.Add(Small(Texts.Get("set_keep_note"), new Thickness(0, 8, 0, 0)));
 
-            // every mod checked when the window opens, once a day (the user, 2026-11-04)
+            // every mod checked when the window opens, once a day
             body.Children.Add(Label("set_mod_updates", new Thickness(0, 20, 0, 6)));
             var muSw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = Updates.AtStart, VerticalAlignment = VerticalAlignment.Center };
             var muLine = new StackPanel { Orientation = Orientation.Horizontal };
@@ -9479,11 +9461,11 @@ namespace QuickDeploy
             body.Children.Add(Small(Texts.Get("set_autostart_note"), new Thickness(0, 8, 0, 0)));
 
             // About and diagnostics, built only when it is the tab on show: built behind General every
-            // time, its log made General as slow to open as itself (the user, 2026-11-06)
+            // time, its log made General as slow to open as itself
             if (settingsTab != "about") return;
             body = about;
 
-            // this program's own updates (the user, 2026-10-25)
+            // this program's own updates
             body.Children.Add(Label("set_update", new Thickness(0, 20, 0, 6)));
             body.Children.Add(new TextBlock
             {
@@ -9515,7 +9497,7 @@ namespace QuickDeploy
                 var btns = new StackPanel { Orientation = Orientation.Horizontal };
                 if (u.Newer && !string.IsNullOrEmpty(u.Page))
                 {
-                    // the update in place (the user, 2026-11-26); the download page stays in the notes window
+                    // the update in place; the download page stays in the notes window
                     var install = new Button { Content = Texts.Get(installing ? "self_installing" : "self_install"), Style = (Style)FindResource("Primary"), MinHeight = 36, Margin = new Thickness(0, 0, 8, 0), IsEnabled = !installing };
                     install.Click += (s, e2) => InstallUpdate(u, this, on => FillUpdate());
                     btns.Children.Add(install);
@@ -9552,31 +9534,30 @@ namespace QuickDeploy
             body.Children.Add(autoLine);
             body.Children.Add(Small(Texts.Get(SelfUpdate.Official ? "self_auto_note_official" : "self_auto_note_dev"), new Thickness(0, 8, 0, 0)));
 
-            // a problem report to send with a question (the user, 2026-10-29: one click, here); its
-            // window uploads it, or saves it for the player to send (ReportDialog, 2026-11-03)
+            // a problem report to send with a question (one click, here); its
+            // window uploads it, or saves it for the player to send (ReportDialog)
             body.Children.Add(Label("set_report", new Thickness(0, 20, 0, 6)));
             body.Children.Add(Small(Texts.Get("report_note"), new Thickness(0, 0, 0, 10)));
             var make = new Button { Content = Texts.Get("report_do"), Style = (Style)FindResource("Ghost"), MinHeight = 36, HorizontalAlignment = HorizontalAlignment.Left };
             make.Click += (s, e2) => OpenReportDialog();
             body.Children.Add(make);
 
-            // the manager's own log (the user, 2026-11-01): what it was asked to do and how that ended
+            // the manager's own log: what it was asked to do and how that ended
             var managerLogHead = Label("set_log", new Thickness(0, 20, 0, 6));
             body.Children.Add(managerLogHead);
             if (Texts.Hints) body.Children.Add(Small(Texts.Get("set_log_note"), new Thickness(0, 0, 0, 10)));
             var mlog = ManagerLogView();
             mlog.Box = new StackPanel { MinHeight = 120 };
             body.Children.Add(mlog.Box);
-            // the log once the tab is on screen: laying out its few hundred lines took a fifth of a
-            // second, and the tab waited for it (the user, 2026-11-06)
+            // the log once the tab is on screen: laying out its few hundred lines is slow, and the
+            // tab waited for it
             var logBox = mlog.Box;
             Dispatcher.BeginInvoke(new Action(() => { if (mlog.Box == logBox && logBox.IsVisible) RenderLog(mlog); }), DispatcherPriority.Background);
 
             // who made it, and where it comes from (last)
             body.Children.Add(Label("set_about", new Thickness(0, 20, 0, 6)));
             // which library this window is reading. Two windows on two libraries look exactly
-            // alike, and one of them is then showing a library nobody else has (the user,
-            // 2026-10-25)
+            // alike, and one of them is then showing a library nobody else has
             body.Children.Add(new TextBlock
             {
                 Text = Cli.LibraryFile, FontFamily = Mono, FontSize = 11, Foreground = B("Muted"),
@@ -9587,17 +9568,17 @@ namespace QuickDeploy
         }
 
         /// <summary>The mods of a conflict as lines: picture, name, the one that wins now marked
-        /// (tagKey). A click on a line shows that mod in the details, on or off (the user,
-        /// 2026-11-03: the details panel is there for it); the button on another enabled line
+        /// (tagKey). A click on a line shows that mod in the details, on or off (the details
+        /// panel is there for it); the button on another enabled line
         /// (pointed at, or chosen) makes it win: it moves just after the last of the others in the
         /// load order (the last one wins); the others keep their places. inGame: whose copy the
         /// game has now (the last deploy); when a choice has not been deployed yet, that one keeps
         /// tagKey and its solid frame, and the one chosen is framed in dashes and marked "in effect
-        /// after deploy" (the user, 2026-11-03: a click must change the view itself).</summary>
+        /// after deploy" (a click must change the view itself).</summary>
         UIElement WinnerRows(List<string> ids, string now, string tagKey, string inGame = null, bool switches = false, Func<ModRow, UIElement> below = null, bool choose = true)
         {
             // by name, not in the load order: a click moved the mod, and the rows swapped places
-            // under the pointer; what is in effect is what they are for (the user, 2026-11-03)
+            // under the pointer; what is in effect is what they are for
             var mods = ids.Select(id => st.Mods.FirstOrDefault(x => x.Id == id)).Where(x => x != null)
                           .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id, StringComparer.Ordinal).ToList();
             var key = string.Join("|", ids.OrderBy(x => x, StringComparer.Ordinal));
@@ -9627,7 +9608,7 @@ namespace QuickDeploy
                     line.Children.Add(sw);
                 }
                 var pic = Picture(x.Icon, GlyphMod, 28, off ? "Muted" : "Blue", 18);
-                // its picture opens its preview, as in the groups and the order (the user, 2026-11-06)
+                // its picture opens its preview, as in the groups and the order
                 PictureOpensPreview(pic, x);
                 pic.Opacity = off ? 0.55 : 1;
                 DockPanel.SetDock(pic, Dock.Left);
@@ -9690,7 +9671,7 @@ namespace QuickDeploy
                     {
                         // drawn at once, and kept until a state read that began after the move
                         // finished: a read already on its way when the button was clicked has the
-                        // old winner, and the frame jumped back to it for a moment (the user, 2026-11-03)
+                        // old winner, and the frame jumped back to it for a moment
                         picksNow[key] = (id, null);
                         var last = mods.Where(o => o.Id != id && o.Enabled).OrderBy(o => o.Index).LastOrDefault();
                         if (last != null && mods.First(o => o.Id == id).Index < last.Index)
@@ -9758,7 +9739,7 @@ namespace QuickDeploy
         {
             bool items = r.Of != null && r.Of.Count > 0;
             // "Helmet O-3 Free Spirit" from the name list names the same as the game item, whose
-            // category is in the window's language: the item then (the user, 2026-11-03)
+            // category is in the window's language: the item then
             if (r.Name != null && items && r.Of.Any(o => r.Name.IndexOf(o.Name, StringComparison.OrdinalIgnoreCase) >= 0)) return ItemsLabel(r.Of);
             return r.Name ?? (items ? ItemsLabel(r.Of) : null);
         }
@@ -9766,7 +9747,7 @@ namespace QuickDeploy
         /// <summary>A conflict's resources, one line for each kind of them (Clash.Groups): the type,
         /// how many when more than one, then the name or the game item ("模型 ×16 · 护甲：O-3 Free
         /// Spirit"); with ids, the kinds with no name by their first id. Then how many are not
-        /// shown. The same words were listed once a resource (the user, 2026-11-03).</summary>
+        /// shown. The same words were listed once a resource.</summary>
         StackPanel ResourceLines(Clash c, int lines, double size, string colour, bool ids)
         {
             var list = new StackPanel();
@@ -9806,7 +9787,7 @@ namespace QuickDeploy
         }
 
         /// <summary>Where the list was left, so a library that grows at the end does not have to
-        /// be scrolled down again on every start (the user, 2026-10-25). Kept in gui.json, taken
+        /// be scrolled down again on every start. Kept in gui.json, taken
         /// up once the first list has been drawn and only while nothing is filtered or
         /// searched.</summary>
         void SaveWhere()
@@ -9815,7 +9796,7 @@ namespace QuickDeploy
             {
                 var d = Store.Load("gui.json");
                 d["list_offset"] = (long)Math.Round(ListScroll.VerticalOffset);
-                // the filter and the labels as they were left (the user, 2026-10-26: probes left
+                // the filter and the labels as they were left (probes left
                 // out, or static assets only, should stay so)
                 List<object> Of(IEnumerable<string> set) => set.Cast<object>().ToList();
                 d["filters"] = new Dictionary<string, object>
@@ -10015,7 +9996,7 @@ namespace QuickDeploy
         }
 
         /// <summary>While mods are dragged over the list: what dropping them would do, over
-        /// the whole list, so there is no doubt that it takes them (the user, 2026-10-24).</summary>
+        /// the whole list, so there is no doubt that it takes them.</summary>
         void List_DragOver(object sender, DragEventArgs e)
         {
             var many = Dropped(e.Data);
@@ -10046,8 +10027,7 @@ namespace QuickDeploy
         }
 
         /// <summary>HD2QD_DROP_TEST=PATH (pictures only): 3 s after the start, that file or folder
-        /// dropped on the list, the way a drop does it (MDL3's one-click install for the video, the
-        /// user 2026-11-01).</summary>
+        /// dropped on the list, the way a drop does it.</summary>
         void DropTest()
         {
             var path = Environment.GetEnvironmentVariable("HD2QD_DROP_TEST");
@@ -10057,7 +10037,7 @@ namespace QuickDeploy
             {
                 t.Stop();
                 // HD2QD_DROP_AFTER_CHECK: the prerequisite check opened and left for the mod list
-                // first (the user, 2026-11-30: a drop asked nothing after that)
+                // first (a drop asked nothing after that)
                 if (Environment.GetEnvironmentVariable("HD2QD_DROP_AFTER_CHECK") != null) { ShowCheck(); ShowPage("deploy"); }
                 await DropPaths(new List<string> { path });
             };

@@ -9,7 +9,7 @@ using Xunit;
 namespace Hd2Mod.Tests
 {
     /// <summary>The window's words are one file per language (gui\QuickDeploy\Lang\&lt;tag&gt;.json;
-    /// the user, 2026-11-03: never English-and-Chinese pairs). English has every word the code
+    /// never English-and-Chinese pairs). English has every word the code
     /// asks for by name; another language has only words English has, and names itself.</summary>
     public class LanguageFiles
     {
@@ -49,7 +49,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A line break inside a word is written \n: our own reader took a raw one, a strict
-        /// JSON reader refuses the whole file (2026-11-28: two words had one for a day).</summary>
+        /// JSON reader refuses the whole file (for example, two words had one).</summary>
         [Fact]
         public void No_word_holds_a_raw_control_character()
         {

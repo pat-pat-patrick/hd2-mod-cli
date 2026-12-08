@@ -7,8 +7,8 @@ using Xunit;
 
 namespace Hd2Mod.Tests
 {
-    /// <summary>An old mod with no manifest.json and its patch files in several folders (the user,
-    /// 2026-11-04): its folders become options (FolderLayout), variants a choice, parts each on.</summary>
+    /// <summary>An old mod with no manifest.json and its patch files in several folders:
+    /// its folders become options (FolderLayout), variants a choice, parts each on.</summary>
     public class FolderLayouts : Fixture
     {
         static List<ManifestOption> Options() => Manifest.Of(Library.Load().Mods.Single()).Options;
@@ -66,7 +66,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>Parts for different armours that each carry the same shared mesh (the same
-        /// bytes) are still parts (a player's Bunny Body_Common, 2026-11-04: as variants, only the
+        /// bytes) are still parts (Bunny Body_Common: as variants, only the
         /// first armour got the body). Must live: two options, both on. Must die: the same shared
         /// resource with other bytes makes them variants.</summary>
         [Fact]

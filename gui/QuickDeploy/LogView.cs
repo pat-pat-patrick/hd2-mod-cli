@@ -10,7 +10,7 @@ using Hd2Mod;
 namespace QuickDeploy
 {
     /// <summary>One place a log is shown (LoaderLogs): the Lua loaders page shows the loaders'
-    /// logs, the settings page the manager's own (the user, 2026-11-01). Which log and file,
+    /// logs, the settings page the manager's own. Which log and file,
     /// the levels, the session, the search are each view's own.</summary>
     class LogView
     {
@@ -160,8 +160,8 @@ namespace QuickDeploy
             };
             // one read-only document, a paragraph a line: it selects and copies across lines by itself,
             // Ctrl+C or the menu, each line with its time and level. A text box for each part of each
-            // line made 1,200 of them and the settings' tab took most of a second to show (the user,
-            // 2026-11-06); a table of them took longer still (1.8 s for 400 lines, measured). The
+            // line made 1,200 of them and the settings' tab took most of a second to show;
+            // a table of them took longer still. The
             // columns are the mono font's, padded; a long line wraps under its own words
             var doc = new System.Windows.Documents.FlowDocument
             {

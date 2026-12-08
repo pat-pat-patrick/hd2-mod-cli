@@ -169,7 +169,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The creator's choice is the issuer's manifest: with none, even someone else's
-        /// segments on disk are not checked or sent (2026-11-19).</summary>
+        /// segments on disk are not checked or sent.</summary>
         [Fact]
         public void NothingIsCheckedWhenTheIssuerPublishesNoManifest()
         {
@@ -181,8 +181,8 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A licensed mod is checked whatever its hd2_license.json says of "integrity":
-        /// deleting that line took it out of the check while the mod still worked (the user,
-        /// 2026-11-19). A folder with no issuer or key is no licensed mod.</summary>
+        /// deleting that line took it out of the check while the mod still worked.
+        /// A folder with no issuer or key is no licensed mod.</summary>
         [Fact]
         public void TheIntegrityLineInTheModDoesNotDecide()
         {
@@ -211,7 +211,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>A member's own sealed (C1) claim holds only ciphertext between sessions: it is
-        /// checked against sealed_hash and is not reported. Before (2026-11-19 audit) every honest C1
+        /// checked against sealed_hash and is not reported. Before, every honest C1
         /// member read as "incomplete", and a copied claim was never "someone else's".</summary>
         [Fact]
         public void OurSealedClaimIsNotReportedAndSomeoneElsesIsWithItsReceipt()
@@ -230,7 +230,7 @@ namespace Hd2Mod.Tests
 
         /// <summary>The manifest is found by the licence's segments id; one signed for another Guid
         /// than manifest.json names means the Guid was edited, which used to make the lookup miss
-        /// and the check go quiet (2026-11-19 audit).</summary>
+        /// and the check go quiet.</summary>
         [Fact]
         public void AnEditedGuidIsAPackage()
         {
@@ -240,7 +240,7 @@ namespace Hd2Mod.Tests
             Assert.Single(Integrity.Scan(new[] { mod }, env), f => f.Kind == "package");
         }
 
-        /// <summary>A last-sent time still to come does not silence a mod (2026-11-19 audit).</summary>
+        /// <summary>A last-sent time still to come does not silence a mod.</summary>
         [Fact]
         public void ASentTimeStillToComeDoesNotThrottle()
         {
@@ -252,7 +252,7 @@ namespace Hd2Mod.Tests
         }
 
         /// <summary>The issuer and key are read as the members' plugin reads them: a key padded with
-        /// zeros or spaces, which still claims there, is still checked here (2026-11-19 audit).</summary>
+        /// zeros or spaces, which still claims there, is still checked here.</summary>
         [Fact]
         public void APaddedKeyIsStillALicensedMod()
         {
@@ -273,7 +273,7 @@ namespace Hd2Mod.Tests
             finally { try { System.IO.Directory.Delete(root, true); } catch { } }
         }
 
-        /// <summary>(2026-11-25) A cached manifest without the mod's version is fetched again at
+        /// <summary>A cached manifest without the mod's version is fetched again at
         /// once, not a day later: a player who took the creator's new release within a day of the
         /// last fetch was reported as an unknown package. A version still missing after that is
         /// asked for again at most every 10 minutes.</summary>
@@ -410,7 +410,7 @@ namespace Hd2Mod.Tests
                          Integrity.DryRun(new List<Integrity.Finding>()));
         }
 
-        /// <summary>(11-19) The version comes from hd2_license.json "segments".version when the mod
+        /// <summary>The version comes from hd2_license.json "segments".version when the mod
         /// declares it, since a published package's manifest Name carries no version; else from
         /// the Name. A malformed declaration (it names a folder) skips the mod, never falls back.</summary>
         [Fact]

@@ -5,12 +5,12 @@ using System.Text;
 namespace Hd2Mod
 {
     /// <summary>Whether a script compiles on the game's Lua: plain PUC Lua 5.1 since the
-    /// 2026-10-20 update, no LuaJIT (the user, 2026-10-26: say before a deploy which mods the
+    /// 2026-10-20 update, no LuaJIT (to say before a deploy which mods the
     /// game cannot run). The lexer and the parser follow PUC Lua 5.1's own llex.c and lparser.c,
     /// rule for rule, so a script is refused here exactly where the game's loadstring refuses
     /// its syntax: goto and labels, LuaJIT's 64-bit numbers (0x...ull), the 5.2+ operators, a
     /// call split from its function by a line break, nested [[ ]], and the rest. Compared with
-    /// PUC 5.1.5 itself on the scripts of the user's library and on thousands of altered
+    /// PUC 5.1.5 itself on real mods' scripts and on thousands of altered
     /// scripts (tests/lua_syntax_vs_puc.py). The parser's own limits are checked as 5.1 checks
     /// them (200 local variables and 60 upvalues a function, 200 levels of nesting); the code
     /// generator's (250 registers: "function or expression too complex") are not, and the

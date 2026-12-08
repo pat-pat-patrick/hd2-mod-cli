@@ -32,6 +32,11 @@ namespace Hd2Mod
         /// <summary>For comes from the mod's manifest ("Targets"), not the player: set on every
         /// load (Targets.Declare), never saved; the window shows no choice for it.</summary>
         public bool ForDeclared;
+        /// <summary>For was picked by the player for a mod made for both games (the for command),
+        /// not given by its manifest, by a plugin's claim, by adding it as a target's build, or by a
+        /// pair: a target's plugin then makes it ready for that target as it would any mod, where a
+        /// build made for the target goes in as it is.</summary>
+        public bool ForChosen;
         /// <summary>The name the mod came with, kept from the first time it was renamed by hand
         /// (null while Name is still that name).</summary>
         public string RealName;
@@ -54,7 +59,7 @@ namespace Hd2Mod
         public string Group;
         /// <summary>The mod's options as the manager it came from describes them, for a folder
         /// with no manifest.json of its own: Echelon keeps its copy as numbered set folders, so
-        /// the options only exist in its list (the user, 2026-10-24).</summary>
+        /// the options only exist in its list.</summary>
         public List<ManifestOption> Layout = new List<ManifestOption>();
         /// <summary>What the manager it came from says about it, for a folder with no
         /// manifest.json of its own to say it, else null.</summary>
@@ -70,13 +75,13 @@ namespace Hd2Mod
         /// an update check says "skipped" for that one and "update" again for a newer one.</summary>
         public string Skip;
         /// <summary>The mod this translation pack was turned off with, else null: turning that mod
-        /// on again turns the pack on again (the user, 2026-10-30).</summary>
+        /// on again turns the pack on again.</summary>
         public string OffWith;
         /// <summary>The MD5 of the archive it was added from, else null: Nexus Mods knows a file by it
         /// (Fingerprints).</summary>
         public string ArchiveMd5;
         /// <summary>The manifest Guids of the mods it was installed for, by their install lists
-        /// (Recipes; the user, 2026-11-28: as a package manager marks what it pulled in): once none
+        /// (Recipes; as a package manager marks what it pulled in): once none
         /// of the library needs it any more, it is offered for removal with them (Recipes.Orphans).
         /// Empty for a mod the player added.</summary>
         public List<string> InstalledFor = new List<string>();
@@ -117,7 +122,7 @@ namespace Hd2Mod
     {
         public List<Mod> Mods = new List<Mod>();
         /// <summary>The player's labels, kept whether or not a mod carries one: a label made
-        /// before its mods are chosen has to outlive the window (the user, 2026-10-24).</summary>
+        /// before its mods are chosen has to outlive the window.</summary>
         public List<string> Tags = new List<string>();
         /// <summary>Tags is in the player's own order (tag-order, a drag on the labels page): shown
         /// so everywhere. Until the player orders them, the most used come first.</summary>
@@ -190,6 +195,7 @@ namespace Hd2Mod
                 mod.OffWith = Json.Str(m, "off_with");
                 mod.For = Json.Str(m, "for") is string f && f.Length > 0 ? f : null;
                 mod.Pair = Json.Str(m, "pair");
+                mod.ForChosen = Json.Bool(m, "for_chosen");
                 mod.ArchiveMd5 = Json.Str(m, "archive_md5");
                 mod.InstalledFor = Json.List(m, "installed_for").OfType<string>().ToList();
                 var pv = Json.Obj(m, "previous");
@@ -311,6 +317,7 @@ namespace Hd2Mod
                 if (m.OffWith != null) entry["off_with"] = m.OffWith;
                 if (m.For != null) entry["for"] = m.For;
                 if (m.Pair != null) entry["pair"] = m.Pair;
+                if (m.ForChosen && m.For != null) entry["for_chosen"] = true;
                 if (m.ArchiveMd5 != null) entry["archive_md5"] = m.ArchiveMd5;
                 if (m.InstalledFor.Count > 0) entry["installed_for"] = m.InstalledFor.Cast<object>().ToList();
                 if (m.Previous != null)
@@ -404,7 +411,7 @@ namespace Hd2Mod
                 ["subs"] = o.Subs.Select(s => (object)new Dictionary<string, object> { ["name"] = s.Name, ["enabled"] = s.Enabled }).ToList(),
             }).ToList();
 
-        // -- the library as a deploy took it (the user, 2026-11-04: a button to undo every change
+        // -- the library as a deploy took it (for a button to undo every change
         //    made since the last deploy) --
 
         /// <summary>What decides a deploy, as the deploy record keeps it (deployed.json "library"):
@@ -505,7 +512,7 @@ namespace Hd2Mod
         public bool FolderOptions;
         public List<ManifestOption> Options = new List<ManifestOption>();
         /// <summary>The games the author made it for: "Targets" in manifest.json, ["Official"],
-        /// ["HellForge"] or both (the user, 2026-11-15: a mod that says so needs no choice in the
+        /// ["HellForge"] or both (a mod that says so needs no choice in the
         /// window). Deploy-target ids, lower case ("official", "hellforge"); null when the manifest
         /// says nothing (then the player chooses, Mod.For).</summary>
         public List<string> Targets;
@@ -513,8 +520,8 @@ namespace Hd2Mod
         /// folder (LuaMods.GameFolder). A problem report takes their ends (Report.ModLogs);
         /// a name that is not a plain .log or .txt file name there is left out (LogName).</summary>
         public List<string> Logs = new List<string>();
-        /// <summary>What the mod needs installed beside it: "Requires" in manifest.json (the user,
-        /// 2026-11-28: dependencies as a package manager has them). Each one is another mod, known
+        /// <summary>What the mod needs installed beside it: "Requires" in manifest.json (dependencies
+        /// as a package manager has them). Each one is another mod, known
         /// by its Guid and found in a GitHub repository's releases, or an official plugin by its
         /// file; read as written, checked where it is used (Recipes.PlanFor).</summary>
         public List<Requirement> Requires = new List<Requirement>();
@@ -564,8 +571,8 @@ namespace Hd2Mod
             };
         }
 
-        // each manifest.json read once while it is unchanged: the 65 of a library took 57 ms of
-        // every state read (the user, 2026-10-26). What is kept is the parsed text, never a
+        // each manifest.json read once while it is unchanged, not again on
+        // every state read. What is kept is the parsed text, never a
         // Manifest, which a caller may change
         static readonly Dictionary<string, (string Stamp, object Raw, string Error)> parsed =
             new Dictionary<string, (string, object, string)>(StringComparer.OrdinalIgnoreCase);
@@ -693,7 +700,7 @@ namespace Hd2Mod
                 foreach (var x in s.Subs) subs[x.Name] = x.Enabled;
                 if (d.Subs.Any(x => subs.ContainsKey(x.Name)))
                     foreach (var x in d.Subs) x.Enabled = subs.TryGetValue(x.Name, out var on) && on;
-                // one sub-option at most: they replace the same resources (the user, 2026-10-27);
+                // one sub-option at most: they replace the same resources;
                 // a choice of several, saved by an older window's Ctrl+click, keeps its first
                 bool first = true;
                 foreach (var x in d.Subs.Where(x => x.Enabled)) { if (!first) x.Enabled = false; first = false; }

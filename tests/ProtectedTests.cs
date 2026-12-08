@@ -153,7 +153,7 @@ namespace Hd2Mod.Tests
             Assert.DoesNotContain(Deploy.Plan(Library.Load()), w => w.Mod == "Prot");
 
             // the official list names the license plugin for hd2_license.json: still said once
-            // (the user, 2026-11-30: "需要会员授权插件" and "需要“会员授权”插件" side by side)
+            // (for example, "需要会员授权插件" and "需要“会员授权”插件" side by side)
             PluginFiles.OfficialJson = () => @"{""format"": 1, ""plugins"": [{""file"": ""HD2QD.License.dll"", ""title"": ""Member licenses"",
                 ""repository"": ""someone/license"", ""api"": 2, ""wanted_by_file"": ""hd2_license.json"", ""versions"": []}]}";
             Assert.Equal("protected_no_plugin", Json.Str(Notes(Row("Prot")).Single(), "key"));
@@ -175,7 +175,7 @@ namespace Hd2Mod.Tests
             Cli("add", Plain("One", A + ".patch_0", "one"));
             var said = Cli("deploy");
             Assert.Contains("left out, loads only in a game launched from the manager: Prot", said);
-            Assert.DoesNotContain("not ready", said);     // by design, not a mod that failed (the user, 2026-11-23)
+            Assert.DoesNotContain("not ready", said);     // by design, not a mod that failed
             Assert.Equal("one", Body(A + ".patch_0"));
             Assert.Equal("protected_session", Json.Str(Notes(Row("Prot")).Single(), "key"));
             Assert.False(Directory.Exists(StagedOf("Prot")));     // a deploy's prepare leaves session mods alone
