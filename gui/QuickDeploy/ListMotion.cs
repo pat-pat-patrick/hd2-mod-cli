@@ -153,7 +153,7 @@ namespace QuickDeploy
             // its page, or nothing -- the folder is then the only copy
             var left = Ops.LeftAfterDelete(m.Source, m.Path);
             var key = left == "archive" ? "delete_ask" : left == "page" ? "delete_ask_page" : "delete_ask_only";
-            if (!DependentsAgree(m.Id, "dep_delete_ask", "delete_btn")) return;
+            if (!DependentsAgree(m.Id, "dep_delete_ask", "delete_btn", out _)) return;
             if (!Dialog.AskDanger(this, Texts.F(key, m.Name, m.Path), Texts.Get("delete_btn"))) return;
             DeleteNow(m);
         }
@@ -176,7 +176,7 @@ namespace QuickDeploy
         /// the list at once, the command behind it, as a delete is.</summary>
         async void RemoveFromLibrary(ModRow m)
         {
-            if (!DependentsAgree(m.Id, "dep_remove_ask", "remove_btn")) return;
+            if (!DependentsAgree(m.Id, "dep_remove_ask", "remove_btn", out _)) return;
             if (!Dialog.Ask(this, Texts.F("remove_ask", m.Name), Texts.Get("remove_btn"))) return;
             await Gone(m, false, null, new[] { "remove", m.Id });
             OfferOrphans(m.Name, false);
@@ -190,7 +190,8 @@ namespace QuickDeploy
         /// the command, in the background in order; a refusal is said and the read brings the row back.</summary>
         async Task Gone(ModRow m, bool strike, Func<string> work, string[] args)
         {
-            if (st == null || busy) return;
+            if (st == null) return;
+            if (BatchBusy) { SayBusy(); return; }   // confirmed, so said, not dropped in silence
             // four counted stages from the click, as a switch has: the strike or fade and the
             // row taken away, the command, the state read it starts and that read's drawing.
             // Every line says which mod is going and how.

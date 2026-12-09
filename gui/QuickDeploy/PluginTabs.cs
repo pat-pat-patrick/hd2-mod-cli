@@ -375,6 +375,7 @@ namespace QuickDeploy
         /// control inside a plugin that uses the key itself (its own tabs) has it first.</summary>
         void TabKeys(object sender, KeyEventArgs e)
         {
+            if (batching) return;   // the held work must stay on show; a command of the window's leaves the pages free
             if (e.Handled || (Keyboard.Modifiers & ModifierKeys.Control) == 0 || tabs.Count == 0) return;
             if (e.Key == Key.W && TabOf(shownPage) is PluginTab t) { CloseTab(t); e.Handled = true; }
             else if (e.Key == Key.Tab)

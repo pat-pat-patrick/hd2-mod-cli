@@ -131,7 +131,7 @@
         </Grid>
       </Border>
 
-      <Grid>
+      <Grid x:Name="WorkArea">
       <Grid x:Name="Body">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="232"/>

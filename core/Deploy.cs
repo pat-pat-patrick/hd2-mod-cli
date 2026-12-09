@@ -383,12 +383,16 @@ namespace Hd2Mod
 
         static string Data(string game) => Paths.Join(game, "data");
 
-        public static Diff Compute(Library lib, string game, bool verify = false, Dictionary<string, string> errors = null)
+        /// <summary>The diff. check: (done, all, phase), phase 0 the planned files looked at,
+        /// phase 1 the pending files matched.</summary>
+        public static Diff Compute(Library lib, string game, bool verify = false, Dictionary<string, string> errors = null,
+                                   Action<int, int, int> check = null)
         {
-            using (Loaders.Pass()) return ComputeNow(lib, game, verify, errors);
+            using (Loaders.Pass()) return ComputeNow(lib, game, verify, errors, check);
         }
 
-        static Diff ComputeNow(Library lib, string game, bool verify, Dictionary<string, string> errors)
+        static Diff ComputeNow(Library lib, string game, bool verify, Dictionary<string, string> errors,
+                               Action<int, int, int> check)
         {
             var data = Data(game);
             var d = new Diff { All = Plan(lib, errors) };
@@ -397,11 +401,14 @@ namespace Hd2Mod
             var byName = new HashSet<string>(d.All.Select(w => w.Name));
 
             var todo = new List<Wanted>();
+            int all = d.All.Count, seen = 0;
+            check?.Invoke(0, all, 0);
             foreach (var w in d.All)
             {
                 var p = Paths.Join(data, w.Name);
                 if (onDisk.Contains(w.Name) && Holds(p, w.Src, Record(record, w.Name), verify)) d.Keep.Add(w);
                 else todo.Add(w);
+                check?.Invoke(++seen, all, 0);
             }
             // files on disk that are not where they are wanted: candidates to move instead of
             // rewrite, when one holds the same bytes (looked for among those of the same size)
@@ -427,6 +434,8 @@ namespace Hd2Mod
                 l.Add(f);
             }
             var taken = new HashSet<string>();
+            int matching = todo.Count, matched = 0;
+            check?.Invoke(0, matching, 1);
             foreach (var w in todo)
             {
                 string found = null;
@@ -443,6 +452,7 @@ namespace Hd2Mod
                     d.Moves.Add((found, w.Name));
                 }
                 else d.Writes.Add(w);
+                check?.Invoke(++matched, matching, 1);
             }
             var movedFrom = new HashSet<string>(d.Moves.Select(m => m.From));
             d.Deletes = spare.Where(f => !movedFrom.Contains(f) && !byName.Contains(f)).ToList();
@@ -459,20 +469,23 @@ namespace Hd2Mod
             return r;
         }
 
+        /// <summary>A deploy. check: (done, all, phase), where phase 0 counts the planned files
+        /// looked at and phase 1 the pending files matched; progress counts the files written.</summary>
         public static DeployResult Run(Library lib, string game, bool dryRun = false, bool copy = false, bool verify = false,
-                                       Action<string> log = null, Action<int, int> progress = null)
+                                       Action<string> log = null, Action<int, int> progress = null,
+                                       Action<int, int, int> check = null)
         {
             // one read of the library: each protected mod's plugin asked once (Protected.Of)
-            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log, progress);
+            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log, progress, check);
         }
 
         static DeployResult RunNow(Library lib, string game, bool dryRun, bool copy, bool verify, Action<string> log,
-                                   Action<int, int> progress)
+                                   Action<int, int> progress, Action<int, int, int> check)
         {
             var data = Data(game);
             Diff d;
             Loaders.ReadAll = true;               // every archive read: a helper is not left out
-            try { d = Compute(lib, game, verify); }
+            try { d = Compute(lib, game, verify, null, check); }
             finally { Loaders.ReadAll = false; }
             var r = new DeployResult { Kept = d.Kept, Moved = d.Moves.Count, Written = d.Writes.Count, Deleted = d.Deleted, Files = d.All.Count };
             var held = Protected.Withheld(lib);
@@ -497,7 +510,8 @@ namespace Hd2Mod
             {
             // every file the deploy touches, in the order it touches them: the count a progress
             // line can show is the real work, not the pending number the last read guessed
-            int work = d.Deletes.Count + d.Replaced.Count + d.Moves.Count + d.Writes.Count;
+            // a move is two touches (through a temp name), so it counts as two
+            int work = d.Deletes.Count + d.Replaced.Count + 2 * d.Moves.Count + d.Writes.Count;
             int touched = 0;
             void Touch() { progress?.Invoke(++touched, work); }
             progress?.Invoke(0, work);

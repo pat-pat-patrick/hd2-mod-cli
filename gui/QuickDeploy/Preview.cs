@@ -44,6 +44,7 @@ namespace QuickDeploy
         {
             if (e.Key == Key.Escape && preview != null && !e.Handled) { preview.Close(); e.Handled = true; return; }
             if (e.Key != Key.Space || e.Handled || Keyboard.Modifiers != ModifierKeys.None) return;
+            if (busy || batching) return;       // a held window has no preview to open (the batch's controls must not lie)
             if (Body.Visibility != Visibility.Visible || gDragging || dragRow != null || st == null) return;
             if (Keyboard.FocusedElement is TextBox || Keyboard.FocusedElement is PasswordBox) return;
             if (st.Mods.All(m => m.Id != selectedId)) return;
@@ -102,12 +103,14 @@ namespace QuickDeploy
         /// <summary>The left button let go anywhere: on the picture pressed, its mod's preview opens,
         /// once the click has chosen the mod and been drawn (the order's line is a button, drawn anew
         /// by the click, and focus leaving it made the window active again, which closes the
-        /// preview). Not after a drag, nor when the pointer left the picture first.</summary>
+        /// preview). Not after a drag, nor when the pointer left the picture first, nor while the
+        /// window is held (the release can come after a batch started, as Space's guard does).</summary>
         void PictureReleased()
         {
             var (pic, m) = picDown;
             picDown = (null, null);
             if (pic == null || gDragging || dragRow != null || !pic.IsVisible) return;
+            if (busy || batching) return;   // a held window has no preview to open, as Space (a release can come after a batch started)
             var at = PointerOn(pic);
             if (at.X < 0 || at.Y < 0 || at.X >= pic.ActualWidth || at.Y >= pic.ActualHeight) return;
             Dispatcher.BeginInvoke(new Action(() =>

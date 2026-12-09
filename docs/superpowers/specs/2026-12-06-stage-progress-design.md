@@ -1,7 +1,7 @@
 # Stage Progress for HD2QD Operations — Design
 
 Date: 2026-12-06
-Status: proposed; no implementation yet.
+Status: implemented in this uncommitted change (not shipped); the deploy's check passes and the weighted file stage are in the working tree.
 
 ## Intent and why
 
@@ -11,7 +11,7 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 
 - Give each of the five operations a fixed, visible stage list.
 - Fill the band by completed stages; footer says "已完成 i/N · 业务内容".
-- Stages may be weighted: the deploy's own file writes take 5/8 of the bar (1/8, 5/8, 1/8, 1/8), and the deploy reports its real file count inside that stage so the bar moves while files are written.
+- Stages may be weighted: the deploy's own work takes 5/8 of the bar (1/8, 5/8, 1/8, 1/8). Inside that stage the first half follows the diff's two real passes (planned files checked, pending files matched) and the second half follows the file writes, so the bar moves through the long checking work before the files land.
 - Use real file/mod counts where they exist (add batch, delete batch); never invent a work percentage from unequal stages.
 - Keep the existing band geometry, 300ms threshold, 250ms gap and 200ms fade.
 - Keep downloads, update checks and move packages on their existing real-share fill.
@@ -20,20 +20,21 @@ Deploy, plugin deploy target (部署目标), add, remove and enable/disable can 
 
 - No fake percentage or remaining time for stages with unequal duration.
 - No new progress for automatic background work.
-- No core rewrite of deploy into file-level progress in this change; that remains a later enhancement.
+- No invented per-file pacing: a fast write burst is reported as it happens, not delayed to look slower.
 
 ## Approach chosen
 
 **A. Stage counter, stepped fill, stage text.**
 
 - `core/StageProgress.cs` is a pure state machine: `Begin(total)`, `Complete()`, `End()`, `Active`, `Done`, `Total`, `Share`.
-- `Share` is `Done / Total` (clamped); the band uses it as a stepped fill.
+- `Share` is the finished stages' weights over the whole (clamped, see `StageProgress.Share`); the band uses it as a stepped fill.
 - Footer text comes from `Texts.F("stage_line", Done, Total, businessDetail)`; both languages get the key and the business-detail key.
 - Stage names are defined in the GUI, not core:
   - general: 准备, 执行命令, 读取状态, 渲染
   - add: 准备, 添加文件, 整理库
   - deploy: 准备, 部署文件, 读取状态, 渲染
   - plugin deploy target (部署目标): 解析插件, 插件部署, 读取状态, 渲染
+- The per-operation tables below name these internal steps, not language keys; the words a footer line shows come from the business-detail keys in the table above (the deploy's row 2 shows `stage_deploy_files`, which is a real key).
 - A known stage count is a real count (`i/N`), never presented as `%`.
 
 ## Footer content rule
@@ -46,7 +47,7 @@ The footer never shows only `i/N`. Every stage line has both the stage count and
 `{0}` is finished stages and `{1}` the total; `{2}` is the actual business detail for this step. The stage name is internal only and is not shown. Examples:
 
 - Toggle: `已完成 1/4 · 启用 Appearance` (or `停用 Appearance`).
-- Add: `已完成 1/4 · 添加 Cape 1.2 (1/2)`; the add stage includes the file name and the real file index/count.
+- Add: `已完成 1/3 · 添加 1 个文件 · 1/1：Cape 1.2`; every line names the batch and the file being added.
 - Remove/delete: `已完成 1/4 · 移除 Cape` (or `删除 Cape`).
 - Official deploy: `已完成 1/4 · 部署到游戏目录（N 个待部署文件）`; the count is the current pending file count, not an invented percentage.
 - Plugin deploy target (部署目标): `已完成 1/4 · 部署到 HellForge`; if the plugin sends a `host["progress"]` message, append that message after the target name.
@@ -59,23 +60,32 @@ Business-detail keys (both languages):
 |---|---|---|
 | `stage_action_on` | `Enabling {0}` | `启用 {0}` |
 | `stage_action_off` | `Disabling {0}` | `停用 {0}` |
-| `stage_adding` | `Adding {0} ({1}/{2})` | `添加 {0}（{1}/{2}）` |
+| `stage_many_on` | `Enabling {0} mods` | `启用 {0} 个` |
+| `stage_many_off` | `Disabling {0} mods` | `停用 {0} 个` |
+| `stage_many_adding` | `Adding {0} files` | `添加 {0} 个文件` |
+| `stage_many_adding_1` | `Adding {0} file` | (none: zh-CN does not pluralize, so it uses `stage_many_adding`) |
+| `stage_add_settle` | `Choosing what came in ({0} mods in the library)` | `整理新库并选中（库中 {0} 个 mod）` |
+| `stage_many_removing` | `Removing {0} mods` | `移除 {0} 个` |
+| `stage_many_deleting` | `Deleting {0} mods` | `删除 {0} 个` |
+| `stage_many_deleting_1` | `Deleting {0} mod` | (none: zh-CN does not pluralize, so it uses `stage_many_deleting`) |
+| `stage_many_tag` | `Tagging {0} mods` | `打标签 {0} 个` |
+| `stage_many_untag` | `Untagging {0} mods` | `去标签 {0} 个` |
+| `stage_many_item` | `{0}/{1}: {2}` | `{0}/{1}：{2}` |
 | `stage_removing` | `Removing {0}` | `移除 {0}` |
 | `stage_deleting` | `Deleting {0}` | `删除 {0}` |
 | `stage_deploy_game` | `Deploying to the game folder ({0} pending files)` | `部署到游戏目录（{0} 个待部署文件）` |
+| `stage_deploy_check` | `Checked {0} of {1} files` | `已检查 {0}/{1} 个文件` |
+| `stage_deploy_match` | `Matched {0} of {1} pending files` | `已比对 {0}/{1} 个待部署文件` |
+| `stage_deploy_files` | `{0} of {1} file operations` | `文件操作 {0}/{1}` |
 | `stage_deploy_target` | `Deploying to {0}` | `部署到 {0}` |
-| `stage_reading` | `Reading the library` | `读取库状态` |
-| `stage_drawing` | `Drawing the list` | `更新列表` |
-| `stage_preparing` | `Preparing the library` | `准备库` |
-| `stage_settling` | `Settling the new library` | `整理新库` |
 
 ## Operation stage lists
 
 ### Enable / disable / option / order (`Change`)
 
-Source: `gui/QuickDeploy/MainWindow.xaml.cs:3447`.
+Source: `gui/QuickDeploy/MainWindow.xaml.cs:4037`.
 
-| Step | Stage key | What completes it |
+| Step | Step name | What completes it |
 |---|---|---|
 | 1 | `stage_local` | local `st.Mods` change, `RenderList`/`RenderDetail` done |
 | 2 | `stage_command` | queued `enable`/`disable`/`set` command returns |
@@ -88,47 +98,55 @@ Total: 4. No per-file count.
 
 Source: `gui/QuickDeploy/ListMotion.cs:191`.
 
-| Step | Stage key | What completes it |
+| Step | Step name | What completes it |
 |---|---|---|
 | 1 | `stage_local` | strike/fade animation and local list removal done |
 | 2 | `stage_command` | `remove`/`DeleteNow` call returns |
 | 3 | `stage_state` | state read parsed |
 | 4 | `stage_render` | render done |
 
-Total: 4. A batch delete uses the same four stages for its single command. A confirm dialog always happens before the stage clock starts.
+Total: 4. A confirm dialog always happens before the stage clock starts. A ticked batch delete runs through `DeleteMany` and counts only three stages — the deploy and folder deletes, the state read, and the render — while the single remove/delete keeps four.
 
 ### Add (`DropPaths`)
 
-Source: `gui/QuickDeploy/MainWindow.xaml.cs:10479`.
+Source: `gui/QuickDeploy/MainWindow.xaml.cs:11441`.
 
 For N dropped/picked files:
 
-| Step | Stage key | What completes it |
+| Step | Step name | What completes it |
 |---|---|---|
 | 1 | `stage_prepare` | initial `Library.Load` and before-set built |
 | 2..N+1 | `stage_add` | each `Act(Cli.Run("add", p))` returns; N is known |
 | N+2 | `stage_settle` | post-add `Library.Load`, selection and `PlanAfterAdd`/`AdviseDrive` done |
 
-Total: N + 2. The footer additionally says "文件 i/N" for the add stage. This is a real item count, not a percent.
+Total: N + 2. Every line names the batch and the file being added:
+`stage_many_adding` + ` · ` + `stage_many_item` (`添加 3 个文件 · 2/3：Cape 1.2.zip`). This is a
+real file count, not a percent. A batch enable/disable/remove/delete names its mods the same
+way (`移除 8 个 · 3/8：HD2 Music`), each mod's own command being one step of the batch.
 
 ### Deploy (official)
 
-Source: `gui/QuickDeploy/MainWindow.xaml.cs:10282`, `core/Deploy.cs:462`.
+Source: `gui/QuickDeploy/MainWindow.xaml.cs:11189`, `core/Deploy.cs:474`.
 
-| Step | Stage key | What completes it |
+| Step | Step name | What completes it |
 |---|---|---|
 | 1 | `stage_prepare` | `Library.Load` and `Protected.Prepare` done |
-| 2 | `stage_deploy` | `Deploy.Run` returns |
+| 2 | `stage_deploy_files` | `Deploy.Run` returns |
 | 3 | `stage_state` | state read parsed |
 | 4 | `stage_render` | render done |
 
-Total: 4. `Deploy.Run` remains one stage in this change. Its plan already knows `Writes/Moves/Deletes` counts (`core/Deploy.cs:476`), so a later enhancement can expose file-level progress inside stage 2 without changing the stage contract.
+Total: 4. Stage 2 carries a real part share across its whole 5/8 length:
+
+- First half: `Deploy.Compute` reports its two passes — planned files checked (`stage_deploy_check`), then pending files matched (`stage_deploy_match`) — at 0..¼ and ¼..½ of the stage.
+- Second half: the writes report file operations (`stage_deploy_files`) at ½..1 of the stage.
+
+The diff's passes are real work with real counts; they are never relabelled as a percent. The write burst is not padded or slowed: if the files land in one frame, the band still moves with the preceding checks instead of sitting still and then jumping.
 
 ### Plugin deploy target (部署目标)
 
-Source: `gui/QuickDeploy/TargetView.cs:104`.
+Source: `gui/QuickDeploy/TargetView.cs:107`.
 
-| Step | Stage key | What completes it |
+| Step | Step name | What completes it |
 |---|---|---|
 | 1 | `stage_target` | plugin target resolved |
 | 2 | `stage_plugin` | `PluginTargets.Deploy` returns; `host["progress"]` text stays in the footer |

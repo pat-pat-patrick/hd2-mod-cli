@@ -56,7 +56,9 @@ namespace QuickDeploy
         /// <summary>then: what is done to the library after the switch, in the same save.</summary>
         async void SwitchTarget(string id, string title, Action<Library> then = null)
         {
-            if (busy || switchingTo != null) return;
+            if (switchingTo != null) return;
+            // a batch's own dialog asks this: only another command or a quick change is in the way
+            if (busy || waiting > 0) { SayBusy(); return; }
             Mark("switch target: clicked");
             switchingTo = id;
             switchingTitle = title;
@@ -117,7 +119,9 @@ namespace QuickDeploy
                 _ = Task.Run(() => harnessTargetDeploy(host));
                 return true;
             }
-            if (busy) return false;                 // Act would refuse at once, with no stages to end
+            // a quick change's tail would share this deploy's stage counter: wait it out (a moment)
+            for (int wait = 0; wait < 40 && (waiting > 0 || stages.Active) && !busy && !batching; wait++) await Task.Delay(50);
+            if (BatchBusy) { SayBusy(); return false; }   // still in hand: said, not spliced onto its stages
             int op = StageBegin(4);
             string where = Texts.F("stage_deploy_target", st?.TargetTitle ?? st?.Target ?? Texts.Get("target_official"));
             string pluginSaid = null;
@@ -304,7 +308,10 @@ namespace QuickDeploy
             }
             var profile = ProfileName(st.Profile ?? "");
             if (Dialog.Ask(this, Texts.F("add_dupe_outside", name, profile), Texts.F("pf_add", profile)))
-                _ = Act(() => Cli.Run("profile-add", m.Id), false);
+            {
+                if (busy || waiting > 0) SayBusy();   // said, not run under a command or quick change (the batch asking is not in the way)
+                else _ = Act(() => Cli.Run("profile-add", m.Id), false);
+            }
             return true;
         }
 

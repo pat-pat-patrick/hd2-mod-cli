@@ -95,6 +95,7 @@ namespace QuickDeploy
         /// another one asked), and the game deployed.</summary>
         async void RestoreMove(string file)
         {
+            if (BatchBusy) { SayBusy(); return; }   // a whole-library restore must not land inside a batch
             file = FirstPart(file);
             MovePack.Info info;
             try { info = MovePack.Read(file); }
@@ -116,6 +117,7 @@ namespace QuickDeploy
                 if (!Dialog.AskDanger(this, ask + "\n\n" + Texts.F("mv_restore_replace", have), Texts.Get("mv_restore_go"))) return;
             }
             else if (!Dialog.Ask(this, ask, Texts.Get("mv_restore_go"))) return;
+            if (BatchBusy) { SayBusy(); return; }   // asked before the question, asked again after it
 
             await BeginJob(Texts.Get("mv_job_restore"), "");
             JobStage("restore");

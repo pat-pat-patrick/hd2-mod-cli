@@ -240,6 +240,7 @@ namespace QuickDeploy
         {
             await fetchGate.WaitAsync();
             job = new Job { Title = title, Site = site, FromFind = fromFind };
+            keptLine = null;    // a new download: the last kept archive's line is not this job's news
             jobTicker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             jobTicker.Tick += (s, e) => { if (job?.Stage == "unpack") ShowJob(); };
             jobTicker.Start();
@@ -299,6 +300,9 @@ namespace QuickDeploy
                 await BeginJob(m.Name, member ? Texts.Get("site_members") : github ? "GitHub" : m.Channel ?? "");
                 string file = null, page = null, unpacked = null, withIt = null;
                 Mod mod = null;
+                // a batch writing the library would take this file in the middle of its own
+                // commands: the put is skipped and the download kept for the user (kept_archive)
+                bool kept = false;
                 try
                 {
                     var progress = JobProgress();
@@ -312,7 +316,10 @@ namespace QuickDeploy
                     if (r.Ok && member)
                     {
                         JobStage("add");
-                        r = await Queued(() => Cli.Call(() =>
+                        for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+                        // a member package has no folder: its archive is the kept mod (DownloadKeep)
+                        if (BatchBusy) { var keep = DownloadKeep.Of(file, null); Note(Texts.F("kept_archive", keep.Kept)); kept = true; }
+                        else r = await Queued(() => Cli.Call(() =>
                         {
                             MemberPackages.Put(m.Id, file);
                             mod = System.Linq.Enumerable.FirstOrDefault(Library.Load().Mods, x => x.Id == m.Id);
@@ -324,16 +331,30 @@ namespace QuickDeploy
                         JobStage("unpack");
                         r = await Task.Run(() => Cli.Call(() => { unpacked = Ops.SourceFolder(file, Store.Config()); return ""; }));
                     }
-                    if (r.Ok && !member)
+                    if (!kept && r.Ok && !member)
                     {
                         JobStage("add");
-                        r = await Queued(() => Cli.Call(() =>
+                        for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+                        if (BatchBusy)
+                        {
+                            // the folder is what was unpacked into the library: name it, not the zip, and
+                            // drop the zip so the kept mod is not held twice (`Ops.Unpack` reuses an
+                            // existing folder); DownloadKeep picks the folder and the drop when there is one
+                            var keep = DownloadKeep.Of(file, unpacked);
+                            Note(Texts.F("kept_archive", keep.Kept)); kept = true;
+                            if (keep.DropArchive)
+                            {
+                                try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                                file = null;
+                            }
+                        }
+                        else r = await Queued(() => Cli.Call(() =>
                         {
                             mod = github ? Updates.PutGitHub(m.Id, u, file, unpacked) : Sites.PutUpdate(m.Id, page, file, unpacked);
                             return Texts.F("up_done", mod.Name, u.Latest);
                         }));
                     }
-                    if (!Refused(r) && r.Ok)
+                    if (!kept && !Refused(r) && r.Ok)
                     {
                         lastDone = Texts.F("took", r.Out, Seconds(job.Clock.Elapsed.TotalSeconds));
                         updates.Remove(m.Id);
@@ -343,7 +364,7 @@ namespace QuickDeploy
                 }
                 finally
                 {
-                    if (file != null) try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                    if (file != null && !kept) try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                     EndJob();
                 }
                 // what the new version needs, updated with it once its own job has ended

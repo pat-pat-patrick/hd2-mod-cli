@@ -35,6 +35,20 @@ namespace QuickDeploy
         // true only while a user-triggered check runs: the automatic check at start must stay
         // silent, so it may not keep a work scope alive through its slow library/network steps
         bool userChecking;
+        // a batch of mods is running (several commands as one operation): no second batch and no
+        // single change may start over it, or they would share one stage counter and overwrite it
+        bool batching;
+        // every menu open now: a batch starting closes them all, as their items were built when the
+        // window was ready and would otherwise run a command under the batch (only a download's add
+        // can start a batch with no click of the user's)
+        static readonly List<ContextMenu> openMenus = new List<ContextMenu>();
+        static MainWindow()
+        {
+            EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent,
+                new RoutedEventHandler((s, e) => { var m = (ContextMenu)s; if (!openMenus.Contains(m)) openMenus.Add(m); }));
+            EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.ClosedEvent,
+                new RoutedEventHandler((s, e) => openMenus.Remove((ContextMenu)s)));
+        }
         // what was just done, for the bottom line: said by every state read in the next 10 s, so
         // the read the folder watcher starts after our own write does not put "pending" over it
         // at once
@@ -43,6 +57,18 @@ namespace QuickDeploy
         DateTime doneAt;
         // what the download under way is doing, while one is (NexusInstall)
         string fetchLine;
+        // a downloaded archive that was kept because the window was busy, said above the
+        // pending line so a deploy's own state read does not wipe it
+        string keptLine;
+        // when it was said: the line is news for DoneSeconds like a done line, then it goes,
+        // so it does not still claim the file is waiting once it has been added by hand
+        DateTime keptAt;
+        // the last word that must outlive the state read that follows it: a refusal, a partial drop,
+        // a delete's result. Shown by FootState for DoneSeconds, like keptLine
+        string noteLine; DateTime noteAt;
+        void Note(string text) { noteLine = text; noteAt = DateTime.Now; Foot(text, "Blue"); }
+        bool NoteFresh => noteLine != null && (DateTime.Now - noteAt).TotalSeconds < DeployGate.DoneSeconds;
+        void SayBusy() => Note(Texts.Get("batch_busy"));
         // HD2QD_CLICK_TEST=busyband: a known share for its fake command, so the band's fill can be
         // read; null in the window's own work (a command's progress is not known)
         double? bandTestShare;
@@ -168,6 +194,7 @@ namespace QuickDeploy
             if (!stages.Active) return;
             stageShare = stages.Share;
             stages.End();
+            if (batching) BatchHold(false);   // the batch that owned these stages is over
             stagePart = 0;
             stagePartDetail = null;
             stageDetail = null;
@@ -196,13 +223,18 @@ namespace QuickDeploy
         /// <summary>The stage in hand's own progress (the deploy's files written of the whole):
         /// the band fills a part of the stage's own length, and the footer names the count. Zero
         /// or less is ignored, and a stale operation's report moves nothing.</summary>
-        void StagePart(int done, int all, string detail = null, int op = 0)
+        void StagePart(int done, int all, string detail = null, int op = 0) =>
+            StagePart(all <= 0 ? 0 : done / (double)all, detail, op);
+
+        /// <summary>The stage in hand's own share, 0..1, when the step reports it as a
+        /// fraction rather than two counts.</summary>
+        void StagePart(double part, string detail = null, int op = 0)
         {
             if (op != 0 && op != stageOp) return;
             if (!stages.Active) return;
-            stagePart = all <= 0 ? 0 : Math.Max(0, Math.Min(1, done / (double)all));
+            stagePart = Math.Max(0, Math.Min(1, part));
             if (detail != null) stagePartDetail = detail;
-            StageFoot();
+            StageShow(null, op);
             NoteWork();
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
@@ -522,6 +554,18 @@ namespace QuickDeploy
             try { System.IO.File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n"); }
             catch (Exception x) { System.IO.File.WriteAllText(path, "harness failed: " + x); }
             Application.Current.Shutdown();
+        }
+
+        /// <summary>Every path really inside the OS temp folder; false for one that is not, or
+        /// that cannot be resolved. A harness that writes and deletes files asks this first: a
+        /// run without HD2MOD_HOME would otherwise clear the player's library and delete their
+        /// real game folder. The full path is compared, so a path that only starts with the
+        /// temp folder's name is not taken for inside it.</summary>
+        static bool InSandbox(params string[] paths)
+        {
+            foreach (var p in paths)
+                if (!SandboxPaths.Inside(p, IOPath.GetTempPath())) return false;
+            return true;
         }
 
         /// <summary>A real state read's text, cached once for the harness's fake state read so
@@ -2997,6 +3041,320 @@ namespace QuickDeploy
                 before.Start();
                 return;
             }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagebatchread")
+            {
+                // "stagebatchread": a batch whose tail read races the watcher: a state read is
+                // already running when the batch arms its last two stages, so Refresh only marks
+                // it again. The window must still be released (list clickable, Deploy usable),
+                // never stuck held. HD2QD_WHEEL_OUT: before / during / after / release.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessCmd = () => { System.Threading.Thread.Sleep(400); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    var many = new List<ModRow>();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var row = new ModRow { Id = "harness" + i, Name = "Harness " + (char)('A' + i), Index = st.Mods.Count + i + 1, Enabled = false };
+                        st.Mods.Add(row);
+                        many.Add(row);
+                    }
+                    RenderList();
+                    ChangeMany(many, true);
+                    // a watcher-like read starts while the batch is still running: 0.7 s puts its
+                    // read in the gate right behind the last command, so it is still running when
+                    // the batch arms its last two stages and calls Refresh
+                    var watcher = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+                    watcher.Tick += (s2, e2) =>
+                    {
+                        watcher.Stop();
+                        // sampled while the batch is still running: the page must really be held
+                        lines.Add(BandFootLine("during") + "\theld=" + (!WorkArea.IsHitTestVisible));
+                        Refresh();
+                    };
+                    watcher.Start();
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(4000) };
+                    after.Tick += (s3, e3) =>
+                    {
+                        after.Stop();
+                        harnessStage = null;
+                        harnessCmd = null;
+                        lines.Add(BandFootLine("after"));
+                        lines.Add("release\tclickable=" + WorkArea.IsHitTestVisible + "\tbatching=" + batching
+                                          + "\tstages_active=" + stages.Active + "\tdeploy_enabled=" + DeployBtn.IsEnabled
+                                          + "\tlaunch_enabled=" + LaunchBtn.IsEnabled);
+                        HarnessFinish(lines);
+                    };
+                    after.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagedelete")
+            {
+                // "stagedelete": the disk-deleting batch with nothing faked: a real deploy
+                // against an empty game folder, the folders deleted for real, the real state
+                // read. A missing StageEnd would leave the window held with nothing failing,
+                // so the release line is the check. HD2QD_WHEEL_OUT: before / one line per
+                // stage (each naming the folder) / after / release.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    // harness only, and only in the sandbox: without HD2MOD_HOME this would clear the player's
+                    // library and delete the mod folders wherever they really are
+                    var home = Store.Home;
+                    var game = Store.GameDir(null, false);
+                    var mods = Store.ModsDir();
+                    if (!InSandbox(home, game, mods))
+                    {
+                        // the refusal names the path, so a fresh sandbox's misconfiguration is obvious
+                        var why = string.Join(", ", new[]
+                        {
+                            InSandbox(home) ? null : "home",
+                            InSandbox(game) ? null : "game folder",
+                            InSandbox(mods) ? null : "mods folder",
+                        }.Where(x => x != null));
+                        lines.Add("refused\tnot the sandbox: " + (why.Length > 0 ? why + " missing or outside the temp folder" : "HD2MOD_HOME is not a temp path"));
+                        HarnessFinish(lines);
+                        return;
+                    }
+                    Directory.CreateDirectory(Store.GameDir());
+                    var lib = Library.Load();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var folder = IOPath.Combine(Store.ModsDir(), "Harness Del " + (char)('A' + i));
+                        Directory.CreateDirectory(folder);
+                        // enough real files that the deploy and the folder delete pass the band's
+                        // 300 ms, so the stage lines (each naming the folder) are recorded
+                        for (int f = 0; f < 2500; f++)
+                            File.WriteAllText(IOPath.Combine(folder, "file" + f + ".txt"), "harness mod " + (char)('A' + i) + " file " + f);
+                        lib.Mods.Add(new Mod { Id = "harness-del-" + (i + 1), Name = "Harness Del " + (char)('A' + i), Path = folder });
+                    }
+                    lib.Save();
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    _ = DeleteMany(lib.Mods.Where(m => m.Id.StartsWith("harness-del-")).ToList());
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                    after.Tick += (s2, e2) =>
+                    {
+                        after.Stop();
+                        harnessStage = null;
+                        lines.Add(BandFootLine("after"));
+                        lines.Add("release\tclickable=" + WorkArea.IsHitTestVisible + "\tbatching=" + batching
+                                          + "\tstages_active=" + stages.Active + "\tdeploy_enabled=" + DeployBtn.IsEnabled
+                                          + "\tlaunch_enabled=" + LaunchBtn.IsEnabled);
+                        HarnessFinish(lines);
+                    };
+                    after.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagecheck")
+            {
+                // "stagecheck": the deploy's check -> footer glue with nothing faked: the real
+                // Deploy.Run through DeployNow, one mod of real patch archives, most of them
+                // already in the fake game folder, so both check passes have work to read. A
+                // check line must be said, and before the first file line, or the band counts
+                // files nobody looked at. HD2QD_WHEEL_OUT: before / one line per stage / after /
+                // release / strict.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    // harness only, and only in the sandbox: without HD2MOD_HOME this would clear the player's
+                    // library and delete their real game folder
+                    var home = Store.Home;
+                    var sandboxGame = Store.GameDir(null, false);
+                    if (!InSandbox(home, sandboxGame, Store.ModsDir()))
+                    {
+                        // the refusal names the path, so a fresh sandbox's misconfiguration is obvious
+                        var why = string.Join(", ", new[]
+                        {
+                            InSandbox(home) ? null : "home",
+                            InSandbox(sandboxGame) ? null : "game folder",
+                            InSandbox(Store.ModsDir()) ? null : "mods folder",
+                        }.Where(x => x != null));
+                        lines.Add("refused\tnot the sandbox: " + (why.Length > 0 ? why + " missing or outside the temp folder" : "HD2MOD_HOME is not a temp path"));
+                        HarnessFinish(lines);
+                        return;
+                    }
+                    // the sandbox library reset to one mod with real files; the harness owns it
+                    var lib = Library.Load();
+                    lib.Mods.Clear();
+                    lib.Groups.Clear();
+                    lib.Tags.Clear();
+                    lib.Profiles.Clear();
+                    lib.Active = null;
+                    lib.ProfilesOn = false;
+                    lib.Members = null;
+                    lib.Target = null;
+                    lib.TargetStates.Clear();
+                    // real HD2 files: a mod deploys its patch archives (*.patch_N), not any file.
+                    // Most are already in the game with the same bytes, so the check pass really
+                    // reads them (32 KB each): checking is still running when the band rises at
+                    // 300 ms, which is the only way its lines are said. Ten are pending, so the
+                    // file stage has lines of its own, after the check's.
+                    const int planned = 400, pending = 10, size = 32 * 1024;
+                    string Body(int f) => "harness check " + f.ToString("D6") + new string('.', size - 20);
+                    Directory.CreateDirectory(Store.ModsDir());
+                    var folder = IOPath.Combine(Store.ModsDir(), "Harness Check");
+                    if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                    Directory.CreateDirectory(folder);
+                    // Store.GameDir wants a data folder inside it, as a real game has
+                    var game = Store.GameDir();
+                    if (Directory.Exists(game)) Directory.Delete(game, true);
+                    var data = Directory.CreateDirectory(IOPath.Combine(game, "data")).FullName;
+                    for (int f = 0; f < planned; f++)
+                    {
+                        var name = f.ToString("x16") + ".patch_0";
+                        File.WriteAllText(IOPath.Combine(folder, name), Body(f));
+                        if (f < planned - pending) File.WriteAllText(IOPath.Combine(data, name), Body(f));
+                    }
+                    lib.Mods.Add(new Mod { Id = "harness-check", Name = "Harness Check", Path = folder, Enabled = true });
+                    lib.Save();
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+                    after.Tick += (s2, e2) =>
+                    {
+                        after.Stop();
+                        harnessStage = null;
+                        lines.Add(BandFootLine("after"));
+                        var said = lines.Where(x => x.StartsWith("stage\t")).ToList();
+                        // the words without their counts: the stage line wraps them (stage_line),
+                        // so a check line is found by its longest literal piece ("Checked")
+                        string Word(string key) => Texts.Get(key)
+                            .Split(new[] { "{0}", "{1}" }, StringSplitOptions.RemoveEmptyEntries)
+                            .Select(x => x.Trim()).Where(x => x.Length > 1)
+                            .OrderByDescending(x => x.Length).First();
+                        string checkWord = Word("stage_deploy_check"), filesWord = Word("stage_deploy_files");
+                        int checkAt = said.FindIndex(x => x.Contains(checkWord));
+                        int filesAt = said.FindIndex(x => x.Contains(filesWord));
+                        lines.Add("strict\tcheck_seen=" + (checkAt >= 0) + "\tfiles_seen=" + (filesAt >= 0)
+                                          + "\tcheck_before_files=" + (checkAt >= 0 && filesAt >= 0 && checkAt < filesAt)
+                                          + "\tstage_lines=" + said.Count);
+                        lines.Add("release\tclickable=" + WorkArea.IsHitTestVisible + "\tbatching=" + batching
+                                          + "\tstages_active=" + stages.Active + "\tdeploy_enabled=" + DeployBtn.IsEnabled
+                                          + "\tlaunch_enabled=" + LaunchBtn.IsEnabled);
+                        HarnessFinish(lines);
+                    };
+                    // the deploy runs only once the startup read is done and drawn: a read that
+                    // ends while the deploy's stages are armed ends them (Refresh), and it would
+                    // say nothing before it; busy refuses the deploy (Act), so both are waited out
+                    int tries = 0;
+                    var go = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                    go.Tick += (s3, e3) =>
+                    {
+                        if ((busy || refreshing || fromSaved || st == null) && ++tries < 100) return;
+                        go.Stop();
+                        harnessStage = line => lines.Add("stage\t" + line);
+                        _ = DeployNow();
+                        after.Start();
+                    };
+                    go.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagemany")
+            {
+                // "stagemany": three mods switched on at once as one operation. The footer must
+                // name the batch and the mod being done (1/3, 2/3, 3/3), never just one mod's
+                // name. A fake command stands in for each. HD2QD_WHEEL_OUT: before / one line
+                // per stage / during / after.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessCmd = () => { System.Threading.Thread.Sleep(320); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    var many = new List<ModRow>();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var row = new ModRow { Id = "harness" + i, Name = "Harness " + (char)('A' + i), Index = st.Mods.Count + i + 1, Enabled = false };
+                        st.Mods.Add(row);
+                        many.Add(row);
+                    }
+                    RenderList();
+                    ChangeMany(many, true);
+                    var during = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                    during.Tick += (s2, e2) =>
+                    {
+                        during.Stop();
+                        lines.Add(BandFootLine("during"));
+                        var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+                        after.Tick += (s3, e3) =>
+                        {
+                            after.Stop();
+                            harnessStage = null;
+                            harnessCmd = null;
+                            lines.Add(BandFootLine("after"));
+                            var said = lines.Where(x => x.StartsWith("stage\t")).ToList();
+                            lines.Add("strict\tnamed_1of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 1, 3, "Harness A")))
+                                              + "\tnamed_2of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 2, 3, "Harness B")))
+                                              + "\tnamed_3of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 3, 3, "Harness C")))
+                                              + "\ttotal_named=" + said.Any(x => x.Contains(Texts.F("stage_many_on", 3))));
+                            HarnessFinish(lines);
+                        };
+                        after.Start();
+                    };
+                    during.Start();
+                };
+                before.Start();
+                return;
+            }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagetag")
+            {
+                // "stagetag": one label onto three mods at once, as one counted operation naming
+                // each mod in its place — never just one mod's name. A fake command stands in for
+                // each. HD2QD_WHEEL_OUT: before / one line per stage / after / strict.
+                var lines = new List<string>();
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    harnessCmd = () => { System.Threading.Thread.Sleep(320); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    var many = new List<ModRow>();
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var row = new ModRow { Id = "harness" + i, Name = "Harness " + (char)('A' + i), Index = st.Mods.Count + i + 1, Enabled = false };
+                        st.Mods.Add(row);
+                        many.Add(row);
+                    }
+                    RenderList();
+                    PutTag(many, "Probe", true);
+                    var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) };
+                    after.Tick += (s2, e2) =>
+                    {
+                        after.Stop();
+                        harnessStage = null;
+                        harnessCmd = null;
+                        lines.Add(BandFootLine("after"));
+                        var said = lines.Where(x => x.StartsWith("stage\t")).ToList();
+                        lines.Add("strict\tnamed_1of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 1, 3, "Harness A")))
+                                          + "\tnamed_2of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 2, 3, "Harness B")))
+                                          + "\tnamed_3of3=" + said.Any(x => x.Contains(Texts.F("stage_many_item", 3, 3, "Harness C")))
+                                          + "\ttotal_named=" + said.Any(x => x.Contains(Texts.F("stage_many_tag", 3))));
+                        HarnessFinish(lines);
+                    };
+                    after.Start();
+                };
+                before.Start();
+                return;
+            }
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stageadd")
             {
                 // "stageadd": two dropped files, their counted stages with the real file name and
@@ -3382,9 +3740,10 @@ namespace QuickDeploy
                 {
                     stageParsed = null;
                     stageDrawn = null;
-                            stageDetail = null;
+                    stageDetail = null;
                     stageSaid = null;
                     stages.End();
+                    if (batching) BatchHold(false);   // a batch whose tail never came is over too
                     stageShare = null;
                 }
             }
@@ -3511,7 +3870,7 @@ namespace QuickDeploy
         /// read the move brings does the next.</summary>
         void AdjoinPacks()
         {
-            if (st == null || busy || fromSaved) return;
+            if (st == null || busy || batching || fromSaved) return;
             foreach (var p in st.Mods.Where(x => x.Lu?.PackOf != null))
             {
                 var of = ById(p.Lu.PackOf);
@@ -3730,8 +4089,11 @@ namespace QuickDeploy
                 slow.Stop();
                 quietUntil = DateTime.Now.AddSeconds(1.5);
                 busy = false;
+                // Body is always given back: a batch that still runs holds WorkArea (its parent
+                // and the buttons), so releasing Body here cannot open anything early — leaving it
+                // false would freeze the window for good after a delete's own command
                 Body.IsHitTestVisible = DeployBtn.IsHitTestVisible = LaunchBtn.IsHitTestVisible = true;
-                SetEnabled(true);
+                SetEnabled(!batching);
                 NoteWork();
             }
             return r;
@@ -3813,8 +4175,12 @@ namespace QuickDeploy
         async void Change(string id, Action<ModRow> local, params string[] args)
         {
             var m = st?.Mods.FirstOrDefault(x => x.Id == id);
-            if (m == null || busy) return;
-            if (args.Length > 0 && args[0] == "disable" && !DependentsAgree(id, "dep_off_ask", "dep_off_go")) return;
+            if (m == null || busy || batching) return;
+            bool asked = false;
+            if (args.Length > 0 && args[0] == "disable" && !DependentsAgree(id, "dep_off_ask", "dep_off_go", out asked)) return;
+            // asked again after the question: the tray is not held by this dialog, so a deploy
+            // may have started while it was open (as DeleteTicked does)
+            if (asked && BatchBusy) { SayBusy(); return; }
             // four counted stages, from the click: what the change implies drawn, its command,
             // the state read it starts and that read's drawing. Every line says what is being
             // changed, so no line is only i/N.
@@ -3857,6 +4223,181 @@ namespace QuickDeploy
             NoteWork();
         }
 
+        /// <summary>Several mods switched at once, as one operation: the local change and its
+        /// drawing, then each mod's command, then the state read and that read's drawing. The
+        /// footer names the batch and the mod being done (3/8: name), so a batch never reads
+        /// as one mod's change.</summary>
+        async void ChangeMany(List<ModRow> mods, bool on)
+        {
+            // a quick change just clicked is on its way: this waits for it and its stage tail (a
+            // moment) rather than drop the click, which read as the menu doing nothing
+            for (int wait = 0; wait < 40 && (waiting > 0 || stages.Active) && !busy && !batching; wait++) await Task.Delay(50);
+            if (st == null) return;
+            var ids = mods.Select(x => x.Id).ToList();
+            var going = st.Mods.Where(x => ids.Contains(x.Id) && x.Enabled != on).ToList();
+            if (going.Count == 0) return;
+            if (BatchBusy) { SayBusy(); return; }
+            // one mod is a quick change, as a switch is: the window is not held for it
+            if (going.Count == 1)
+            {
+                Change(going[0].Id, m => m.Enabled = on, on ? "enable" : "disable", going[0].Id);
+                return;
+            }
+            if (!on && !DependentsAgreeMany(going, "dep_off_many_ask", "dep_off_go")) return;
+            // asked again after the question: the tray is not held by this dialog, so a deploy
+            // may have started while it was open (as DeleteTicked does)
+            if (BatchBusy) { SayBusy(); return; }
+            await Batch(Texts.F(on ? "stage_many_on" : "stage_many_off", going.Count), going, () =>
+            {
+                foreach (var m in going)
+                {
+                    m.Enabled = on;
+                    m.Assumed = on ? "pending" : "off";
+                    // its translation packs go off with it and come back with it, as the command line does
+                    if (!on)
+                        foreach (var p in st.Mods.Where(x => x.Lu?.PackOf == m.Id && x.Enabled)) { p.Enabled = false; p.Assumed = "off"; }
+                    else
+                        foreach (var p in st.Mods.Where(x => x.OffWith == m.Id && !x.Enabled)) { p.Enabled = true; p.Assumed = "pending"; }
+                }
+                RenderList();
+                if (going.Any(x => x.Id == selectedId)) RenderDetail();
+                var sw = (Style)FindResource("Switch");
+                foreach (var m in going)
+                {
+                    foreach (var row in RowsShowing(m.Id, false))
+                        foreach (var c in Motion.Under<CheckBox>(row).Where(x => x.Style == sw)) Motion.Slide(c);
+                    if (m.Id == selectedId)
+                        foreach (var c in Motion.Under<CheckBox>(Detail).Where(x => x.Style == sw)) Motion.Slide(c);
+                }
+                return Task.CompletedTask;
+            }, m => new[] { on ? "enable" : "disable", m.Id });
+        }
+
+        /// <summary>Several mods taken out of the library at once, as one operation: the rows
+        /// fade and go, each mod's command, then the state read and its drawing. The footer
+        /// names the batch and the mod being removed (3/8: name).</summary>
+        async void RemoveMany(List<string> ids)
+        {
+            if (st == null || ids.Count == 0) return;
+            if (BatchBusy) { SayBusy(); return; }
+            var going = st.Mods.Where(x => ids.Contains(x.Id)).ToList();
+            if (going.Count == 0) return;
+            if (!DependentsAgreeMany(going, "dep_remove_many_ask", "remove_btn")) return;
+            // asked again after the question: the tray is not held by this dialog, so a deploy
+            // may have started while it was open (as DeleteTicked does)
+            if (BatchBusy) { SayBusy(); return; }
+            // one mod is a quick change, as a switch is: the window is not held for it
+            if (going.Count == 1) { await Gone(going[0], false, null, new[] { "remove", going[0].Id }); return; }
+            await Batch(Texts.F("stage_many_removing", going.Count), going, async () =>
+            {
+                await Task.WhenAll(going.SelectMany(m => RowsShowing(m.Id)).Select(r => Motion.Out(r, 140)));
+                bool choseGone = going.Any(m => m.Id == selectedId);
+                foreach (var m in going)
+                {
+                    st.Mods.Remove(m);
+                    rows.Remove(m.Id);
+                    picked.Remove(m.Id);
+                }
+                for (int k = 0; k < st.Mods.Count; k++) st.Mods[k].Index = k + 1;
+                if (choseGone) selectedId = Seen().FirstOrDefault()?.Id;
+                RenderList();
+                RenderNav();
+                RenderDetail();
+            }, m => new[] { "remove", m.Id });
+        }
+
+        /// <summary>An operation in hand that a batch must not start over: a command, another
+        /// batch, a quick change or the stages of one. A batch begun over it would share the one
+        /// stage counter and overwrite it.</summary>
+        bool BatchBusy => busy || batching || waiting > 0 || stages.Active;
+
+        /// <summary>One batch: the window held and the stage counted, the local change applied
+        /// and drawn, each mod's command named in the footer, then the state read and its
+        /// drawing. Released by StageEnd, or here if the work throws.</summary>
+        async Task Batch(string total, IReadOnlyList<ModRow> going, Func<Task> local, Func<ModRow, string[]> command)
+        {
+            int op = BatchStart(4, total);
+            try
+            {
+                await local();
+                StageComplete(op);            // the local change and its drawing are done
+                StageShow(null, op);                // the commands are the stage in hand
+                await BatchCommands(op, total, going, command);
+            }
+            finally { BatchRelease(); }
+        }
+
+        /// <summary>Holds the window and starts the batch's stage count: the one opener every
+        /// batch uses (Batch, DeleteMany), so the hold is never set in two places.</summary>
+        int BatchStart(int stages, string total)
+        {
+            BatchHold(true);
+            int op = StageBegin(stages);
+            StageShow(total, op);
+            NoteWork();
+            return op;
+        }
+
+        /// <summary>The one release every batch shares. Normal: the state read's drawing ends the
+        /// stages and StageEnd releases. A throw before that tail was armed would leave the stages
+        /// counting and the window held for good, so it is ended here instead.</summary>
+        void BatchRelease()
+        {
+            if (!batching || stageParsed != null || stageDrawn != null) return;
+            if (stages.Active) { stageShare = stages.Share; stages.End(); }
+            stageDetail = null;
+            stageSaid = null;
+            waiting = 0;                    // the batch's own command count, if it threw mid-loop
+            BatchHold(false);
+        }
+
+        /// <summary>Each mod's command in turn, named in the footer, then the stage tail every
+        /// batch shares: the commands' done stage, the state read and that read's drawing.</summary>
+        async Task BatchCommands(int op, string total, IReadOnlyList<ModRow> going, Func<ModRow, string[]> command)
+        {
+            waiting++;
+            NoteWork();
+            RenderDeploy();
+            CliResult refused = null;
+            for (int i = 0; i < going.Count; i++)
+            {
+                var m = going[i];
+                var r = await Queued(() => Cli.Run(command(m)));
+                if (!r.Ok && refused == null) refused = r;
+                StagePart(i + 1, going.Count, total + " · " + Texts.F("stage_many_item", i + 1, going.Count, m.Name), op);
+            }
+            waiting--;
+            StageComplete(op);            // the commands are done: the state read is the stage in hand
+            StageShow(null, op);
+            NoteWork();
+            quietUntil = DateTime.Now.AddSeconds(1.5);
+            if (refused != null) Refused(refused);
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };     // the drawing is in hand
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
+            Refresh();
+            NoteWork();
+        }
+
+        /// <summary>Several mods' dependents named in one question before they go off or out:
+        /// true to go on (none needs them, or the player said so).</summary>
+        bool DependentsAgreeMany(List<ModRow> mods, string askKey, string goKey)
+        {
+            List<Mod> by;
+            try
+            {
+                var lib = Library.Load();
+                var going = new HashSet<string>(mods.Select(x => x.Id));
+                if (!lib.Mods.Any(m => going.Contains(m.Id))) return true;
+                by = lib.Mods.Where(m => going.Contains(m.Id))
+                              .SelectMany(m => Recipes.NeededBy(lib, m))
+                              .Where(x => !going.Contains(x.Id)).Distinct().ToList();
+            }
+            catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return true; }
+            if (by.Count == 0) return true;
+            var names = string.Join(Environment.NewLine, by.Select(x => "• " + x.Name));
+            return Dialog.Ask(this, Texts.F(askKey, names), Texts.Get(goKey));
+        }
+
         /// <summary>Says a refusal; true when it took over (the game folder is asked for).</summary>
         bool Refused(CliResult r)
         {
@@ -3877,7 +4418,10 @@ namespace QuickDeploy
                 // one, through their manager's list when it has one
                 case "library_folder":
                     if (Dialog.Ask(this, Texts.F("add_library_folder", r.Refused.Arg), Texts.Get("add_library_folder_do")))
-                        AddLibraryFolder(r.Refused.Arg);
+                    {
+                        if (busy || waiting > 0) SayBusy();
+                        else AddLibraryFolder(r.Refused.Arg);
+                    }
                     return true;
                 case "game_running": Dialog.Tell(this, Texts.Get("game_running")); break;
                 case "protected": Dialog.Tell(this, Texts.F("del_protected", r.Refused.Arg)); break;
@@ -3928,7 +4472,8 @@ namespace QuickDeploy
             // Deploy is not a mirror of "no command is running": it also needs a state read as
             // new as the library and no quick change still on its way. RenderDeploy is the one
             // writer of that decision; SetEnabled only says the window is (not) held.
-            LaunchBtn.IsEnabled = on;
+            // a batch holds the page, so Launch must not read as live while it runs
+            LaunchBtn.IsEnabled = on && !batching;
             RenderDeploy();
         }
 
@@ -3941,10 +4486,40 @@ namespace QuickDeploy
         /// start and end, and by a quick change's start and end.</summary>
         void RenderDeploy()
         {
-            DeployBtn.IsEnabled = DeployGate.Enabled(busy, waiting, fromSaved, st?.Deploying != null,
+            DeployBtn.IsEnabled = DeployGate.Enabled(busy || batching, waiting, fromSaved, st?.Deploying != null,
                                                     StateCurrent(), st?.OnOfficial ?? true,
                                                     st?.TargetOffered ?? true, st?.TargetFound ?? true,
                                                     st?.TargetRunning ?? false);
+        }
+
+        /// <summary>A batch holds the window as a command does: the list and the other pages take
+        /// no click while it runs, so a switch cannot flip under it and no page can start another
+        /// command, and Deploy greys. Released by the state read that draws the batch (StageEnd)
+        /// or, if that read never comes, by the batch itself. Only batching decides the hold: a
+        /// command finishing mid-batch cannot free the page early, and one that already finished
+        /// cannot leave it held. Launch follows the hold too, so it is not left grey after a batch.
+        /// Every open menu is closed, the tray menu too: reopening it during a batch builds it
+        /// with ready = !BatchBusy, so its rows are greyed. The caption stays live so the window
+        /// can still be closed while a batch runs.</summary>
+        void BatchHold(bool on)
+        {
+            if (on && TabOf(shownPage) != null) ShowPage(managerPage);   // the held work must be on show, and a held plugin page would read as frozen
+            batching = on;
+            WorkArea.IsHitTestVisible = !on;
+            WorkArea.IsEnabled = !on;    // the other pages too: a held button that still looks live reads as broken
+            TabArea.IsHitTestVisible = TabArea.IsEnabled = !on;   // plugin pages are held with the manager page
+            TabRow.IsHitTestVisible = TabRow.IsEnabled = !on;   // the tab heads and their close X: the held work must stay on show (the caption buttons live in StripDock, beside TabRow)
+            Body.IsEnabled = !on;
+            if (on && preview != null) preview.Close();   // an open preview is closed when the page is held (Space opens it again after)
+            // only the header's page controls: the caption's own buttons stay live. The page tabs
+            // are also disabled, so the Segment style's held look (full-ink text on a quiet
+            // ground) applies; HeadRight greys with them, so its icon buttons fade too
+            PageBar.IsHitTestVisible = HeadRight.IsHitTestVisible = !on;
+            PageBar.IsEnabled = !on;
+            HeadRight.IsEnabled = !on;   // the gear and plug fade too: Tab + Enter must not page away from held work
+            LaunchBtn.IsEnabled = !on && !busy;
+            if (on) foreach (var menu in openMenus.ToList()) menu.IsOpen = false;   // a menu built as ready must not run a command mid-batch
+            RenderDeploy();
         }
 
         /// <summary>The library could not be read: what is on show is from before, so it goes
@@ -3971,6 +4546,9 @@ namespace QuickDeploy
         // while the library cannot be read, it is tried again until it can
         readonly DispatcherTimer again = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
 
+        /// <summary>An archive kept line is news for DoneSeconds only.</summary>
+        bool KeptFresh => keptLine != null && (DateTime.Now - keptAt).TotalSeconds < DeployGate.DoneSeconds;
+
         /// <summary>The bottom line: what was just done, else whether the game folder matches the library.</summary>
         void FootState()
         {
@@ -3980,11 +4558,15 @@ namespace QuickDeploy
                 if (!st.TargetOffered) Foot(Texts.F("target_no_plugin", st.Target), "Yellow");
                 else if (!st.TargetFound) Foot(Texts.F("target_not_found", st.TargetTitle), "Yellow");
                 else if (st.TargetRunning) Foot(Texts.F("target_running", st.TargetTitle), "Yellow");
+                else if (KeptFresh) Foot(keptLine, "Blue");
+                else if (NoteFresh && noteAt >= doneAt) Foot(noteLine, "Blue");
                 else if (DeployGate.ShowDone(st.Pending, (DateTime.Now - doneAt).TotalSeconds) && lastDone != null)
                     Foot(Texts.F("done", lastDone), "Blue");
                 else if (st.Pending == 0) Foot(Texts.F("target_synced", st.TargetTitle), "Blue");
                 else Foot(Texts.F("target_pending", st.TargetTitle), "Yellow");
                 if ((DateTime.Now - doneAt).TotalSeconds >= DeployGate.DoneSeconds) doneLine = null;
+                if (keptLine != null && !KeptFresh) keptLine = null;
+                if (noteLine != null && !NoteFresh) noteLine = null;
                 return;
             }
             if (st.GameDir == null) Foot(Texts.Get("no_game"), "Yellow");
@@ -3999,6 +4581,11 @@ namespace QuickDeploy
             else if (st.Check.Wrong > 0) Foot(Texts.F("mismatch", st.Check.Wrong), "Yellow");
             // a download on its way: the list is free meanwhile, and a state read must not hide it
             else if (fetchLine != null) Foot(fetchLine, "Blue");
+            // an archive kept because the window was busy: said like a download, so a pending
+            // deploy's state read does not wipe the only word on where that file went. News for
+            // DoneSeconds only: after that it would claim the file still waits once it is added
+            else if (KeptFresh) Foot(keptLine, "Blue");
+            else if (NoteFresh && noteAt >= doneAt) Foot(noteLine, "Blue");
             else if (DeployGate.ShowDone(st.Pending, (DateTime.Now - doneAt).TotalSeconds) && lastDone != null)
                 Foot(Texts.F("done", lastDone), "Blue");
             // another program changed the game folder since the last deploy (the user,
@@ -4009,6 +4596,8 @@ namespace QuickDeploy
             else if (st.Pending == 0) Foot(Texts.Get("synced"), "Blue");
             else Foot(Texts.F("pending", st.Written, st.Moved, st.Deleted, Texts.Size(st.CopiedBytes)), "Yellow");
             if ((DateTime.Now - doneAt).TotalSeconds >= DeployGate.DoneSeconds) doneLine = null;
+            if (keptLine != null && !KeptFresh) keptLine = null;
+            if (noteLine != null && !NoteFresh) noteLine = null;
         }
 
         // after a launch, the bottom line says the game runs while it does and goes back to the
@@ -4051,7 +4640,7 @@ namespace QuickDeploy
                     return;
                 }
                 if (seen ? gone < 2 : DateTime.UtcNow - started < TimeSpan.FromMinutes(15)) return;
-                if (busy) return;                                   // a command of the window's first: the next tick
+                if (BatchBusy) return;                              // a command, a quick change or a batch first: the next tick
                 ending = true;
                 var r = await EndSessionNow();
                 ending = false;
@@ -5334,6 +5923,9 @@ namespace QuickDeploy
             if (job?.FromFind == true || busy) return;
             await BeginJob(f.Label ?? f.Name, foundSite?.Shown ?? new Uri(page).Host, true);
             string file = null;
+            // the archive goes once it is in the library, and is kept only when the drop was
+            // refused because the window was busy (kept != null says it was not taken)
+            string kept = null;     // the kept archive's name, said after EndJob so the state read does not hide it
             try
             {
                 var progress = JobProgress();
@@ -5346,7 +5938,9 @@ namespace QuickDeploy
                 foundSite = null;
                 findSaid = null;
                 JobStage("add");
-                await DropPaths(new List<string> { file });
+                // another operation was running: the archive is kept rather than deleted, so the
+                // user can add it by hand once that one is done
+                if (!await DropPaths(new List<string> { file })) { kept = Paths.Abs(file); return; }
             }
             finally
             {
@@ -5357,10 +5951,14 @@ namespace QuickDeploy
                         bool changed = false;
                         foreach (var m in lib.Mods.Where(m => string.Equals(m.Source, Paths.Abs(file), StringComparison.OrdinalIgnoreCase))) { m.Source = page; changed = true; }
                         if (changed) lib.Save();
-                        System.IO.File.Delete(file);
+                        if (kept == null) System.IO.File.Delete(file);
                     }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ModError) { }
                 EndJob();
+                // said after the job's own state read, which would otherwise put the plain
+                // library line back and leave the kept archive unnamed (the user, 2026-12-07);
+                // keptLine, not lastDone: a pending deploy's read must not wipe it
+                if (kept != null) { keptLine = Texts.F("kept_archive", kept); keptAt = DateTime.Now; Foot(keptLine, "Blue"); }
             }
         }
 
@@ -6000,22 +6598,64 @@ namespace QuickDeploy
         async void DeleteTicked(List<Mod> mods)
         {
             if (mods.Count == 0) return;
+            // asked before the question, so no confirmed dialog is dropped on the floor
+            if (BatchBusy) { SayBusy(); return; }
             long size = mods.Sum(m => Directory.Exists(m.Path) ? StateDoc.LibraryBytes(new DirectoryInfo(m.Path)) : 0L);
             var names = string.Join("\n", mods.Take(10).Select(m => "· " + m.Name)) + (mods.Count > 10 ? "\n…" : "");
             if (!Dialog.AskDanger(this, Texts.F("st_delete_ask", mods.Count, Gb(size), names), Texts.Get("delete_btn"))) return;
-            var ids = mods.Select(m => m.Id).ToList();
-            var r = await Exec(() => Cli.Call(() =>
+            await DeleteMany(mods);
+        }
+
+        /// <summary>Several mods deleted from the disk as one operation: the deploy that takes
+        /// them out of the game, the folders deleted one by one (each named in the footer), the
+        /// state read and its drawing.</summary>
+        async Task DeleteMany(List<Mod> mods)
+        {
+            if (mods.Count == 0) return;
+            // a single ticked mod keeps the counted batch: the deploy is part of it, so it would
+            // need the deploy anyway (unlike enable/remove/tag, a quick change)
+            if (BatchBusy) { SayBusy(); return; }
+            string total = Texts.F("stage_many_deleting", mods.Count);
+            int op = BatchStart(3, total);
+            try
             {
-                var lib = Library.Load();
-                var go = lib.Mods.Where(m => ids.Contains(m.Id)).ToList();
-                var (_, bytes, failed) = Ops.DeleteMods(lib, go, Store.GameDir());
-                var said = Texts.F("st_deleted_n", go.Count - failed.Count, Texts.Size(bytes));
-                return failed.Count == 0 ? said : said + "\n\n" + Texts.F("st_delete_failed", string.Join("\n", failed));
-            }));
-            ticked.Clear();
-            if (r.Ok) { if (r.Out.Contains("\n")) Dialog.Tell(this, r.Out); else Foot(r.Out, "Blue"); }
-            else if (!Refused(r)) Dialog.Tell(this, Texts.F("failed", r.Message));
-            Refresh();
+                var ids = mods.Select(m => m.Id).ToList();
+                var r = await Exec(() => Cli.Call(() =>
+                {
+                    var lib = Library.Load();
+                    var go = lib.Mods.Where(m => ids.Contains(m.Id)).ToList();
+                    // the caller's list and this fresh one can differ (the library changed since
+                    // it was read): the item's own count is the header's when they disagree
+                    Action<int, int> folders = (i, n) => Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (stages.Done != 0) return;   // the folders' stage is over: a late post draws nothing
+                        string head = n == mods.Count ? total : Texts.F("stage_many_deleting", n);
+                        StagePart(i, n, i <= 0 ? head : head + " · " + Texts.F("stage_many_item", i, n, go[i - 1].Name), op);
+                    }));
+                    var (_, bytes, failed) = Ops.DeleteMods(lib, go, Store.GameDir(), folders);
+                    var said = Texts.F("st_deleted_n", go.Count - failed.Count, Texts.Size(bytes));
+                    return failed.Count == 0 ? said : said + "\n\n" + Texts.F("st_delete_failed", string.Join("\n", failed));
+                }));
+                ticked.Clear();
+                StageComplete(op);            // the folders are gone: the state read is the stage in hand
+                StageShow(null, op);
+                quietUntil = DateTime.Now.AddSeconds(1.5);
+                if (!r.Ok)
+                {
+                    StageEnd(op);
+                    Refused(r);               // it shows its own dialog for every refusal, so no second one
+                    Refresh();
+                    return;
+                }
+                if (r.Out.Contains("\n")) Dialog.Tell(this, r.Out); else Note(r.Out);
+                stageParsed = () => { StageComplete(op); StageShow(null, op); };
+                // the delete's result is the footer's last word, not the stage line the drawing
+                // would leave there: FootState shows the note for DoneSeconds
+                stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); FootState(); };
+                Refresh();
+                NoteWork();
+            }
+            finally { BatchRelease(); }
         }
 
         /// <summary>The folders older versions were unpacked into, which no mod uses any more:
@@ -6759,11 +7399,13 @@ namespace QuickDeploy
         /// button before; Helldivers 2's is downloaded and put in the library.</summary>
         async void TakeLinks()
         {
+            if (BatchBusy) { SayBusy(); links.Clear(); return; }   // a link's install would run between the batch's commands
             linking = true;
             try
             {
                 while (links.Count > 0)
                 {
+                    if (BatchBusy) { SayBusy(); links.Clear(); break; }   // said, and the links are not installed under the batch
                     var url = links.Dequeue();
                     NxmLink link;
                     try { link = NxmLink.Parse(url); }
@@ -6774,10 +7416,11 @@ namespace QuickDeploy
                         continue;
                     }
                     if (Nexus.Credential() == null && !await AskKey()) continue;
+                    if (BatchBusy) { SayBusy(); links.Clear(); break; }   // a key asked for may have let a batch in: said, not installed
                     ShowPage("download");
                     var clock = System.Diagnostics.Stopwatch.StartNew();
                     var (r, mod, replaced) = await NexusInstall(link, Texts.F("dl_unnamed", link.Mod, link.File));
-                    if (!Refused(r) && r.Ok)
+                    if (!Refused(r) && r.Ok && mod != null)   // mod null: a kept folder, said above, not added
                         lastDone = Texts.F("took", Texts.F(replaced ? "nx_replaced" : "nx_added", mod.Name), Seconds(clock.Elapsed.TotalSeconds));
                     Refresh();
                     RenderDownloads();
@@ -6803,6 +7446,17 @@ namespace QuickDeploy
                     return "";
                 }));
                 if (!r.Ok) return (r, null, false);
+                // a batch writing the library would take this unpacked folder in the middle of its
+                // own commands: wait it out, else keep the folder for the user to add by hand
+                for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+                if (BatchBusy)
+                {
+                    // Fetch already unpacked the download and removed the archive: the folder is
+                    // what is on disk, and skipping Put leaves it there (Put only records it)
+                    // keptLine, not a Note: the next queued link's SayBusy would overwrite it
+                    keptLine = Texts.F("kept_archive", f.Folder); keptAt = DateTime.Now; Foot(keptLine, "Blue");
+                    return (r, null, false);
+                }
                 JobStage("add");
                 Mod mod = null;
                 bool replaced = false;
@@ -6995,7 +7649,8 @@ namespace QuickDeploy
             };
             // outside the profile in use (the library on show): faint, its switch says it is off
             if (st.ProfilesOn && !m.InProfile) { item.Opacity = 0.55; sw.ToolTip = Texts.Get("pf_outside"); }
-            if (ForElsewhere(m)) { item.Opacity = 0.55; sw.IsEnabled = false; sw.ToolTip = Texts.F("for_only_tip", TargetName(m.For)); }
+            // dimmed once, by the row: the switch's own held fade would dim it twice
+            if (ForElsewhere(m)) { item.Opacity = 0.55; sw.IsEnabled = false; sw.Opacity = 1; sw.ToolTip = Texts.F("for_only_tip", TargetName(m.For)); }
             DockPanel.SetDock(sw, Dock.Left);
             line.Children.Add(sw);
             switches[m.Id] = sw;
@@ -8184,17 +8839,18 @@ namespace QuickDeploy
             if (many.Count > 1)
             {
                 // only the switch that does something: all on, Turn off alone; all off, Turn on alone
-                // (the menu had grown long)
+                // (the user, 2026-10-27: the menu had grown long). The count is the mods the
+                // switch will change, as the footer's is: the menu never says more than happens.
                 if (many.Any(x => !x.Enabled))
                 {
-                    var on = new MenuItem { Header = Texts.F("many_on", many.Count) };
-                    on.Click += (s, e) => { foreach (var x in many.Where(x => !x.Enabled)) Change(x.Id, c => c.Enabled = true, "enable", x.Id); };
+                    var on = new MenuItem { Header = Texts.F("many_on", many.Count(x => !x.Enabled)) };
+                    on.Click += (s, e) => ChangeMany(many, true);
                     menu.Items.Add(on);
                 }
                 if (many.Any(x => x.Enabled))
                 {
-                    var off = new MenuItem { Header = Texts.F("many_off", many.Count) };
-                    off.Click += (s, e) => { foreach (var x in many.Where(x => x.Enabled)) Change(x.Id, c => c.Enabled = false, "disable", x.Id); };
+                    var off = new MenuItem { Header = Texts.F("many_off", many.Count(x => x.Enabled)) };
+                    off.Click += (s, e) => ChangeMany(many, false);
                     menu.Items.Add(off);
                 }
                 // the top and bottom of the screen: with the winner shown at the top, the other
@@ -8224,11 +8880,11 @@ namespace QuickDeploy
                 var gone = new MenuItem { Header = Texts.F("many_remove", many.Count) };
                 gone.Click += (s, e) =>
                 {
+                    if (BatchBusy) { SayBusy(); return; }   // no question whose answer would be dropped
                     if (!Dialog.Ask(this, Texts.F("many_remove_ask", many.Count), Texts.Get("remove"))) return;
-                    RunMany(many.Select(x => new[] { "remove", x.Id }).ToList());
+                    RemoveMany(many.Select(x => x.Id).ToList());
                 };
-                menu.Items.Add(gone);
-                // the files themselves, last and in red: the same question
+                menu.Items.Add(gone);                // the files themselves, last and in red (the user, 2026-10-25): the same question
                 // and the same deletion as the ticked mods on the storage page
                 var del = new MenuItem { Header = Texts.F("many_delete", many.Count), Foreground = B("Red") };
                 del.Click += (s, e) =>
@@ -8297,14 +8953,42 @@ namespace QuickDeploy
         }
 
         /// <summary>A label put on the mods, or taken off all of them.</summary>
-        void PutTag(List<ModRow> mods, string tag, bool on)
+        async void PutTag(List<ModRow> mods, string tag, bool on)
         {
-            foreach (var x in mods)
+            // a quick change just clicked is on its way: this waits for it and its stage tail (a
+            // moment) rather than drop the click, which read as the label doing nothing
+            for (int wait = 0; wait < 40 && (waiting > 0 || stages.Active) && !busy && !batching; wait++) await Task.Delay(50);
+            if (st == null) return;
+            var ids = mods.Select(x => x.Id).ToList();
+            var going = st.Mods.Where(x => ids.Contains(x.Id) && Carries(x, tag, false) != on).ToList();
+            if (going.Count == 0) return;
+            if (BatchBusy)
             {
-                bool has = Carries(x, tag, false);
-                if (on && !has) Change(x.Id, c => c.Tags.Add(tag), "tag", x.Id, tag);
-                else if (!on && has) Change(x.Id, c => c.Tags.RemoveAll(t => string.Equals(t, tag, StringComparison.CurrentCultureIgnoreCase)), "untag", x.Id, tag);
+                SayBusy();   // another operation is still running: said, not dropped in silence
+                return;
             }
+            // one mod is a quick change, as a switch is: the window is not held for it
+            if (going.Count == 1)
+            {
+                var one = going[0];
+                Change(one.Id, m =>
+                {
+                    if (on) m.Tags.Add(tag);
+                    else m.Tags.RemoveAll(t => string.Equals(t, tag, StringComparison.CurrentCultureIgnoreCase));
+                }, on ? "tag" : "untag", one.Id, tag);
+                return;
+            }
+            await Batch(Texts.F(on ? "stage_many_tag" : "stage_many_untag", going.Count), going, () =>
+            {
+                foreach (var m in going)
+                {
+                    if (on) m.Tags.Add(tag);
+                    else m.Tags.RemoveAll(t => string.Equals(t, tag, StringComparison.CurrentCultureIgnoreCase));
+                }
+                RenderList();
+                if (going.Any(x => x.Id == selectedId)) RenderDetail();
+                return Task.CompletedTask;
+            }, m => new[] { on ? "tag" : "untag", m.Id, tag });
         }
 
                 /// <summary>A name of the player's own for a mod, asked for with the current one in the
@@ -8842,7 +9526,7 @@ namespace QuickDeploy
         /// options kept), from GitHub at once.</summary>
         async void ApplyUpdate(ModRow m, UpdateInfo u)
         {
-            if (busy) return;
+            if (busy || batching) return;
             // a member mod: its package from its author's site, through the member's plugin
             if (u.Channel == MemberPackages.Channel) { FetchUpdate(m, u); return; }
             // GitHub, GameBanana, ModWorkshop, a direct link: downloaded with the window free, its
@@ -8866,7 +9550,7 @@ namespace QuickDeploy
                 Process.Start(new ProcessStartInfo(u.Page ?? m.Page) { UseShellExecute = true });
                 Dialog.Tell(this, Texts.Get(Nexus.IsOurs(Exe) ? "up_nexus_page" : "up_nexus_page_manual"));
             }
-            else if (!Refused(r) && r.Ok)
+            else if (!Refused(r) && r.Ok && mod != null)   // mod null: a kept folder, said above, not added
             {
                 lastDone = Texts.F("took", Texts.F("up_done", mod.Name, u.Latest), Seconds(clock.Elapsed.TotalSeconds));
                 updates.Remove(m.Id);
@@ -8906,7 +9590,7 @@ namespace QuickDeploy
         /// paper in). The name it came with is kept and the details say it.</summary>
         async void MatchSource(ModRow m)
         {
-            if (busy) return;
+            if (busy || batching) return;
             var many = Taken(m).Where(Matchable).ToList();
             if (many.Count == 0) { Dialog.Tell(this, Texts.Get("match_no_source")); return; }
             var ids = many.Select(x => x.Id).ToList();
@@ -9816,9 +10500,9 @@ namespace QuickDeploy
             var only = new Button { Content = Texts.Get("tag_only"), Style = (Style)FindResource("Ghost"), MinHeight = 34, Margin = new Thickness(8, 0, 0, 0), ToolTip = Texts.F("tag_only_tip", members.Count) };
             only.Click += (s, e) =>
             {
-                // the mods under the label turned on; the rest are left as they are (nobody
-                // turns a part of their mods on and everything else off)
-                foreach (var m in members.Where(x => !x.Enabled)) Change(m.Id, c => c.Enabled = true, "enable", m.Id);
+                // the mods under the label turned on; the rest are left as they are (the user,
+                // 2026-10-24: nobody turns a part of their mods on and everything else off)
+                ChangeMany(members.Where(x => !x.Enabled).ToList(), true);
                 tagDone = Texts.F("tag_only_done", tagSel, members.Count);
                 RenderTags();
             };
@@ -9826,7 +10510,7 @@ namespace QuickDeploy
             var offAll = new Button { Content = Texts.Get("tag_off_all"), Style = (Style)FindResource("Ghost"), MinHeight = 34, Margin = new Thickness(8, 0, 0, 0) };
             offAll.Click += (s, e) =>
             {
-                foreach (var m in members.Where(x => x.Enabled)) Change(m.Id, c => c.Enabled = false, "disable", m.Id);
+                ChangeMany(members.Where(x => x.Enabled).ToList(), false);
                 tagDone = Texts.F("tag_off_done", tagSel, members.Count);
                 RenderTags();
             };
@@ -10652,7 +11336,9 @@ namespace QuickDeploy
         async Task<bool> DeployNow()
         {
             if (st != null && !st.OnOfficial) return await DeployToTarget();
-            if (busy) return false;                 // Act would refuse at once, with no stages to end
+            // a quick change's tail would share this deploy's stage counter: wait it out (a moment)
+            for (int wait = 0; wait < 40 && (waiting > 0 || stages.Active) && !busy && !batching; wait++) await Task.Delay(50);
+            if (BatchBusy) { SayBusy(); return false; }   // still in hand: said, not spliced onto its stages
             int op = StageBegin(new[] { 1, 5, 1, 1 });
             StageShow(Texts.F("stage_deploy_game", Texts.N(st?.Pending ?? 0)), op);
             NoteWork();
@@ -10667,11 +11353,33 @@ namespace QuickDeploy
                 // protected mods decrypted into their stage first (Protected); a session's only while one is open
                 Protected.Prepare(lib, Session.IsOpen());
                 StageBoundary(op);              // the library is ready: writing the files is in hand
+                // the diff's two real passes fill the stage's first half: the planned files
+                // checked, then the pending ones matched; the writes fill the second half
+                // a big library checks thousands of files, and every post lays the footer out
+                // again: said only when the whole percent changes, and always at the last item,
+                // so the last line is exact (JobProgress throttles a download the same way); the
+                // gate also says the first item of each phase, which ends where the last began
+                var checkGate = new PctGate();
+                Action<int, int, int> checks = (i, n, phase) =>
+                {
+                    double part = DeployStage.CheckPart(i, n, phase);
+                    if (!checkGate.Take(part, i, n, phase)) return;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                        StagePart(part, phase == 0 ? Texts.F("stage_deploy_check", Texts.N(i), Texts.N(n))
+                                                   : n <= 0 ? null : Texts.F("stage_deploy_match", Texts.N(i), Texts.N(n)), op)));
+                };
                 // the deploy's own file count, said on the window's thread: the stage in hand
-                // moves the band and names the files written of the whole
-                Action<int, int> files = (i, n) => Dispatcher.BeginInvoke(new Action(() =>
-                    StagePart(i, n, Texts.F("stage_deploy_files", Texts.N(i), Texts.N(n)), op)));
-                var said = harnessDeploy != null ? harnessDeploy() : DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir(), progress: files));
+                // moves the band and names the files written of the whole; throttled the same way
+                var fileGate = new PctGate();
+                Action<int, int> files = (i, n) =>
+                {
+                    if (n <= 0) return;   // nothing to write: no line counts nothing
+                    double part = DeployStage.FilePart(i, n);
+                    if (!fileGate.Take(part, i, n, 0)) return;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                        StagePart(part, Texts.F("stage_deploy_files", Texts.N(i), Texts.N(n)), op)));
+                };
+                var said = harnessDeploy != null ? harnessDeploy() : DeploySaid(Hd2Mod.Deploy.Run(lib, Store.GameDir(), progress: files, check: checks));
                 StageBoundary(op);              // the files are written: the state read is in hand
                 return said;
             }), true);
@@ -10701,7 +11409,7 @@ namespace QuickDeploy
         /// when the player says so.</summary>
         async void Launch_Click(object sender, RoutedEventArgs e)
         {
-            if (busy) return;
+            if (busy || batching) return;
             if (st != null && !st.OnOfficial) { await LaunchTarget(); return; }
             if (Hd2Mod.Deploy.GameRunning()) { Dialog.Tell(this, Texts.Get("game_already")); return; }
             var game = st?.GameDir;
@@ -10874,57 +11582,85 @@ namespace QuickDeploy
         }
 
         /// <summary>Files and folders dropped on the list: each added, the first new one shown, what
-        /// happened (MDL3's native part too) at the bottom.</summary>
-        async Task DropPaths(List<string> many)
+        /// happened (MDL3's native part too) at the bottom. True when this call took the files (or
+        /// handled them as a migration package); false when it left them alone because another
+        /// operation was running, so a caller holding a downloaded file knows to keep it.</summary>
+        async Task<bool> DropPaths(List<string> many)
         {
-            if (busy) return;
+            if (busy || batching)
+            {
+                SayBusy();   // another operation is running: said, not dropped in silence
+                return false;
+            }
             NoteWork();                 // every file, and the library work after them, is one operation
             // a migration package is the whole library, not a mod: imported on its own
             var move = many.FirstOrDefault(IsMovePack);
-            if (move != null) { RestoreMove(move); return; }
-            // the drop's own stages, from the first file: the library read before the adds, each
-            // file added with its real name and place in the batch, then the library settled and
-            // what came in chosen. A real count of files, never a percentage.
-            int op = StageBegin(many.Count + 2);
-            StageShow(Texts.F("stage_add_prepare", many.Count), op);
-            // the mods shown before: new ones, and ones the library had that the drop put into
-            // the profile in use, are chosen after it
-            var was = Library.Load();
-            var before = new HashSet<string>(was.Mods.Where(m => Profiles.InProfile(was, m)).Select(m => m.Id));
-            var pathWas = was.Mods.ToDictionary(m => m.Id, m => m.Path);
-            StageComplete(op);          // the library as it was is read
-            int added = 0;
-            mdl3Note = null;
-            for (int i = 0; i < many.Count; i++)
+            if (move != null) { RestoreMove(move); return true; }
+            // a quick change still on its way would share this batch's stage counter: wait for it
+            for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+            // still busy after the wait: said, not started on top of the other operation
+            if (BatchBusy)
             {
-                StageShow(Texts.F("stage_adding", IOPath.GetFileName(many[i].TrimEnd('\\', '/')), i + 1, many.Count), op);
-                if (await Act(() => Cli.Run("add", many[i]), false)) added++;
-                StageComplete(op);      // this file is in
+                SayBusy();
+                return false;
             }
-            var now = Library.Load();
-            StageShow(Texts.F("stage_add_settle", now.Mods.Count), op);
-            var fresh = now.Mods.Where(m => Profiles.InProfile(now, m) && !before.Contains(m.Id)).ToList();
-            var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
-            if (added > 0)
+            // a drop is a staged batch like any other: the page is held while it runs, and given
+            // back by the StageEnd below or by BatchRelease if the work throws
+            try
             {
-                // the mods this drop added or replaced, or that came from a file dropped again
-                var from = new HashSet<string>(many.Select(Paths.Abs), StringComparer.OrdinalIgnoreCase);
-                PlanAfterAdd(new HashSet<string>(now.Mods.Where(m => !pathWas.TryGetValue(m.Id, out var p)
-                    || !string.Equals(p, m.Path, StringComparison.OrdinalIgnoreCase) || (m.Source != null && from.Contains(m.Source))).Select(m => m.Id)));
-            }
-            if (fresh.Count == 0)
-            {
-                StageComplete(op); StageShow(null, op); StageEnd(op);
-                if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
+                // the drop's own stages, from the first file: the library read before the adds, each
+                // file added with its real name and place in the batch, then the library settled and
+                // what came in chosen. A real count of files, never a percentage.
+                string total = Texts.F("stage_many_adding", many.Count);
+                int op = BatchStart(many.Count + 2, total);
+                // the mods shown before: new ones, and ones the library had that the drop put into
+                // the profile in use, are chosen after it
+                var was = Library.Load();
+                var before = new HashSet<string>(was.Mods.Where(m => Profiles.InProfile(was, m)).Select(m => m.Id));
+                var pathWas = was.Mods.ToDictionary(m => m.Id, m => m.Path);
+                StageComplete(op);          // the library as it was is read
+                int added = 0;
+                int skipped = 0;
+                mdl3Note = null;
+                for (int i = 0; i < many.Count; i++)
+                {
+                    // a dialog answered inside the previous add (a library folder, a hidden mod's profile)
+                    // may have started its own command: this drop waits for it rather than skip the file
+                    for (int wait = 0; wait < 40 && busy; wait++) await Task.Delay(50);
+                    if (busy) { SayBusy(); skipped = many.Count - i; break; }   // still in hand: said, and no file is named or ticked as done
+                    StageShow(total + " · " + Texts.F("stage_many_item", i + 1, many.Count,
+                        IOPath.GetFileName(many[i].TrimEnd('\\', '/'))), op);
+                    if (await Act(() => Cli.Run("add", many[i]), false)) added++;
+                    StageComplete(op);      // this file is in
+                }
+                var now = Library.Load();
+                if (skipped == 0) StageShow(total + " · " + Texts.F("stage_add_settle", now.Mods.Count), op);
+                var fresh = now.Mods.Where(m => Profiles.InProfile(now, m) && !before.Contains(m.Id)).ToList();
+                var foot = Texts.F("drop_processed", Texts.N(added)) + (mdl3Note != null ? " · " + mdl3Note : "");
+                if (skipped > 0) foot += " · " + Texts.F("drop_skipped", skipped);
+                if (added > 0)
+                {
+                    // the mods this drop added or replaced, or that came from a file dropped again
+                    var from = new HashSet<string>(many.Select(Paths.Abs), StringComparer.OrdinalIgnoreCase);
+                    PlanAfterAdd(new HashSet<string>(now.Mods.Where(m => !pathWas.TryGetValue(m.Id, out var p)
+                        || !string.Equals(p, m.Path, StringComparison.OrdinalIgnoreCase) || (m.Source != null && from.Contains(m.Source))).Select(m => m.Id)));
+                }
+                if (fresh.Count == 0)
+                {
+                    StageComplete(op); StageShow(null, op); StageEnd(op);
+                    if (skipped > 0) Note(foot); else if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
+                    NoteWork();
+                    return skipped == 0;
+                }
+                Current(fresh[0].Id);
+                AdviseDrive(fresh);
+                StageComplete(op);          // the new library is settled and what came in is shown
+                StageEnd(op);
+                if (skipped > 0) Note(foot); else if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
                 NoteWork();
-                return;
+                return skipped == 0;
             }
-            Current(fresh[0].Id);
-            AdviseDrive(fresh);
-            StageComplete(op);          // the new library is settled and what came in is shown
-            StageEnd(op);
-            if (added > 0) { Foot(foot, "Blue"); lastDone = foot; }
-            NoteWork();
+            finally { BatchRelease(); }
         }
 
         const string ArchivePatterns = "*.zip;*.7z;*.rar;*.tar;*.gz;*.xz";
