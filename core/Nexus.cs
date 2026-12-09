@@ -48,26 +48,24 @@ namespace Hd2Mod
         /// <summary>A mod's page on Nexus Mods.</summary>
         public static string Page(NexusRef r) => "https://www.nexusmods.com/" + r.Game + "/mods/" + r.Mod;
 
-        /// <summary>The name every request carries. A build anyone else makes from this source
-        /// says so, because the name is registered with Nexus Mods for the builds published here
-        /// and their log would otherwise show ours for a program we did not make.
-        /// Our own builds name themselves in a part of their own (private/, kept out
-        /// of the repository).</summary>
-        public static readonly string AppName = Named();
+        /// <summary>The name every request carries: the application name registered with Nexus
+        /// Mods, in official builds only (OFFICIAL_BUILD, set by the build where official.txt sits
+        /// beside build.bat). A build anyone else makes from this source says it is unofficial,
+        /// so Nexus Mods never sees the registered name on a program it was not registered for.</summary>
+#if OFFICIAL_BUILD
+        public const string AppName = "HD2 Mod Quick Deploy";
+#else
+        public const string AppName = "HD2 Mod Quick Deploy (unofficial build)";
+#endif
 
-        static string Named()
-        {
-            var name = "HD2 Mod Quick Deploy (unofficial build)";
-            OurName(ref name);
-            return name;
-        }
-
-        // Our own builds' name is in private/ (not in the repository); a build without it says it
-        // is unofficial.
-        static partial void OurName(ref string name);
-
-        /// <summary>The API's address; tests point it at a local fake.</summary>
-        public static string ApiBase = Environment.GetEnvironmentVariable("HD2QD_NEXUS_API") ?? "https://api.nexusmods.com";
+        /// <summary>The API's address. Fixed in every build that ships: nothing at run time
+        /// (no setting, no environment variable) can send requests, or the credential they
+        /// carry, anywhere else. Only the test build (TEST_BUILD) may point it at a local fake.</summary>
+#if TEST_BUILD
+        public static string ApiBase = "https://api.nexusmods.com";
+#else
+        public const string ApiBase = "https://api.nexusmods.com";
+#endif
 
         static readonly HttpClient http = MakeClient();
 

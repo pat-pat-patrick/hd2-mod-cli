@@ -1096,13 +1096,28 @@ namespace Hd2Mod.Tests
 
         static string B64Url(byte[] b) => Convert.ToBase64String(b).Replace('+', '-').Replace('/', '_').TrimEnd('=');
 
-        static string Jwt(string user, bool premium)
+        /// <summary>A token as Nexus Mods' guide shows one decoded; change edits its claims first.</summary>
+        static string Jwt(string user, bool premium, Action<Dictionary<string, object>> change = null)
         {
+            var now = NexusOAuth.Now();
+            var claims = new Dictionary<string, object>
+            {
+                ["application_id"] = 100L, ["iat"] = now, ["exp"] = now + 21600, ["jti"] = "j" + now, ["sub"] = "12345", ["iss"] = "nexus-user-service",
+                ["user"] = new Dictionary<string, object>
+                {
+                    ["id"] = 12345L, ["username"] = user,
+                    ["membership_roles"] = new List<object> { "member" }.Concat(premium ? new object[] { "premium" } : new object[0]).ToList(),
+                },
+            };
+            change?.Invoke(claims);
             var head = B64Url(Encoding.UTF8.GetBytes("{\"alg\":\"RS256\",\"typ\":\"JWT\"}"));
-            var body = B64Url(Encoding.UTF8.GetBytes("{\"user\":{\"username\":\"" + user + "\",\"membership_roles\":[\"member\"" + (premium ? ",\"premium\"" : "") + "]}}"));
+            var body = B64Url(Encoding.UTF8.GetBytes(Json.Write(claims)));
             var sig = SigningKey.SignData(Encoding.ASCII.GetBytes(head + "." + body), "SHA256");
             return head + "." + body + "." + B64Url(sig);
         }
+
+        /// <summary>The next answer of the fake token endpoint, when a test sets one.</summary>
+        (int, string)? nextTokenAnswer;
 
         /// <summary>The test key as a SubjectPublicKeyInfo, as Nexus Mods publishes its own.</summary>
         static string Spki(System.Security.Cryptography.RSAParameters k)
@@ -1120,6 +1135,7 @@ namespace Hd2Mod.Tests
 
         (int, byte[]) OAuthToken(Dictionary<string, string> form)
         {
+            if (nextTokenAnswer is (int, string) set) { nextTokenAnswer = null; return (set.Item1, Bytes(set.Item2)); }
             if (form["grant_type"] == "authorization_code")
             {
                 // the code this sign-in sent, with the verifier whose challenge was shown
@@ -1149,6 +1165,50 @@ namespace Hd2Mod.Tests
             var k = NexusOAuth.KeyOf(NexusOAuth.PublicKeyPem);
             Assert.Equal(256, k.Modulus.Length);
             Assert.Equal(new byte[] { 1, 0, 1 }, k.Exponent);
+        }
+
+        /// <summary>A token is kept only when its claims hold as well as its signature: Nexus Mods'
+        /// issuer, an expiry not passed, issued not in the future, not before, an account, and no
+        /// other application's audience or client.</summary>
+        [Fact]
+        public void TokenClaimsAreChecked()
+        {
+            var keep = NexusOAuth.PublicKeyPem;
+            NexusOAuth.ForTests = "test-client";
+            try
+            {
+                NexusOAuth.PublicKeyPem = Spki(SigningKey.ExportParameters(false));
+                long now = NexusOAuth.Now();
+                Assert.Equal(now + 21600, NexusOAuth.Verify(Jwt("tester", false)));
+                Assert.Equal(now + 21600, NexusOAuth.Verify(Jwt("tester", false, c => c["iss"] = "https://users.nexusmods.com")));
+                Assert.Equal(now + 21600, NexusOAuth.Verify(Jwt("tester", false, c => c["aud"] = "test-client")));
+                Assert.Equal(now + 21600, NexusOAuth.Verify(Jwt("tester", false, c => c["iat"] = now + 60)));
+                foreach (var bad in new Action<Dictionary<string, object>>[]
+                {
+                    c => c["iss"] = "someone-else",
+                    c => c.Remove("iss"),
+                    c => c.Remove("exp"),
+                    c => c["exp"] = now - 3600,
+                    c => c["iat"] = now + 3600,
+                    c => c["nbf"] = now + 3600,
+                    c => c.Remove("sub"),
+                    c => c["sub"] = "999",
+                    c => c.Remove("user"),
+                    c => ((Dictionary<string, object>)c["user"]).Remove("username"),
+                    c => c["aud"] = "another-client",
+                    c => c["aud"] = new List<object> { "another-client" },
+                    c => c["client_id"] = "another-client",
+                })
+                    Assert.Equal("nexus_error", Assert.Throws<ModError>(() => NexusOAuth.Verify(Jwt("tester", false, bad))).Kind);
+                // a valid token whose signature is another key's
+                var other = Jwt("tester", false).Split('.');
+                Assert.Throws<ModError>(() => NexusOAuth.Verify(other[0] + "." + B64Url(Encoding.UTF8.GetBytes("{\"iss\":\"nexus-user-service\"}")) + "." + other[2]));
+            }
+            finally
+            {
+                NexusOAuth.PublicKeyPem = keep;
+                NexusOAuth.ForTests = null;
+            }
         }
 
         /// <summary>Signing in as Nexus Mods' guide has it: the browser sent to the authorize page with
@@ -1200,9 +1260,26 @@ namespace Hd2Mod.Tests
                 NexusOAuth.Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 21600;
                 Assert.StartsWith("Bearer ey", Nexus.Credential());
                 Assert.Equal(2, issued);
+                // rate limited while renewing, the token in hand still valid: it is used, still signed in
+                var before = issued;
+                NexusOAuth.Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 21600 + 21600 - 30;
+                nextTokenAnswer = (429, "{\"error\":\"rate_limited\"}");
+                Assert.StartsWith("Bearer ey", Nexus.Credential());
+                Assert.True(NexusOAuth.SignedIn);
+                // rate limited with the token in hand ended: the request fails as busy, still signed in;
+                // the next request renews it
+                NexusOAuth.Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 21600 + 21600 + 10;
+                nextTokenAnswer = (429, "{\"error\":\"rate_limited\"}");
+                Assert.Equal("nexus_busy", Assert.Throws<ModError>(() => Nexus.Credential()).Kind);
+                Assert.True(NexusOAuth.SignedIn);
+                nextTokenAnswer = (503, "unavailable");
+                Assert.Equal("nexus_error", Assert.Throws<ModError>(() => Nexus.Credential()).Kind);
+                Assert.True(NexusOAuth.SignedIn);
+                Assert.StartsWith("Bearer ey", Nexus.Credential());
+                Assert.Equal(before + 1, issued);
                 // the access taken back on Nexus Mods: the renewal is refused, and it is signed out here
                 refreshable.Clear();
-                NexusOAuth.Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 2 * 21600;
+                NexusOAuth.Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 3 * 21600 + 60;
                 var e = Assert.Throws<ModError>(() => Nexus.Credential());
                 Assert.Equal("nexus_login", e.Kind);
                 Assert.False(NexusOAuth.SignedIn);

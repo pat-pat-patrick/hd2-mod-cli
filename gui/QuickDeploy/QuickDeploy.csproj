@@ -41,6 +41,8 @@
     <_HasNexus Condition="'$(_Official)' == 'true' or '$(WithNexus)' == 'true'">true</_HasNexus>
     <_HasNexus Condition="'$(NoNexus)' == 'true'"></_HasNexus>
     <DefineConstants Condition="'$(_HasNexus)' == 'true'">$(DefineConstants);HAS_NEXUS</DefineConstants>
+    <!-- official builds name themselves to Nexus Mods with the registered application name (Nexus.AppName) -->
+    <DefineConstants Condition="'$(_Official)' == 'true'">$(DefineConstants);OFFICIAL_BUILD</DefineConstants>
     <NexusClientId Condition="'$(_HasNexus)' == 'true' and Exists('$(MSBuildThisFileDirectory)..\..\nexus_client_id.txt')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\nexus_client_id.txt').Trim())</NexusClientId>
   </PropertyGroup>
   <ItemGroup Condition="'$(NexusClientId)' != ''">

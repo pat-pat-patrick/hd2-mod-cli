@@ -11,6 +11,9 @@
          without it, as the public repository has it (tools/export_public.py) -->
     <DefineConstants Condition="'$(NoNexus)' != 'true'">$(DefineConstants);HAS_NEXUS</DefineConstants>
     <!-- #endif -->
+    <!-- the test build alone may point the Nexus Mods addresses and key at a local fake -->
+    <DefineConstants>$(DefineConstants);TEST_BUILD</DefineConstants>
+    <DefineConstants Condition="Exists('$(MSBuildThisFileDirectory)..\official.txt')">$(DefineConstants);OFFICIAL_BUILD</DefineConstants>
   </PropertyGroup>
 
   <!-- a build with another output path must still ignore the default obj\ and bin\ -->

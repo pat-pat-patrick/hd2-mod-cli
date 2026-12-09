@@ -26,10 +26,14 @@ namespace Hd2Mod
         /// makes registers its own application with Nexus Mods). Null without one: no sign-in.
         /// Nothing at run time can give it another (no setting, no environment variable): a build
         /// without one cannot sign in.</summary>
+#if TEST_BUILD
         public static string ClientId => ForTests ?? Built;
 
         /// <summary>Tests only: a client id of the fake sign-in service's.</summary>
         internal static string ForTests;
+#else
+        public static string ClientId => Built;
+#endif
 
         static readonly string Built = typeof(NexusOAuth).Assembly
             .GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
@@ -45,11 +49,29 @@ namespace Hd2Mod
         /// <summary>The time, in Unix seconds; tests move it on to see a token renewed.</summary>
         public static Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        /// <summary>Nexus Mods' sign-in service; tests point it at a local fake.</summary>
-        public static string UsersBase = Environment.GetEnvironmentVariable("HD2QD_NEXUS_USERS") ?? "https://users.nexusmods.com";
+        /// <summary>Nexus Mods' sign-in service. Fixed in every build that ships: nothing at run
+        /// time (no setting, no environment variable) can send the code, the verifier or the
+        /// refresh token anywhere else. Only the test build (TEST_BUILD) may point it, and the key
+        /// below, at a local fake.</summary>
+#if TEST_BUILD
+        public static string UsersBase = "https://users.nexusmods.com";
+#else
+        public const string UsersBase = "https://users.nexusmods.com";
+#endif
 
-        /// <summary>The key Nexus Mods signs its tokens with (published in its guide); tests use their own.</summary>
+        /// <summary>The issuers a Nexus Mods access token may name: the one its guide shows in a
+        /// decoded token, and the one its OpenID configuration publishes.</summary>
+        static readonly string[] Issuers = { "nexus-user-service", "https://users.nexusmods.com" };
+
+        /// <summary>How far this computer's clock may be from Nexus Mods' when the token's times are checked.</summary>
+        const long Leeway = 300;
+
+        /// <summary>The key Nexus Mods signs its tokens with (published in its guide).</summary>
+#if TEST_BUILD
         public static string PublicKeyPem =
+#else
+        public const string PublicKeyPem =
+#endif
             "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs/57oX8HW8xC+W/etH7J" +
             "PgoSTiGPKZa6Gq3/K/7GgrpJcZhPdr9MTGocb2uLzQBJW+u1XpSgyeKH4JCxxeHF" +
             "3zcUtb7SUg3KnxlR5QUmOnqBvbUuL4opUpfgWUGltASduYqZBJD2WTK8Hvwh9X1v" +
@@ -183,9 +205,14 @@ namespace Hd2Mod
             using (r)
             {
                 var body = r.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                if ((int)r.StatusCode >= 400 && (int)r.StatusCode < 500)
-                    throw new ModError("Nexus Mods refused the sign-in (" + (int)r.StatusCode + "): " + body, "nexus_login");
-                if (!r.IsSuccessStatusCode) throw new ModError("Nexus Mods answered " + (int)r.StatusCode + ": " + body, "nexus_error");
+                int status = (int)r.StatusCode;
+                // Only a refusal of the grant itself ends the sign-in. Too many requests (429) and a
+                // request that timed out (408) are temporary, like any 5xx: the player stays signed
+                // in and the renewal is tried again on the next request.
+                if (status == 429) throw new ModError("too many requests to Nexus Mods: wait a while", "nexus_busy");
+                if (status == 408 || status >= 500) throw new ModError("Nexus Mods answered " + status + ": " + body, "nexus_error");
+                if (status >= 400)
+                    throw new ModError("Nexus Mods refused the sign-in (" + status + "): " + body, "nexus_login");
                 var d = Json.Parse(body) as Dictionary<string, object>;
                 var t = new Tokens
                 {
@@ -194,7 +221,8 @@ namespace Hd2Mod
                     ExpiresAt = Now() + Math.Max(60, Json.Long(d, "expires_in")),
                 };
                 if (string.IsNullOrEmpty(t.Access)) throw new ModError("Nexus Mods gave no access token", "nexus_error");
-                Verify(t.Access);
+                var exp = Verify(t.Access);
+                t.ExpiresAt = Math.Min(t.ExpiresAt, exp);
                 return t;
             }
         }
@@ -241,8 +269,11 @@ namespace Hd2Mod
         public static void Logout() => Keep(null);
 
         /// <summary>What a request carries ("Bearer ..."), renewed first when it ends within a
-        /// minute; null when not signed in. A renewal Nexus Mods refuses means the player took the
-        /// access back there: signed out here too.</summary>
+        /// minute; null when not signed in. A renewal Nexus Mods refuses (a 4xx other than 429 and
+        /// 408) means the player took the access back there: signed out here too. A renewal that
+        /// fails for a while (rate limited, offline, 5xx) keeps the sign-in: the token in hand is
+        /// used while it lasts, and after that the request fails with that reason and the
+        /// renewal is tried again next time.</summary>
         public static string Credential()
         {
             var t = Kept();
@@ -250,16 +281,18 @@ namespace Hd2Mod
             if (t.ExpiresAt - Now() < 60)
             {
                 if (string.IsNullOrEmpty(t.Refresh) || ClientId == null) { Logout(); throw new ModError("the Nexus Mods sign-in has ended: sign in again", "nexus_login"); }
+                Tokens renewed;
                 try
                 {
-                    t = Token(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["client_id"] = ClientId, ["refresh_token"] = t.Refresh });
+                    renewed = Token(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["client_id"] = ClientId, ["refresh_token"] = t.Refresh });
                 }
                 catch (ModError e) when (e.Kind == "nexus_login")
                 {
                     Logout();
                     throw new ModError("Nexus Mods ended this program's access: sign in again", "nexus_login");
                 }
-                Keep(t);
+                catch (ModError) when (t.ExpiresAt > Now()) { renewed = null; }
+                if (renewed != null) Keep(t = renewed);
             }
             return "Bearer " + t.Access;
         }
@@ -280,9 +313,14 @@ namespace Hd2Mod
             return Json.Parse(Encoding.UTF8.GetString(FromBase64Url(parts[1]))) as Dictionary<string, object>;
         }
 
-        /// <summary>The token's signature checked with Nexus Mods' public key (RS256), as their guide
-        /// asks: a token that does not verify is never kept.</summary>
-        public static void Verify(string jwt)
+        /// <summary>The token checked as Nexus Mods' guide asks, before it is kept: its signature
+        /// with Nexus Mods' public key (RS256 only), then its claims. The issuer must be Nexus
+        /// Mods'; it must name an expiry that has not passed and a time of issue that is not in the
+        /// future (each within Leeway of this computer's clock), and no not-before still to come;
+        /// it must be for an account (sub, and user with its id and name, the two ids the same);
+        /// and when it names an audience or a client, that must be this program's client id.
+        /// Returns the expiry (Unix seconds).</summary>
+        public static long Verify(string jwt)
         {
             var parts = jwt.Split('.');
             if (parts.Length != 3) throw new ModError("the Nexus Mods token is not one", "nexus_error");
@@ -294,7 +332,26 @@ namespace Hd2Mod
                 if (!rsa.VerifyData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), CryptoConfig.MapNameToOID("SHA256"), FromBase64Url(parts[2])))
                     throw new ModError("the Nexus Mods token's signature does not verify", "nexus_error");
             }
+            var c = Payload(jwt) ?? throw Bad("has no claims");
+            if (!Issuers.Contains(Json.Str(c, "iss"))) throw Bad("names another issuer (" + Json.Str(c, "iss") + ")");
+            long now = Now();
+            long exp = Json.Long(c, "exp"), iat = Json.Long(c, "iat");
+            if (exp <= 0) throw Bad("names no expiry");
+            if (exp <= now - Leeway) throw Bad("has expired");
+            if (iat > now + Leeway) throw Bad("is issued in the future");
+            if (c.ContainsKey("nbf") && Json.Long(c, "nbf") > now + Leeway) throw Bad("is not valid yet");
+            var user = Json.Obj(c, "user");
+            var sub = c.TryGetValue("sub", out var s) ? Convert.ToString(s, System.Globalization.CultureInfo.InvariantCulture) : null;
+            var id = user != null && user.TryGetValue("id", out var i) ? Convert.ToString(i, System.Globalization.CultureInfo.InvariantCulture) : null;
+            if (string.IsNullOrEmpty(sub) || string.IsNullOrEmpty(id) || sub != id || string.IsNullOrEmpty(Json.Str(user, "username")))
+                throw Bad("is not for an account");
+            if (c.TryGetValue("aud", out var aud) && !(aud is string a ? a == ClientId : aud is List<object> l && l.OfType<string>().Contains(ClientId)))
+                throw Bad("is for another application");
+            if (c.TryGetValue("client_id", out var cid) && cid as string != ClientId) throw Bad("is for another application");
+            return exp;
         }
+
+        static ModError Bad(string what) => new ModError("the Nexus Mods token " + what, "nexus_error");
 
         /// <summary>A public key (SubjectPublicKeyInfo, base64 without its PEM lines): modulus and exponent.</summary>
         public static RSAParameters KeyOf(string base64)
