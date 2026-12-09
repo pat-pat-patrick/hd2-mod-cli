@@ -352,6 +352,8 @@
   "stage_many_tag": "Tagging {0} mods",
   "stage_many_untag": "Untagging {0} mods",
   "stage_many_item": "{0}/{1}: {2}",
+  "stage_conflicts": "Grouping conflicts {0}/{1}",
+  "stage_reading_mods": "Reading {0}/{1} mods",
   "launch": "Launch game",
   "remove_btn": "Remove",
   "delete_btn": "Delete",

@@ -16,3 +16,7 @@ private/
 
 # isolated worktrees for agent-driven development
 .worktrees/
+
+# agent working notes and plans, never part of the program
+.superpowers/
+docs/superpowers/

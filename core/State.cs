@@ -11,6 +11,12 @@ namespace Hd2Mod
         /// <summary>How many of a conflict's resources the state names; the count says how many there are.</summary>
         const int Shown = 30;
 
+        /// <summary>What a state read is doing, for the window's band: step, done, all. Steps:
+        /// 0 the conflict pass planning every mod, 1 reading the archives' resource tables,
+        /// 2 grouping the conflicts into cards, 3 reading each mod's details. Null on the command
+        /// line (and between the window's owned reads).</summary>
+        public static Action<int, int, int> Progress;
+
         /// <summary>Patch files (not companions) and bytes (with companions) in folders, not recursive.
         /// The sizes come with the folder's listing: asking each file for its own slowed
         /// every state read.</summary>
@@ -420,7 +426,7 @@ namespace Hd2Mod
             // deploy order the mods of an item are listed in. A resource of no item: by its mods
             void Sets(List<Deploy.Clash> found, List<object> into, Func<List<string>, string> winner, Dictionary<string, string> from = null,
                       Func<List<string>, List<Deploy.Clash>, (string State, string Winner)> now = null,
-                      Func<Deploy.Clash, string> itemOf = null, Dictionary<string, int> rank = null)
+                      Func<Deploy.Clash, string> itemOf = null, Dictionary<string, int> rank = null, Action<int, int> progress = null)
             {
                 var pairs = new List<(List<string> Mods, bool Same, bool Boot, long Count, List<Deploy.Clash> Some, List<Deploy.Clash> All)>();
                 var at = new Dictionary<string, int>();
@@ -448,7 +454,10 @@ namespace Hd2Mod
                 // with the type and, when HD2SDK's list is installed, the name; and whose copy the
                 // game has now ("deployed"), which a choice changes only at the next deploy
                 var deployedFiles = Json.Obj(Store.Load("deployed.json"), "files");
+                int k = 0;
                 foreach (var p in pairs.OrderByDescending(p => p.Count))      // stable, as Python's sorted
+                {
+                    progress?.Invoke(++k, pairs.Count);
                     into.Add(new Dictionary<string, object>
                     {
                         ["mods"] = p.Mods.Cast<object>().ToList(), ["count"] = p.Count,
@@ -469,6 +478,7 @@ namespace Hd2Mod
                             ["archives"] = GameArchives.Of(c.Id, game).Select(a => (object)new Dictionary<string, object> { ["category"] = a.Category, ["name"] = a.Name }).ToList(),
                         }).ToList(),
                     });
+                }
             }
             if (d != null)
             {
@@ -476,7 +486,7 @@ namespace Hd2Mod
                 // every mod in a conflict, on or off (the conflicts view): the last one a deploy takes wins
                 var on = new HashSet<string>(d.All.Select(w => w.Mod));
                 // every option's files, chosen or not: what conflicts now and what could
-                var everything = Deploy.PlanEvery(lib);
+                var everything = Deploy.PlanEvery(lib, (i, n) => Progress?.Invoke(0, i, n));
                 var archiveOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var w in everything) archiveOf[w.Src] = w.Mod;
                 // who gives each resource now: the mods on, with their chosen options, in deploy order
@@ -500,7 +510,7 @@ namespace Hd2Mod
                 }
                 // an item: the game archives that hold a resource, joined with every archive that
                 // shares a resource with them (one body model in two armour sets is one card)
-                var found = Deploy.Clashes(everything);
+                var found = Deploy.Clashes(everything, (i, n) => Progress?.Invoke(1, i, n));
                 var parent = new Dictionary<string, string>();
                 string Root(string x)
                 {
@@ -523,7 +533,7 @@ namespace Hd2Mod
                 }
                 var rank = new Dictionary<string, int>();
                 foreach (var w in everything) if (!rank.ContainsKey(w.Mod)) rank[w.Mod] = rank.Count;
-                Sets(found, allClashes, ms => ms.LastOrDefault(on.Contains), archiveOf, Now, ItemOf, rank);
+                Sets(found, allClashes, ms => ms.LastOrDefault(on.Contains), archiveOf, Now, ItemOf, rank, (i, n) => Progress?.Invoke(2, i, n));
             }
             Dictionary<string, object> summary = null;
             if (d != null)
@@ -609,6 +619,7 @@ namespace Hd2Mod
             foreach (var m in lib.Mods)
             {
                 index++;
+                Progress?.Invoke(3, index, lib.Mods.Count);
                 bool exists = Directory.Exists(m.Path);
                 Manifest manifest = null;
                 if (exists)

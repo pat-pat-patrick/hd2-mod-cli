@@ -87,6 +87,9 @@ namespace QuickDeploy
         // by the finished stages plus this part, so a long stage moves the bar while it runs
         double stagePart;
         string stagePartDetail;
+        // the staged state read's own report: step and the last whole percent posted, so the
+        // band moves inside the read without a dispatch per item
+        int readStep = -1, readPct = -1;
         // the last stage line the footer said in this operation, so the band's rise and the
         // operation's own stage boundary do not say the same stage twice
         string stageSaid;
@@ -236,6 +239,20 @@ namespace QuickDeploy
             if (detail != null) stagePartDetail = detail;
             StageShow(null, op);
             NoteWork();
+        }
+        /// <summary>A report from the state read in hand, mapped into stage 3's own share: the
+        /// conflict pass 10..45 %, its archive scan 45..65 %, the cards 65..72 %, the per-mod
+        /// details 72..95 %. The footer names the real count after the operation's own detail.</summary>
+        void ReadProgress(int step, int done, int all)
+        {
+            if (!stages.Active || stageParsed == null || all <= 0) return;
+            double part = StageRead.Share(step, done, all);
+            int pct = (int)(part * 100);
+            if (pct == readPct && step == readStep && done != all) return;
+            readStep = step;
+            readPct = pct;
+            string what = Texts.F(step == 3 ? "stage_reading_mods" : "stage_conflicts", Texts.N(done), Texts.N(all));
+            StagePart(part, (stageDetail != null ? stageDetail + " · " : "") + what);
         }
         // HD2QD_CLICK_TEST operation harnesses only: timed stand-ins for a command, a state
         // read, a plugin target deploy and an update check, so their timing is deterministic.
@@ -3094,6 +3111,82 @@ namespace QuickDeploy
                 before.Start();
                 return;
             }
+            if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stageread")
+            {
+                // "stageread": the state read's own counts inside stage 3, for a big library. A
+                // fake command stands in for the read; the harness hands ReadProgress the read's
+                // reports while stage 3 is in hand. The footer must follow the later, larger count
+                // and keep the operation's own detail and the real wording, and the window must
+                // release. The footer is written at once, so the strict check reads it and never
+                // the band's animated share (that closes for a beat when the UI thread stalls).
+                // HD2QD_WHEEL_OUT: before / part1 / part1read / part2read / after / release / strict.
+                var lines = new List<string>();
+                string Foot(string when)
+                {
+                    var line = lines.FirstOrDefault(x => x.StartsWith(when + "\t"));
+                    int at = line == null ? -1 : line.IndexOf("\tfoot=", StringComparison.Ordinal);
+                    return at < 0 ? "" : line.Substring(at + 6);
+                }
+                var before = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+                before.Tick += (s, e) =>
+                {
+                    before.Stop();
+                    lines.Add(BandFootLine("before"));
+                    harnessStateJson = Cli.Run("state").Out;
+                    harnessStage = line => lines.Add("stage\t" + line);
+                    // the change's command is the fake 700 ms; stage 3 (the state read) is in hand
+                    // from then on, and its fake read is long (2.6 s) so every sample below falls
+                    // inside the stage even when this poll catches stage 3 a beat late
+                    int cmdNo = 0;
+                    harnessCmd = () => { System.Threading.Thread.Sleep(++cmdNo == 1 ? 700 : 2600); return new CliResult { Code = 0, Out = harnessStateJson }; };
+                    var row = new ModRow { Id = "harness", Name = "Harness", Index = 1, Enabled = false };
+                    st.Mods.Add(row);
+                    Change(row.Id, c => c.Enabled = true, "enable", row.Id);
+                    // The samples follow the stage itself (two stages done), not a guessed delay:
+                    // a slow first step would otherwise put them before the read or past its end
+                    int tried = 0;
+                    var part1 = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+                    part1.Tick += (s2, e2) =>
+                    {
+                        bool readInHand = stages.Active && stages.Done == 2;
+                        if (!readInHand && ++tried < 60) return;    // or after a long wait, to finish
+                        part1.Stop();
+                        lines.Add(BandFootLine("part1"));
+                        ReadProgress(3, 85, 169);
+                        lines.Add(BandFootLine("part1read"));
+                        var part2 = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+                        part2.Tick += (s3, e3) =>
+                        {
+                            part2.Stop();
+                            ReadProgress(3, 169, 169);
+                            lines.Add(BandFootLine("part2read"));
+                            // the fake read runs 2.6 s from stage 3's start, ~2.5 s after
+                            // part1; this outlasts it so "release" samples a finished stage
+                            var after = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
+                            after.Tick += (s5, e5) =>
+                            {
+                                after.Stop();
+                                harnessStage = null;
+                                harnessCmd = null;
+                                lines.Add(BandFootLine("after"));
+                                lines.Add("release\tclickable=" + WorkArea.IsHitTestVisible + "\tbatching=" + batching
+                                                  + "\tstages_active=" + stages.Active);
+                                bool moved = Foot("part2read").Contains(Texts.F("stage_reading_mods", 169, 169))
+                                             && Foot("part1read").Contains(Texts.F("stage_reading_mods", 85, 169));
+                                bool kept = Foot("part1read").Contains(Texts.F("stage_action_on", "Harness"));
+                                bool released = !batching && !stages.Active && WorkArea.IsHitTestVisible;
+                                lines.Add("strict\tdetail_moved=" + moved + "\tdetail_kept=" + kept + "\treleased=" + released);
+                                HarnessFinish(lines);
+                            };
+                            after.Start();
+                        };
+                        part2.Start();
+                    };
+                    part1.Start();
+                };
+                before.Start();
+                return;
+            }
             if (Environment.GetEnvironmentVariable("HD2QD_CLICK_TEST") == "stagedelete")
             {
                 // "stagedelete": the disk-deleting batch with nothing faked: a real deploy
@@ -3676,7 +3769,19 @@ namespace QuickDeploy
                     refreshAgain = false;
                     Mark("state read: start");
                     int readNo = ++readsStarted;
-                    var r = await Queued(() => { readStamp = Written(); return Cli.Run("state"); });
+                    // this read is the staged operation's own: the read in hand reports its four
+                    // passes into stage 3, and a watcher's read reports nothing
+                    bool owned = stages.Active && stageParsed != null;
+                    if (owned)
+                    {
+                        readStep = -1;
+                        readPct = -1;
+                        StateDoc.Progress = (step, done, all) =>
+                            Dispatcher.BeginInvoke(new Action(() => ReadProgress(step, done, all)));
+                    }
+                    CliResult r;
+                    try { r = await Queued(() => { readStamp = Written(); return Cli.Run("state"); }); }
+                    finally { if (owned) StateDoc.Progress = null; }
                     beatSaw = readStamp;
                     Mark("state read: done");
                     if (!r.Ok)

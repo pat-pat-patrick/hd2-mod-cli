@@ -145,13 +145,13 @@ namespace Hd2Mod
         /// the conflicts view lists what conflicts now and what could, so a mod whose option was
         /// changed to one that does not conflict stays in it
         /// (the view is for every conflict and every possible one).</summary>
-        public static List<Wanted> PlanEvery(Library lib)
+        public static List<Wanted> PlanEvery(Library lib, Action<int, int> progress = null)
         {
             var chosen = Loaders.Chosen(lib);
             var order = lib.Mods.Where(m => Loaders.KindOf(m) == null).ToList();
             order.AddRange(Loaders.HelpersFor(lib, chosen));
             if (chosen != null) order.Add(chosen);
-            return Planned(order, new Dictionary<string, string>(), EveryFolder);
+            return Planned(order, new Dictionary<string, string>(), EveryFolder, progress);
         }
 
         /// <summary>Every folder a mod could deploy: the root without options; else every option's
@@ -172,18 +172,21 @@ namespace Hd2Mod
             return out_.Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists).ToList();
         }
 
-        static List<Wanted> Planned(List<Mod> mods, Dictionary<string, string> errors, Func<Mod, List<string>> foldersOf = null)
+        static List<Wanted> Planned(List<Mod> mods, Dictionary<string, string> errors, Func<Mod, List<string>> foldersOf = null,
+                                    Action<int, int> progress = null)
         {
             var counters = new Dictionary<string, int>();
             var out_ = new List<Wanted>();
+            int seen = 0;
             foreach (var mod in mods)
             {
+                var at = ++seen;
                 string problem = null;
                 List<string> folders = null;
                 // a protected mod not ready (no plugin, not unlocked, a session mod outside a
                 // session) is withheld: left out, its row says why, the rest deploys
                 var source = Directory.Exists(mod.Path) ? Protected.Of(mod) : null;
-                if (source != null && !source.Ready) continue;
+                if (source != null && !source.Ready) { progress?.Invoke(at, mods.Count); continue; }
                 bool session = source != null && source.Session;
                 if (!Directory.Exists(mod.Path)) problem = "its folder is gone: " + mod.Path;
                 else
@@ -200,6 +203,7 @@ namespace Hd2Mod
                 {
                     if (errors == null) throw new ModError(mod.Name + ": " + problem);
                     errors[mod.Name] = problem;
+                    progress?.Invoke(at, mods.Count);
                     continue;
                 }
                 foreach (var folder in folders)
@@ -229,6 +233,7 @@ namespace Hd2Mod
                         }
                     }
                 }
+                progress?.Invoke(at, mods.Count);
             }
             // a boot that only starts its own mod goes to the game off the start-up slot, for
             // Boot Mod Loader to run (GuestBoots)
@@ -1025,14 +1030,16 @@ namespace Hd2Mod
         /// <summary>Resources that more than one mod ships, in the order they were first seen.
         /// Only those resources' bytes are read, nothing else: the archives are read once for
         /// their rows, then once more for the few resources two mods have in common.</summary>
-        public static List<Clash> Clashes(List<Wanted> wanted)
+        public static List<Clash> Clashes(List<Wanted> wanted, Action<int, int> progress = null)
         {
             var seen = new Dictionary<(ulong, ulong), List<string>>();
             var from = new Dictionary<(ulong, ulong), List<string>>();     // the archives it is in
             var order = new List<(ulong, ulong)>();
+            int did = 0;
             foreach (var w in wanted)
             {
-                if (!Patch.IsMatch(w.Name)) continue;
+                var at = ++did;
+                if (!Patch.IsMatch(w.Name)) { progress?.Invoke(at, wanted.Count); continue; }
                 foreach (var key in Resources(w.Src).Distinct())
                 {
                     if (!seen.TryGetValue(key, out var mods))
@@ -1044,6 +1051,7 @@ namespace Hd2Mod
                     if (!mods.Contains(w.Mod)) mods.Add(w.Mod);
                     from[key].Add(w.Src);
                 }
+                progress?.Invoke(at, wanted.Count);
             }
             var shared = order.Where(k => seen[k].Count > 1).ToList();
             var same = Identical(shared, from);
