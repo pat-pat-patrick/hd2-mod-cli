@@ -116,6 +116,13 @@
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="b" Property="Background" Value="{StaticResource Ink}"/>
               </Trigger>
+              <!-- disabled: a quiet, temporary pause rather than a hazard sign (rejected).
+                   Ground700/Muted, no glow, square corners, full size and badge intact. -->
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Background" Value="{StaticResource Ground700}"/>
+                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                <Setter TargetName="b" Property="Effect" Value="{x:Null}"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -211,6 +218,10 @@
               <Trigger Property="IsKeyboardFocused" Value="True">
                 <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource Blue}"/>
               </Trigger>
+              <!-- held (a page with an operation running): the same quiet fade as Ghost's -->
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -228,7 +239,9 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="b" Background="Transparent" Padding="12,0" MinHeight="32" Margin="2">
+            <!-- the edge is always 1px, transparent until held-and-chosen: a segment must not
+                 change size when it is held (a border added by a trigger would) -->
+            <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Padding="12,0" MinHeight="32" Margin="2">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -239,6 +252,31 @@
                 <Setter TargetName="b" Property="Background" Value="{StaticResource Yellow}"/>
                 <Setter Property="Foreground" Value="{StaticResource TapeInk}"/>
               </Trigger>
+              <!-- held (a page with an operation running): the text goes Muted and the whole
+                   segment quiet, so it is plainly not clickable. No ground change here, so an
+                   unselected segment keeps the ground it had -->
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+              </Trigger>
+              <!-- held AND chosen: the choice must still be readable, so this one keeps its
+                   ground (quiet, one step off the page), ink text and no fade. The ground must
+                   differ from both the header behind PageBar (Ground700) and the page itself
+                   (Ground900): most Segment groups sit on the page, so a page-toned block would
+                   vanish there, and a header-toned one would vanish in the header. Grid lies
+                   between the two; it is also the hover ground, which is fine because a held
+                   segment cannot hover. The edge is the
+                   base Border's own transparent 1px, so nothing here changes the size.
+                   Last in the list, so it wins over both triggers above -->
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="IsChecked" Value="True"/>
+                  <Condition Property="IsEnabled" Value="False"/>
+                </MultiTrigger.Conditions>
+                <Setter TargetName="b" Property="Background" Value="{StaticResource Grid}"/>
+                <Setter TargetName="b" Property="Opacity" Value="1"/>
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </MultiTrigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>

@@ -145,13 +145,13 @@ namespace Hd2Mod
         /// the conflicts view lists what conflicts now and what could, so a mod whose option was
         /// changed to one that does not conflict stays in it
         /// (the view is for every conflict and every possible one).</summary>
-        public static List<Wanted> PlanEvery(Library lib)
+        public static List<Wanted> PlanEvery(Library lib, Action<int, int> progress = null)
         {
             var chosen = Loaders.Chosen(lib);
             var order = lib.Mods.Where(m => Loaders.KindOf(m) == null).ToList();
             order.AddRange(Loaders.HelpersFor(lib, chosen));
             if (chosen != null) order.Add(chosen);
-            return Planned(order, new Dictionary<string, string>(), EveryFolder);
+            return Planned(order, new Dictionary<string, string>(), EveryFolder, progress);
         }
 
         /// <summary>Every folder a mod could deploy: the root without options; else every option's
@@ -172,18 +172,21 @@ namespace Hd2Mod
             return out_.Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists).ToList();
         }
 
-        static List<Wanted> Planned(List<Mod> mods, Dictionary<string, string> errors, Func<Mod, List<string>> foldersOf = null)
+        static List<Wanted> Planned(List<Mod> mods, Dictionary<string, string> errors, Func<Mod, List<string>> foldersOf = null,
+                                    Action<int, int> progress = null)
         {
             var counters = new Dictionary<string, int>();
             var out_ = new List<Wanted>();
+            int seen = 0;
             foreach (var mod in mods)
             {
+                var at = ++seen;
                 string problem = null;
                 List<string> folders = null;
                 // a protected mod not ready (no plugin, not unlocked, a session mod outside a
                 // session) is withheld: left out, its row says why, the rest deploys
                 var source = Directory.Exists(mod.Path) ? Protected.Of(mod) : null;
-                if (source != null && !source.Ready) continue;
+                if (source != null && !source.Ready) { progress?.Invoke(at, mods.Count); continue; }
                 bool session = source != null && source.Session;
                 if (!Directory.Exists(mod.Path)) problem = "its folder is gone: " + mod.Path;
                 else
@@ -200,6 +203,7 @@ namespace Hd2Mod
                 {
                     if (errors == null) throw new ModError(mod.Name + ": " + problem);
                     errors[mod.Name] = problem;
+                    progress?.Invoke(at, mods.Count);
                     continue;
                 }
                 foreach (var folder in folders)
@@ -229,6 +233,7 @@ namespace Hd2Mod
                         }
                     }
                 }
+                progress?.Invoke(at, mods.Count);
             }
             // a boot that only starts its own mod goes to the game off the start-up slot, for
             // Boot Mod Loader to run (GuestBoots)
@@ -383,12 +388,16 @@ namespace Hd2Mod
 
         static string Data(string game) => Paths.Join(game, "data");
 
-        public static Diff Compute(Library lib, string game, bool verify = false, Dictionary<string, string> errors = null)
+        /// <summary>The diff. check: (done, all, phase), phase 0 the planned files looked at,
+        /// phase 1 the pending files matched.</summary>
+        public static Diff Compute(Library lib, string game, bool verify = false, Dictionary<string, string> errors = null,
+                                   Action<int, int, int> check = null)
         {
-            using (Loaders.Pass()) return ComputeNow(lib, game, verify, errors);
+            using (Loaders.Pass()) return ComputeNow(lib, game, verify, errors, check);
         }
 
-        static Diff ComputeNow(Library lib, string game, bool verify, Dictionary<string, string> errors)
+        static Diff ComputeNow(Library lib, string game, bool verify, Dictionary<string, string> errors,
+                               Action<int, int, int> check)
         {
             var data = Data(game);
             var d = new Diff { All = Plan(lib, errors) };
@@ -397,11 +406,14 @@ namespace Hd2Mod
             var byName = new HashSet<string>(d.All.Select(w => w.Name));
 
             var todo = new List<Wanted>();
+            int all = d.All.Count, seen = 0;
+            check?.Invoke(0, all, 0);
             foreach (var w in d.All)
             {
                 var p = Paths.Join(data, w.Name);
                 if (onDisk.Contains(w.Name) && Holds(p, w.Src, Record(record, w.Name), verify)) d.Keep.Add(w);
                 else todo.Add(w);
+                check?.Invoke(++seen, all, 0);
             }
             // files on disk that are not where they are wanted: candidates to move instead of
             // rewrite, when one holds the same bytes (looked for among those of the same size)
@@ -427,6 +439,8 @@ namespace Hd2Mod
                 l.Add(f);
             }
             var taken = new HashSet<string>();
+            int matching = todo.Count, matched = 0;
+            check?.Invoke(0, matching, 1);
             foreach (var w in todo)
             {
                 string found = null;
@@ -443,6 +457,7 @@ namespace Hd2Mod
                     d.Moves.Add((found, w.Name));
                 }
                 else d.Writes.Add(w);
+                check?.Invoke(++matched, matching, 1);
             }
             var movedFrom = new HashSet<string>(d.Moves.Select(m => m.From));
             d.Deletes = spare.Where(f => !movedFrom.Contains(f) && !byName.Contains(f)).ToList();
@@ -459,19 +474,23 @@ namespace Hd2Mod
             return r;
         }
 
+        /// <summary>A deploy. check: (done, all, phase), where phase 0 counts the planned files
+        /// looked at and phase 1 the pending files matched; progress counts the files written.</summary>
         public static DeployResult Run(Library lib, string game, bool dryRun = false, bool copy = false, bool verify = false,
-                                       Action<string> log = null)
+                                       Action<string> log = null, Action<int, int> progress = null,
+                                       Action<int, int, int> check = null)
         {
             // one read of the library: each protected mod's plugin asked once (Protected.Of)
-            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log);
+            using (Loaders.Pass()) return RunNow(lib, game, dryRun, copy, verify, log, progress, check);
         }
 
-        static DeployResult RunNow(Library lib, string game, bool dryRun, bool copy, bool verify, Action<string> log)
+        static DeployResult RunNow(Library lib, string game, bool dryRun, bool copy, bool verify, Action<string> log,
+                                   Action<int, int> progress, Action<int, int, int> check)
         {
             var data = Data(game);
             Diff d;
             Loaders.ReadAll = true;               // every archive read: a helper is not left out
-            try { d = Compute(lib, game, verify); }
+            try { d = Compute(lib, game, verify, null, check); }
             finally { Loaders.ReadAll = false; }
             var r = new DeployResult { Kept = d.Kept, Moved = d.Moves.Count, Written = d.Writes.Count, Deleted = d.Deleted, Files = d.All.Count };
             var held = Protected.Withheld(lib);
@@ -494,9 +513,16 @@ namespace Hd2Mod
             NotWhileBusy();
             using (new Marked(game))
             {
-            foreach (var f in d.Deletes.Concat(d.Replaced)) File.Delete(Paths.Join(data, f));
-            foreach (var (a, _) in d.Moves) File.Move(Paths.Join(data, a), Paths.Join(data, a + TmpSuffix));
-            foreach (var (a, b) in d.Moves) File.Move(Paths.Join(data, a + TmpSuffix), Paths.Join(data, b));
+            // every file the deploy touches, in the order it touches them: the count a progress
+            // line can show is the real work, not the pending number the last read guessed
+            // a move is two touches (through a temp name), so it counts as two
+            int work = d.Deletes.Count + d.Replaced.Count + 2 * d.Moves.Count + d.Writes.Count;
+            int touched = 0;
+            void Touch() { progress?.Invoke(++touched, work); }
+            progress?.Invoke(0, work);
+            foreach (var f in d.Deletes.Concat(d.Replaced)) { File.Delete(Paths.Join(data, f)); Touch(); }
+            foreach (var (a, _) in d.Moves) { File.Move(Paths.Join(data, a), Paths.Join(data, a + TmpSuffix)); Touch(); }
+            foreach (var (a, b) in d.Moves) { File.Move(Paths.Join(data, a + TmpSuffix), Paths.Join(data, b)); Touch(); }
             foreach (var w in d.Writes)
             {
                 var dst = Paths.Join(data, w.Name);
@@ -507,6 +533,7 @@ namespace Hd2Mod
                     r.Copied++;
                     r.CopiedBytes += Size(w.Src);
                 }
+                Touch();
             }
             // what a manager that purges and copies everything would have written, less what
             // this deploy copied: the running total shown as "saved"
@@ -1003,14 +1030,16 @@ namespace Hd2Mod
         /// <summary>Resources that more than one mod ships, in the order they were first seen.
         /// Only those resources' bytes are read, nothing else: the archives are read once for
         /// their rows, then once more for the few resources two mods have in common.</summary>
-        public static List<Clash> Clashes(List<Wanted> wanted)
+        public static List<Clash> Clashes(List<Wanted> wanted, Action<int, int> progress = null)
         {
             var seen = new Dictionary<(ulong, ulong), List<string>>();
             var from = new Dictionary<(ulong, ulong), List<string>>();     // the archives it is in
             var order = new List<(ulong, ulong)>();
+            int did = 0;
             foreach (var w in wanted)
             {
-                if (!Patch.IsMatch(w.Name)) continue;
+                var at = ++did;
+                if (!Patch.IsMatch(w.Name)) { progress?.Invoke(at, wanted.Count); continue; }
                 foreach (var key in Resources(w.Src).Distinct())
                 {
                     if (!seen.TryGetValue(key, out var mods))
@@ -1022,6 +1051,7 @@ namespace Hd2Mod
                     if (!mods.Contains(w.Mod)) mods.Add(w.Mod);
                     from[key].Add(w.Src);
                 }
+                progress?.Invoke(at, wanted.Count);
             }
             var shared = order.Where(k => seen[k].Count > 1).ToList();
             var same = Identical(shared, from);

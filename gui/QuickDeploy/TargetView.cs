@@ -56,7 +56,9 @@ namespace QuickDeploy
         /// <summary>then: what is done to the library after the switch, in the same save.</summary>
         async void SwitchTarget(string id, string title, Action<Library> then = null)
         {
-            if (busy || switchingTo != null) return;
+            if (switchingTo != null) return;
+            // a batch's own dialog asks this: only another command or a quick change is in the way
+            if (busy || waiting > 0) { SayBusy(); return; }
             Mark("switch target: clicked");
             switchingTo = id;
             switchingTitle = title;
@@ -102,24 +104,66 @@ namespace QuickDeploy
             UpdateTrayMenu();
         }
 
-        /// <summary>A deploy to the plugin's target: the plugin takes the list in use.</summary>
-        Task<bool> DeployToTarget()
+        /// <summary>A deploy to the plugin's target, in four counted stages: the plugin resolved,
+        /// its deploy, the state read and that read's drawing. Every line says where it deploys,
+        /// and the plugin's own host["progress"] words join the line after the target (a plugin
+        /// supplies text, not a share: no percentage is invented for it).</summary>
+        async Task<bool> DeployToTarget()
         {
             var host = PluginHostHere();
-            // what a long step does, in the foot while the deploy runs (HellForge compiling code mods);
-            // called from the deploy's thread
-            host["progress"] = (Action<string>)(t => Dispatcher.BeginInvoke(new Action(() => Foot(t, "Blue"))));
-            var id = st.Target;
-            return Act(() => Cli.Call(() =>
+            // harness only: the old band-life fake, reporting through the callback below without
+            // a plugin. No stages: there is no command and no state read here to end them.
+            if (harnessTargetDeploy != null)
             {
-                var offer = PluginTargets.Of(id, host);
+                host["progress"] = (Action<string>)(t => Dispatcher.BeginInvoke(new Action(() => { NoteWork(); Foot(t, "Blue"); })));
+                _ = Task.Run(() => harnessTargetDeploy(host));
+                return true;
+            }
+            // a quick change's tail would share this deploy's stage counter: wait it out (a moment)
+            for (int wait = 0; wait < 40 && (waiting > 0 || stages.Active) && !busy && !batching; wait++) await Task.Delay(50);
+            if (BatchBusy) { SayBusy(); return false; }   // still in hand: said, not spliced onto its stages
+            int op = StageBegin(4);
+            string where = Texts.F("stage_deploy_target", st?.TargetTitle ?? st?.Target ?? Texts.Get("target_official"));
+            string pluginSaid = null;
+            StageShow(where, op);
+            NoteWork();
+            // what a long step does, in the foot while the deploy runs (HellForge compiling code
+            // mods: the user, 2026-11-12, "部署时编译，显示进度"); called from the deploy's thread.
+            // Each message keeps the same operation's band alive, and it stays the stage line's
+            // detail from then on: the target and the plugin's last words, never a percentage.
+            host["progress"] = (Action<string>)(t => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                pluginSaid = t;
+                NoteWork();
+                // an empty message leaves the target alone rather than a dangling separator
+                StageShow(string.IsNullOrEmpty(pluginSaid) ? where : where + " · " + pluginSaid, op);
+            })));
+            var id = st.Target;
+            // the state read the command starts finishes the last two stages, and only it
+            stageParsed = () => { StageComplete(op); StageShow(null, op); };   // the drawing is in hand
+            stageDrawn = () => { StageComplete(op); StageShow(null, op); StageEnd(op); };
+            int reads = readsStarted;
+            bool ok = await Act(() => Cli.Call(() =>
+            {
+                var offer = harnessTargetResolve != null ? harnessTargetResolve(host) : PluginTargets.Of(id, host);
                 if (!offer.Found) throw new ModError(offer.Title + ": " + (offer.Why ?? ""), "target_missing", id);
-                var r = PluginTargets.Deploy(offer, host);
+                StageBoundary(op);              // the plugin is resolved: its deploy is in hand
+                var r = harnessPluginTarget != null ? harnessPluginTarget(host) : PluginTargets.Deploy(offer, host);
+                StageBoundary(op);              // the plugin is done: the state read is in hand
                 var refused = Json.List(r, "refused").OfType<string>().ToList();
                 if (refused.Count > 0)
                     Dispatcher.BeginInvoke(new Action(() => Dialog.Tell(this, Texts.Get("target_refused") + "\n" + string.Join("\n", refused))));
                 return Json.Str(r, "said") ?? Texts.F("target_deployed", offer.Title);
             }), true);
+            // a target refused before its state read (no plugin offers it, the plugin says why)
+            // ends here rather than leave the band counting an operation nothing will move on
+            if (stages.Active && !refreshing && readsStarted == reads)
+            {
+                stageParsed = null;
+                stageDrawn = null;
+                StageEnd(op);
+            }
+            return ok;
         }
 
         /// <summary>The target's game, as its plugin starts it; changes not deployed yet first, when asked.</summary>
@@ -264,7 +308,10 @@ namespace QuickDeploy
             }
             var profile = ProfileName(st.Profile ?? "");
             if (Dialog.Ask(this, Texts.F("add_dupe_outside", name, profile), Texts.F("pf_add", profile)))
-                _ = Act(() => Cli.Run("profile-add", m.Id), false);
+            {
+                if (busy || waiting > 0) SayBusy();   // said, not run under a command or quick change (the batch asking is not in the way)
+                else _ = Act(() => Cli.Run("profile-add", m.Id), false);
+            }
             return true;
         }
 

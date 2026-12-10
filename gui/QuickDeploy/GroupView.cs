@@ -609,7 +609,7 @@ namespace QuickDeploy
                 if (on && st.ProfilesOn && !m.InProfile) { Run("profile-add", m.Id); return; }
                 Change(m.Id, c => c.Enabled = on, on ? "enable" : "disable", m.Id);
             };
-            if (ForElsewhere(m)) { item.Opacity = 0.55; sw.IsEnabled = false; sw.ToolTip = Texts.F("for_only_tip", TargetName(m.For)); }
+            if (ForElsewhere(m)) { item.Opacity = 0.55; sw.IsEnabled = false; sw.Opacity = 1; sw.ToolTip = Texts.F("for_only_tip", TargetName(m.For)); }
             if (st.ProfilesOn && !m.InProfile) { item.Opacity = 0.55; sw.ToolTip = Texts.Get("pf_outside"); }
             DockPanel.SetDock(sw, Dock.Left);
             line.Children.Add(sw);
@@ -875,8 +875,8 @@ namespace QuickDeploy
                 acts.Children.Add(b);
                 return b;
             }
-            Act("g_all_on", () => { foreach (var m in mods.Where(x => !x.Enabled)) Change(m.Id, c => c.Enabled = true, "enable", m.Id); }).IsEnabled = on < mods.Count;
-            Act("g_all_off", () => { foreach (var m in mods.Where(x => x.Enabled)) Change(m.Id, c => c.Enabled = false, "disable", m.Id); }).IsEnabled = on > 0;
+            Act("g_all_on", () => ChangeMany(mods.Where(x => !x.Enabled).ToList(), true)).IsEnabled = on < mods.Count;
+            Act("g_all_off", () => ChangeMany(mods.Where(x => x.Enabled).ToList(), false)).IsEnabled = on > 0;
             Act("g_rename", () => RenameGroup(g));
             Act("g_delete", () => DeleteGroup(g), "Danger");
             Detail.Children.Add(acts);

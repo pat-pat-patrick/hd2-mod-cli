@@ -108,24 +108,30 @@
 
       <!-- the footer: the status and the deploy -->
       <Border DockPanel.Dock="Bottom" Background="{StaticResource Ground700}" BorderBrush="{StaticResource Grid}" BorderThickness="0,1,0,0">
-        <DockPanel Margin="24,12">
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <!-- no purge here: a deploy never needs one first; it is at the
-                 bottom of the deploy target card -->
-            <Button x:Name="DeployBtn" Style="{StaticResource Primary}" MinHeight="44" MinWidth="160" Click="Deploy_Click"/>
-            <Button x:Name="LaunchBtn" Style="{StaticResource Ghost}" MinHeight="44" Margin="8,0,0,0" MinWidth="120" Click="Launch_Click"/>
-          </StackPanel>
-          <!-- the status (a click does nothing); a dock panel, so a long line
-               is cut short before the buttons instead of running under them -->
-          <DockPanel VerticalAlignment="Center" Margin="0,0,16,0" LastChildFill="True">
-            <Ellipse x:Name="FootDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,8,0"/>
-            <TextBlock x:Name="FootText" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        <Grid>
+          <DockPanel Margin="24,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <!-- no purge here: a deploy never needs one first (the user, 2026-10-24: break the
+                   habit); it is at the bottom of the deploy target card -->
+              <Button x:Name="DeployBtn" Style="{StaticResource Primary}" MinHeight="44" MinWidth="160" Click="Deploy_Click"/>
+              <Button x:Name="LaunchBtn" Style="{StaticResource Ghost}" MinHeight="44" Margin="8,0,0,0" MinWidth="120" Click="Launch_Click"/>
+            </StackPanel>
+            <!-- the status (a click does nothing: the user, 2026-11-03); a dock panel, so a long line
+                 is cut short before the buttons instead of running under them (the user, 2026-11-29) -->
+            <DockPanel VerticalAlignment="Center" Margin="0,0,16,0" LastChildFill="True">
+              <Ellipse x:Name="FootDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{StaticResource Muted}" Margin="0,0,8,0"/>
+              <TextBlock x:Name="FootText" FontFamily="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
           </DockPanel>
-        </DockPanel>
+          <!-- the busy band: a 6px line at the footer's bottom, over its padding, edge to edge.
+               Negative margins cover the frame's edges; as an overlay it takes no height. -->
+          <Border x:Name="BandHost" Height="6" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                  Margin="-1,0,-1,-1" Visibility="Collapsed" IsHitTestVisible="False"/>
+        </Grid>
       </Border>
 
-      <Grid>
+      <Grid x:Name="WorkArea">
       <Grid x:Name="Body">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="232"/>

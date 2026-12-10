@@ -504,7 +504,8 @@ namespace Hd2Mod
         /// a page for seeing what takes space is where it gets deleted). Every
         /// folder is checked before anything changes, one deploy takes them out of the game, then
         /// the folders go. A folder that cannot be deleted is named; the others still go.</summary>
-        public static (DeployResult Deployed, long Bytes, List<string> Failed) DeleteMods(Library lib, IList<Mod> mods, string game)
+        public static (DeployResult Deployed, long Bytes, List<string> Failed) DeleteMods(Library lib, IList<Mod> mods, string game,
+                                                                                          Action<int, int> folders = null)
         {
             var go = mods.Distinct().Select(m => (Mod: m, Folder: OwnFolder(lib, m, game))).ToList();
             if (Deploy.GameRunning()) throw new ModError("the game is running: close it first", "game_running");
@@ -516,15 +517,22 @@ namespace Hd2Mod
             lib.Save();
             var r = Deploy.Run(lib, game);
             var failed = new List<string>();
+            int gone = 0;
+            folders?.Invoke(0, go.Count);
             foreach (var x in go)
+            {
                 try
                 {
-                    if (!Directory.Exists(x.Folder)) continue;
-                    foreach (var f in new DirectoryInfo(x.Folder).EnumerateFiles("*", SearchOption.AllDirectories))
-                        if ((f.Attributes & FileAttributes.ReadOnly) != 0) f.Attributes &= ~FileAttributes.ReadOnly;
-                    Directory.Delete(x.Folder, true);
+                    if (Directory.Exists(x.Folder))
+                    {
+                        foreach (var f in new DirectoryInfo(x.Folder).EnumerateFiles("*", SearchOption.AllDirectories))
+                            if ((f.Attributes & FileAttributes.ReadOnly) != 0) f.Attributes &= ~FileAttributes.ReadOnly;
+                        Directory.Delete(x.Folder, true);
+                    }
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { failed.Add(x.Folder); }
+                folders?.Invoke(++gone, go.Count);
+            }
             // the versions kept for a rollback go with them
             foreach (var x in go)
                 try { Versions.Forget(lib, new[] { x.Mod }); } catch (ModError e) { failed.Add(e.Arg ?? x.Mod.Name); }

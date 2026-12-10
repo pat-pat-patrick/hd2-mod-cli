@@ -219,8 +219,9 @@ namespace QuickDeploy
 
         /// <summary>Before a mod goes off or out: the mods that need it named, and asked; true to go on
         /// (none needs it, or the player said so).</summary>
-        bool DependentsAgree(string id, string askKey, string goKey)
+        bool DependentsAgree(string id, string askKey, string goKey, out bool asked)
         {
+            asked = false;
             List<Mod> by;
             string name;
             try
@@ -234,6 +235,7 @@ namespace QuickDeploy
             catch (Exception e) when (e is IOException || e is FormatException || e is ModError || e is UnauthorizedAccessException) { return true; }
             if (by.Count == 0) return true;
             var names = string.Join(Environment.NewLine, by.Select(x => "• " + x.Name));
+            asked = true;
             return Dialog.Ask(this, Texts.F(askKey, name, names), Texts.Get(goKey));
         }
 
@@ -249,23 +251,12 @@ namespace QuickDeploy
             if (delete)
             {
                 if (!Dialog.AskDanger(this, Texts.F("dep_orphans_delete", gone, names), Texts.Get("delete_btn"))) return;
-                var ids = left.Select(x => x.Id).ToList();
-                var r = await Exec(() => Cli.Call(() =>
-                {
-                    var lib = Library.Load();
-                    var go = lib.Mods.Where(x => ids.Contains(x.Id)).ToList();
-                    var (_, bytes, failed) = Ops.DeleteMods(lib, go, Store.GameDir());
-                    var said = Texts.F("st_deleted_n", go.Count - failed.Count, Texts.Size(bytes));
-                    return failed.Count == 0 ? said : said + "\n\n" + Texts.F("st_delete_failed", string.Join("\n", failed));
-                }));
-                if (r.Ok) { if (r.Out.Contains("\n")) Dialog.Tell(this, r.Out); else Foot(r.Out, "Blue"); }
-                else if (!Refused(r)) Dialog.Tell(this, Texts.F("failed", r.Message));
-                Refresh();
+                await DeleteMany(left);
             }
             else
             {
                 if (!Dialog.Ask(this, Texts.F("dep_orphans_remove", gone, names), Texts.Get("remove_btn"))) return;
-                RunMany(left.Select(x => new[] { "remove", x.Id }).ToList());
+                RemoveMany(left.Select(x => x.Id).ToList());
             }
         }
 

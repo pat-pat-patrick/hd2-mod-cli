@@ -213,7 +213,7 @@ namespace QuickDeploy
         {
             if (trayMenu != null && trayMenu.IsOpen) { trayMenu.IsOpen = false; return; }
             bool running = Hd2Mod.Deploy.GameRunning();
-            bool ready = st != null && !busy;
+            bool ready = st != null && !BatchBusy;
             // one width while it is open: the status line changes during a target switch, and the
             // menu grew under the pointer; 300 of words + the rows' margins
             var menu = new System.Windows.Controls.ContextMenu { Width = 334 };
@@ -322,7 +322,7 @@ namespace QuickDeploy
                     if (icon is FrameworkElement fe) { fe.Width = fe.Height = 16; fe.Margin = new Thickness(0, 0, 10, 2); }   // its centre on the letters' (was 2 px low at 2x)
                     row.Children.Add(icon);
                     row.Children.Add(new System.Windows.Controls.TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
-                    var it = new System.Windows.Controls.MenuItem { Header = row, IsEnabled = game, ToolTip = game ? null : Texts.Get("plugin_no_game") };
+                    var it = new System.Windows.Controls.MenuItem { Header = row, IsEnabled = game && ready, ToolTip = game ? null : Texts.Get("plugin_no_game") };
                     System.Windows.Controls.ToolTipService.SetShowOnDisabled(it, true);
                     var t = type;
                     it.Click += (s, e) => OpenPlugin(t);
@@ -331,7 +331,7 @@ namespace QuickDeploy
             }
 
             menu.Items.Add(new System.Windows.Controls.Separator());
-            Item(Texts.Get("settings"), () => { BringBack(); if (SettingsPage.Visibility != Visibility.Visible) Settings_Click(null, null); });
+            Item(Texts.Get("settings"), () => { BringBack(); if (SettingsPage.Visibility != Visibility.Visible) Settings_Click(null, null); }, enabled: ready);
             Item(Texts.Get("tray_exit"), ExitForGood);
 
             // placed above the point, left edges together; below it when there is no room above
@@ -421,7 +421,7 @@ namespace QuickDeploy
         {
             Mark("tray menu update: " + (trayMenu == null ? "no menu" : trayMenu.IsOpen ? "open" : "closed") + (trayStatus == null ? ", no status" : "") + ", switching " + (switchingTo ?? "-"));
             if (trayMenu == null || !trayMenu.IsOpen || trayStatus == null) return;
-            bool switching = switchingTo != null, ready = st != null && !busy && !switching;
+            bool switching = switchingTo != null, ready = st != null && !BatchBusy && !switching;
             bool running = Hd2Mod.Deploy.GameRunning();
             bool busyGame = st != null && (st.OnOfficial ? running : st.TargetRunning);
             trayStatus.Text = switching ? Texts.F("target_switching", switchingTitle) : running ? Texts.Get("tray_game_running") : FootText.Text;

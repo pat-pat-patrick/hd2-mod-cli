@@ -13,3 +13,10 @@ official.txt
 nexus_client_id.txt
 # our own builds' part: kept on the author's computer, never in the repository
 private/
+
+# isolated worktrees for agent-driven development
+.worktrees/
+
+# agent working notes and plans, never part of the program
+.superpowers/
+docs/superpowers/

@@ -95,6 +95,7 @@ namespace QuickDeploy
         /// another one asked), and the game deployed.</summary>
         async void RestoreMove(string file)
         {
+            if (BatchBusy) { SayBusy(); return; }   // a whole-library restore must not land inside a batch
             file = FirstPart(file);
             MovePack.Info info;
             try { info = MovePack.Read(file); }
@@ -116,6 +117,7 @@ namespace QuickDeploy
                 if (!Dialog.AskDanger(this, ask + "\n\n" + Texts.F("mv_restore_replace", have), Texts.Get("mv_restore_go"))) return;
             }
             else if (!Dialog.Ask(this, ask, Texts.Get("mv_restore_go"))) return;
+            if (BatchBusy) { SayBusy(); return; }   // asked before the question, asked again after it
 
             await BeginJob(Texts.Get("mv_job_restore"), "");
             JobStage("restore");
@@ -127,6 +129,7 @@ namespace QuickDeploy
             finally { EndJob(); }
             if (!r.Ok) { Dialog.Tell(this, MoveWhy(r)); return; }
             Refresh();
+            NoteWork();     // the restore's own job ended; putting its files in place did not
 
             // the plugins it held, as plugin files are added: the official list first, so an
             // official release goes in without a question
@@ -136,6 +139,7 @@ namespace QuickDeploy
                 try { await Task.Run(() => PluginFiles.RefreshList(lang)); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
                 AddPlugins(res.Plugins);
+                NoteWork();     // the plugin adds are part of the same operation
                 try { Directory.Delete(MovePack.Held, true); }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
             }

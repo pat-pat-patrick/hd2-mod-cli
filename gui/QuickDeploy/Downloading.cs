@@ -17,16 +17,25 @@ namespace QuickDeploy
     /// would bring the system's own look.</summary>
     sealed class Bar : Grid
     {
+        /// <summary>A known share eases into place over 280 ms, not in a jump that makes a fast
+        /// download twitch; the slow packet shares this curve but not its length.</summary>
+        static readonly IEasingFunction FillEase = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut });
+        static IEasingFunction Frozen(CubicEase e) { e.Freeze(); return e; }
+
         readonly Border fill;
         readonly TranslateTransform slide = new TranslateTransform();
+        readonly double sweepSeconds;
         double? share = 0;
 
-        public Bar(double height)
+        /// <summary>The colour (a resource key) and, when no share is known, how long the packet
+        /// takes across: the footer's band is Yellow and slower than a download's bar.</summary>
+        public Bar(double height, string brushKey = "Blue", double sweepSeconds = 1.3)
         {
             Height = height;
+            this.sweepSeconds = sweepSeconds;
             ClipToBounds = true;
             Background = (Brush)Application.Current.Resources["Grid"];
-            fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Background = (Brush)Application.Current.Resources["Blue"], RenderTransform = slide, Width = 0 };
+            fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Background = (Brush)Application.Current.Resources[brushKey], RenderTransform = slide, Width = 0 };
             Children.Add(fill);
             SizeChanged += (s, e) => Draw();
         }
@@ -48,12 +57,16 @@ namespace QuickDeploy
             {
                 slide.BeginAnimation(TranslateTransform.XProperty, null);
                 slide.X = 0;
-                fill.Width = w * share.Value;
+                double to = w * share.Value;
+                if (Motion.On)
+                    fill.BeginAnimation(Border.WidthProperty, new DoubleAnimation(to, TimeSpan.FromMilliseconds(280)) { EasingFunction = FillEase });
+                else { fill.BeginAnimation(Border.WidthProperty, null); fill.Width = to; }
                 return;
             }
+            fill.BeginAnimation(Border.WidthProperty, null);
             fill.Width = Math.Max(24, w * 0.3);
             if (!Motion.On) { slide.BeginAnimation(TranslateTransform.XProperty, null); slide.X = (w - fill.Width) / 2; return; }
-            slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-fill.Width, w, TimeSpan.FromSeconds(1.3)) { RepeatBehavior = RepeatBehavior.Forever });
+            slide.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-fill.Width, w, TimeSpan.FromSeconds(sweepSeconds)) { RepeatBehavior = RepeatBehavior.Forever });
         }
     }
 
@@ -114,6 +127,69 @@ namespace QuickDeploy
         double? JobShare() => job == null ? 0 : (job.Stage == "download" || job.Stage == "pack" || job.Stage == "restore") && job.Total > 0
                                                 ? job.Done / (double)job.Total : (double?)null;
 
+        /// <summary>The footer's band: a job always, or a user operation with 300 ms or more of
+        /// aggregated active work. The one writer of its visibility, called by every step and by
+        /// the band's pulse. It fades out rather than snapping away, and takes no height.</summary>
+        void BandSet()
+        {
+            if (BandHost == null) return;
+            int workMs = (int)work.ElapsedMs(NowMs());
+            bool visible = DeployGate.BandVisible(work.Active, workMs, job != null);
+            bool wasVisible = bandVisible;
+            if (visible)
+            {
+                bandHide?.Stop();
+                bandVisible = true;
+                if (band == null)
+                {
+                    band = new Bar(6, "Yellow", 2.4);
+                    BandHost.Child = band;
+                }
+                // a real share always outranks the stage count: a download/move job's bytes, an
+                // update check's i/n, the harness's known share; the stages fill only when none
+                // of them can say how much is done
+                band.Set(bandTestShare ?? bandShare ?? (job != null ? JobShare() : null) ?? stageShare);
+                BandHost.Visibility = Visibility.Visible;
+                if (!wasVisible) Motion.FadeTo(BandHost, 1, 120);
+                // the footer's stage line rises with the band, never at the click: a fast
+                // toggle under 300 ms keeps the footer's own line, and an operation that has
+                // earned the band is named by the stage it is in, business detail and all
+                if (!wasVisible && StageFoot())
+                {
+                    stageSaid = FootText.Text;
+                    harnessStage?.Invoke(stageSaid);
+                }
+            }
+            else if (bandVisible)
+            {
+                bandVisible = false;
+                Motion.FadeTo(BandHost, 0, 200);
+                bandHide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(210) };
+                bandHide.Tick += (s, e) =>
+                {
+                    bandHide.Stop();
+                    if (!bandVisible)
+                    {
+                        BandHost.Visibility = Visibility.Collapsed;
+                        stageShare = null;      // the staged operation's last step has faded out
+                    }
+                };
+                bandHide.Start();
+            }
+        }
+
+        /// <summary>The update check's real i/n: an honest share for the band, with the percent
+        /// and the count still to go in the footer. Nothing about the time is guessed. An
+        /// automatic check (atStart) keeps only the footer: it must not show the band.</summary>
+        void UpdateProgress(int i, int n, bool atStart)
+        {
+            int pct = n > 0 ? i * 100 / n : 0;
+            Foot(Texts.F("up_progress", i, n, pct, n - i), "Blue");
+            if (atStart) return;            // the window's own check says it in the footer only
+            bandShare = n > 0 ? i / (double)n : 0;
+            NoteWork();                     // notes the step, then BandSet draws the known share
+        }
+
         /// <summary>The job as it stands, wherever it shows.</summary>
         void ShowJob()
         {
@@ -128,6 +204,7 @@ namespace QuickDeploy
             {
                 fetchLine = null;
                 if (footBar != null) footBar.Visibility = Visibility.Collapsed;
+                BandSet();
                 return;
             }
             var text = JobWords();
@@ -140,6 +217,9 @@ namespace QuickDeploy
                 bar.Set(share);
                 if (words != null) words.Text = JobWords(false);
             }
+            // a job's bytes are work too: carry their span into the operation so the band lives
+            // past EndJob and the install/deploy/refresh that follows it, not just while the job runs
+            NoteWork();
         }
 
         /// <summary>A bar and its words for a card, kept up to date while the job goes on.</summary>
@@ -160,6 +240,7 @@ namespace QuickDeploy
         {
             await fetchGate.WaitAsync();
             job = new Job { Title = title, Site = site, FromFind = fromFind };
+            keptLine = null;    // a new download: the last kept archive's line is not this job's news
             jobTicker = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             jobTicker.Tick += (s, e) => { if (job?.Stage == "unpack") ShowJob(); };
             jobTicker.Start();
@@ -198,6 +279,7 @@ namespace QuickDeploy
             jobTicker?.Stop();
             jobTicker = null;
             job = null;
+            NoteWork();     // the job ended, the user's operation did not: keep the same band
             ShowJob();
             fetchGate.Release();
             if (shownPage == "download") RenderDownloads();
@@ -218,6 +300,9 @@ namespace QuickDeploy
                 await BeginJob(m.Name, member ? Texts.Get("site_members") : github ? "GitHub" : m.Channel ?? "");
                 string file = null, page = null, unpacked = null, withIt = null;
                 Mod mod = null;
+                // a batch writing the library would take this file in the middle of its own
+                // commands: the put is skipped and the download kept for the user (kept_archive)
+                bool kept = false;
                 try
                 {
                     var progress = JobProgress();
@@ -231,7 +316,10 @@ namespace QuickDeploy
                     if (r.Ok && member)
                     {
                         JobStage("add");
-                        r = await Queued(() => Cli.Call(() =>
+                        for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+                        // a member package has no folder: its archive is the kept mod (DownloadKeep)
+                        if (BatchBusy) { var keep = DownloadKeep.Of(file, null); Note(Texts.F("kept_archive", keep.Kept)); kept = true; }
+                        else r = await Queued(() => Cli.Call(() =>
                         {
                             MemberPackages.Put(m.Id, file);
                             mod = System.Linq.Enumerable.FirstOrDefault(Library.Load().Mods, x => x.Id == m.Id);
@@ -243,16 +331,30 @@ namespace QuickDeploy
                         JobStage("unpack");
                         r = await Task.Run(() => Cli.Call(() => { unpacked = Ops.SourceFolder(file, Store.Config()); return ""; }));
                     }
-                    if (r.Ok && !member)
+                    if (!kept && r.Ok && !member)
                     {
                         JobStage("add");
-                        r = await Queued(() => Cli.Call(() =>
+                        for (int wait = 0; wait < 40 && BatchBusy; wait++) await Task.Delay(50);
+                        if (BatchBusy)
+                        {
+                            // the folder is what was unpacked into the library: name it, not the zip, and
+                            // drop the zip so the kept mod is not held twice (`Ops.Unpack` reuses an
+                            // existing folder); DownloadKeep picks the folder and the drop when there is one
+                            var keep = DownloadKeep.Of(file, unpacked);
+                            Note(Texts.F("kept_archive", keep.Kept)); kept = true;
+                            if (keep.DropArchive)
+                            {
+                                try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                                file = null;
+                            }
+                        }
+                        else r = await Queued(() => Cli.Call(() =>
                         {
                             mod = github ? Updates.PutGitHub(m.Id, u, file, unpacked) : Sites.PutUpdate(m.Id, page, file, unpacked);
                             return Texts.F("up_done", mod.Name, u.Latest);
                         }));
                     }
-                    if (!Refused(r) && r.Ok)
+                    if (!kept && !Refused(r) && r.Ok)
                     {
                         lastDone = Texts.F("took", r.Out, Seconds(job.Clock.Elapsed.TotalSeconds));
                         updates.Remove(m.Id);
@@ -262,7 +364,7 @@ namespace QuickDeploy
                 }
                 finally
                 {
-                    if (file != null) try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
+                    if (file != null && !kept) try { System.IO.File.Delete(file); } catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                     EndJob();
                 }
                 // what the new version needs, updated with it once its own job has ended
