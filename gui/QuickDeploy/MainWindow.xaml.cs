@@ -187,7 +187,7 @@ namespace QuickDeploy
             RefreshBtn.Content = Texts.Get("refresh");
             DeployBtn.Content = Texts.Get("deploy");
             LaunchBtn.Content = Texts.Get("launch");
-            ListHint.Text = Texts.Get(groupView ? "g_hint" : Texts.TopWins ? "list_hint_top" : "list_hint");
+            ListHint.Text = Texts.Get(groupView ? "g_hint" : ((st?.TopPriority ?? false) != Texts.TopWins) ? "list_hint_top" : "list_hint");
             ViewGroups.Content = Texts.Get("view_groups");
             ViewOrder.Content = Texts.Get("view_order");
             PageDeploy.Content = Texts.Get("page_deploy");
@@ -2758,7 +2758,7 @@ namespace QuickDeploy
         /// marks it so when it was not: the caller draws it now).</summary>
         bool PageFresh(string p)
         {
-            var key = (st?.ReadNo ?? -1) + "|" + Texts.Lang + "|" + Texts.Hints + "|" + Texts.TopWins;
+            var key = (st?.ReadNo ?? -1) + "|" + Texts.Lang + "|" + Texts.Hints + "|" + Texts.TopWins + "|" + (st?.TopPriority ?? false);
             if (pageDrawn.TryGetValue(p, out var was) && was == key) return true;
             pageDrawn[p] = key;
             return false;
@@ -6074,7 +6074,7 @@ namespace QuickDeploy
             ShowView();
             // the conflicts are a view of their own: who competes with whom (ConflictView)
             if (filter == "conflict") { RenderConflicts(); return; }
-            ListHint.Text = Texts.Get(groupView ? "g_hint" : Texts.TopWins ? "list_hint_top" : "list_hint");
+            ListHint.Text = Texts.Get(groupView ? "g_hint" : ((st?.TopPriority ?? false) != Texts.TopWins) ? "list_hint_top" : "list_hint");
             if (groupView) { RenderGroups(); return; }
             // a row is built again only when what it shows changed; the others stay put
             var want = new List<UIElement>();
@@ -7464,11 +7464,11 @@ namespace QuickDeploy
             menu.Items.Add(TagMenu(m));
             menu.Items.Add(ModGroupMenu(new List<ModRow> { m }));
             // the top and bottom of the screen, as the list is shown
-            bool topWins = Texts.TopWins;
+            bool topWins = (st?.TopPriority ?? false) != Texts.TopWins;
             if (OrderShown)
             {
-                Item(topWins ? "top_wins_top" : "top", () => Run("move", m.Id, topWins ? "--bottom" : "--top"));
-                Item(topWins ? "top_wins_bottom" : "bottom", () => Run("move", m.Id, topWins ? "--top" : "--bottom"));
+                Item(topWins ? "top_wins_top" : "top", () => Run("move", m.Id, Texts.TopWins ? "--bottom" : "--top"));
+                Item(topWins ? "top_wins_bottom" : "bottom", () => Run("move", m.Id, Texts.TopWins ? "--top" : "--bottom"));
             }
             menu.Items.Add(new Separator());
             Item("replace_zip", () => { var p = PickZip(); if (p != null) Run("replace", m.Id, p); });
@@ -9363,6 +9363,20 @@ namespace QuickDeploy
             orders.Child = two;
             body.Children.Add(orders);
             body.Children.Add(Small(Texts.Get("set_order_note"), new Thickness(0, 8, 0, 0)));
+
+            // which end of the actual deploy plan wins
+            body.Children.Add(Label("set_priority", new Thickness(0, 20, 0, 6)));
+            var priorities = new Border { BorderBrush = B("Grid"), BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left };
+            var priorityPair = new StackPanel { Orientation = Orientation.Horizontal };
+            var bottomPriority = new RadioButton { Style = (Style)FindResource("Segment"), GroupName = "setpriority", Content = Texts.Get("set_priority_bottom"), MinWidth = 112, IsChecked = st?.TopPriority != true };
+            var topPriority = new RadioButton { Style = (Style)FindResource("Segment"), GroupName = "setpriority", Content = Texts.Get("set_priority_top"), MinWidth = 112, IsChecked = st?.TopPriority == true };
+            bottomPriority.Click += (s, e2) => Run("priority", "bottom");
+            topPriority.Click += (s, e2) => Run("priority", "top");
+            priorityPair.Children.Add(bottomPriority);
+            priorityPair.Children.Add(topPriority);
+            priorities.Child = priorityPair;
+            body.Children.Add(priorities);
+            body.Children.Add(Small(Texts.Get("set_priority_note"), new Thickness(0, 8, 0, 0)));
 
             // the jump button by the pointer on a fast wheel (Fling)
             body.Children.Add(Label("set_fling", new Thickness(0, 20, 0, 6)));

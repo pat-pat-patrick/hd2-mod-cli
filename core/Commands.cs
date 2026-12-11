@@ -66,7 +66,8 @@ namespace Hd2Mod
             Cmd("move-restore", new Spec { Help = "import a migration package here: its mods into a folder on the game's drive (--into another), " +
                                                   "the list and settings with every path made over; deploy afterwards (--replace: a library that has mods is replaced; their folders stay)",
                                            Positionals = new[] { "file" }, Values = new[] { "--game", "--into" }, Flags = new[] { "--replace" }, Run = MoveRestore }),
-            Cmd("list", new Spec { Help = "the load order (the last wins)", Flags = new[] { "--files", "--paths" }, Run = List }),
+            Cmd("list", new Spec { Help = "the load order (the winning end is set with priority)", Flags = new[] { "--files", "--paths" }, Run = List }),
+            Cmd("priority", new Spec { Help = "which end of the load order wins: bottom (default) or top", Positionals = new[] { "end" }, Run = Priority }),
             Cmd("add", new Spec { Help = "add a mod at the bottom: a zip (unpacked once) or a folder (used where it is). A new version of a " +
                                          "mod in the library (the same manifest Guid or download source) takes its place; one whose name " +
                                          "alone matches is asked about (--new: add it as a mod of its own). With a deploy target a plugin offers, a mod of the same " +
@@ -207,7 +208,7 @@ namespace Hd2Mod
                                     Flags = new[] { "--verify" }, Run = State }),
             Cmd("report", new Spec { Help = "a zip to send with a question: the state, the deploy history, Boot Mod Loader's log, the logs the mods declare and the crash dumps' names (never the dumps, never the sign-in; your user folder written as %USERPROFILE%); on the desktop unless --out. --upload KIND sends it to the mods' author and says its id (KIND: crash_start, crash_mission, mod_not_working, manager, other), --note what happened",
                                      Values = new[] { "--out", "--upload", "--note" }, Run = ReportCmd }),
-            Cmd("conflicts", new Spec { Help = "resources that more than one mod ships (the last in the order wins)",
+            Cmd("conflicts", new Spec { Help = "resources that more than one mod ships (the winning end is set with priority)",
                                         Flags = new[] { "-v", "--verbose" }, Run = Conflicts }),
         };
 
@@ -516,7 +517,7 @@ namespace Hd2Mod
             int cross = hadMods && added.Count > 0 ? Importers.CrossClashes(lib, added.ToDictionary(m => m.Id, m => 1)) : 0;
             if (cross > 0)
                 o.WriteLine(cross + (cross == 1 ? " conflict" : " conflicts") + " between mods from " + who +
-                            " and mods already in the library: the one lower in the list, from " + who + ", wins. See them with: hd2qd conflicts");
+                            " and mods already in the library: the imported mods are at the bottom and " + (Loaders.TopPriority() ? "the top" : "the bottom") + " wins. See them with: hd2qd conflicts");
             o.WriteLine("From now on deploy with hd2qd only: a deploy from " + who + " would undo this one's.");
         }
 
@@ -536,7 +537,7 @@ namespace Hd2Mod
             int cross = hadMods && added.Count > 0 ? Importers.CrossClashes(lib, added.ToDictionary(m => m.Id, m => 1)) : 0;
             if (cross > 0)
                 o.WriteLine(cross + (cross == 1 ? " conflict" : " conflicts") + " between mods from " + who +
-                            " and mods already in the library: the one lower in the list, from " + who + ", wins. See them with: hd2qd conflicts");
+                            " and mods already in the library: the imported mods are at the bottom and " + (Loaders.TopPriority() ? "the top" : "the bottom") + " wins. See them with: hd2qd conflicts");
             o.WriteLine("From now on deploy with hd2qd only: a deploy from " + who + " would undo this one's.");
         }
 
@@ -791,6 +792,15 @@ namespace Hd2Mod
         {
             Versions.SetKeep(on);
             o.WriteLine(on ? "mods with a script now keep the version they had when a new one comes" : "earlier versions are no longer kept (the ones kept stay)");
+        }
+
+        static void Priority(Args a, TextWriter o)
+        {
+            var end = a.Pos["end"];
+            if (end != "top" && end != "bottom") throw new ModError("say top or bottom");
+            bool top = end == "top";
+            Loaders.SetTopPriority(top);
+            o.WriteLine(top ? "the top mod now wins on the next deploy" : "the bottom mod now wins on the next deploy");
         }
 
         static void PreviousCmd(Args a, TextWriter o)
