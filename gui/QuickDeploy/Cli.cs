@@ -259,6 +259,8 @@ namespace QuickDeploy
         public List<ModRow> Mods = new List<ModRow>();
         /// <summary>Profiles: whether they are on, the one in use, all of them.</summary>
         public bool ProfilesOn;
+        /// <summary>Whether the first regular mod in the list wins in the next deploy.</summary>
+        public bool TopPriority;
         /// <summary>The loader in effect (a mod's id), chosen for every profile; null: none.</summary>
         public string LoaderChoice;
         /// <summary>The loaders going to the game beside the one in effect: MDL3 as Boot Mod Loader's
@@ -383,7 +385,7 @@ namespace QuickDeploy
             var d = (Dictionary<string, object>)Json.Parse(json);
             var s = new State { GameDir = Str(d, "game_dir"), Home = Str(d, "home"), Version = Str(d, "version"), ModsDir = Str(d, "mods_dir"),
                                 SavedBytes = Long(d, "saved_bytes"), Deploys = Int(d, "deploys"), CanUndo = Bool(d, "can_undo"),
-                                ProfilesOn = Bool(d, "profiles_on"), Profile = Str(d, "profile"), LoaderChoice = Str(d, "loader_choice"), LoaderHelpers = List(d, "loader_helpers").OfType<string>().ToList() };
+                                ProfilesOn = Bool(d, "profiles_on"), TopPriority = Bool(d, "top_priority"), Profile = Str(d, "profile"), LoaderChoice = Str(d, "loader_choice"), LoaderHelpers = List(d, "loader_helpers").OfType<string>().ToList() };
             if (d.TryGetValue("profiles", out var pl) && pl is List<object> names) s.Profiles = names.OfType<string>().ToList();
             if (d.TryGetValue("summary", out var sm) && sm is Dictionary<string, object> sum)
             {

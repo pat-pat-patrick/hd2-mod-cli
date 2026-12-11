@@ -16,6 +16,16 @@ namespace Hd2Mod
     {
         public const string None = "none";
 
+        /// <summary>Whether the first regular mod in the library wins over later ones.</summary>
+        public static bool TopPriority(Dictionary<string, object> cfg = null) => Json.Bool(cfg ?? Store.Config(), "top_priority");
+
+        public static void SetTopPriority(bool on)
+        {
+            var cfg = Store.Config();
+            cfg["top_priority"] = on;
+            Store.Save("config.json", cfg);
+        }
+
         // one state read asks the same things of every mod many times over: which loader it is,
         // and each loader's facts, for every choice of loader and every helper, each time listing
         // every mod's folders and opening the loaders' archives.
@@ -295,14 +305,15 @@ namespace Hd2Mod
             new[] { Mdl3GuestFor(lib, chosen), HelperFor(lib, chosen) }.Where(m => m != null).ToList();
 
         /// <summary>The mods a deploy takes, in the order it numbers them: every enabled mod that
-        /// is no loader, in the library's order, then MDL3 as a guest and Chef Shared Loader when
-        /// they help, then the loader in effect.</summary>
+        /// is no loader, in the library's order (reversed when top priority is on), then MDL3 as a
+        /// guest and Chef Shared Loader when they help, then the loader in effect.</summary>
         public static List<Mod> DeployOrder(Library lib) => DeployOrderFor(lib, Chosen(lib));
 
         /// <summary>DeployOrder, had this loader been chosen (null: none).</summary>
         public static List<Mod> DeployOrderFor(Library lib, Mod chosen)
         {
             var out_ = lib.Mods.Where(m => m.Enabled && KindOf(m) == null).ToList();
+            if (TopPriority()) out_.Reverse();
             out_.AddRange(HelpersFor(lib, chosen));
             if (chosen != null) out_.Add(chosen);
             return out_;

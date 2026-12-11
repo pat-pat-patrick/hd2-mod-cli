@@ -334,7 +334,8 @@ namespace QuickDeploy
                             RenderDetail();
                             bool button = Detail.Children.OfType<Button>().Any(b => (b.Content as string) == Texts.Get("pv_open"));
                             var menu = Menu(mod);
-                            bool ends = menu.Items.OfType<MenuItem>().Any(i => (i.Header as string) == Texts.Get(Texts.TopWins ? "top_wins_top" : "top"));
+                            bool topWins = (st?.TopPriority ?? false) != Texts.TopWins;
+                            bool ends = menu.Items.OfType<MenuItem>().Any(i => (i.Header as string) == Texts.Get(topWins ? "top_wins_top" : "top"));
                             said.AppendLine((view ? "groups" : "order") + " / " + list + ": options button " + button + ", top/bottom " + ends);
                         }
                     var path = Environment.GetEnvironmentVariable("HD2QD_WHEEL_OUT");
