@@ -155,7 +155,7 @@ namespace Hd2Mod
 
         // what was found in each archive, kept between runs in lua_scan.json by the archive's
         // size and time; a new version of the checks reads every archive again
-        const int ScanVersion = 11;     // 5: UsesChefApi reads scopes (HUDdle); 6: HD2FM1 data rows, guarded jit.off(); 7: MDL3, libraries in functions that take them; 8: Mdl3Api; 9: Marks; 10: Settings; 11: Settings, mod_id given by a variable
+        const int ScanVersion = 12;     // 5: UsesChefApi reads scopes (HUDdle); 6: HD2FM1 data rows, guarded jit.off(); 7: MDL3, libraries in functions that take them; 8: Mdl3Api; 9: Marks; 10: Settings; 11: Settings, mod_id given by a variable; 12: UsesChefApi: a branch of a chef test that returns (Blast & Trajectory Markers)
 
         /// <summary>Chef Shared Loader 1.2.1 reads no Lua resource whose row size is over this
         /// (`MAX_LUA = 4 * 1024 * 1024`, `if size > MAX_LUA` in its core; its log: "Lua resource(s)
@@ -514,19 +514,24 @@ namespace Hd2Mod
 
         /// <summary>local chef = ... at the script's top (Chef Shared Loader hands its interface to
         /// the script as its argument), then chef.x / chef:x with that chef never tested (if chef,
-        /// not chef, chef and, type(chef), chef == ...): nothing else gives that argument. Scopes
-        /// are followed: a chef a function or block of the script declares for itself (a parameter,
-        /// a local) is another variable, and its tests say nothing of the script's (HUDdle 0.4.9,
-        /// whose modules test their own chef, was taken for a mod that needs no Chef and failed
-        /// under Boot Mod Loader: "attempt to index local 'chef' (a nil value)").</summary>
+        /// not chef, chef and, type(chef), chef == ...): nothing else gives that argument. A script
+        /// that tests chef and returns in the branch that test chose turns itself off without Chef
+        /// (Blast &amp; Trajectory Markers 1.5.0: it checks chef.despawn and chef.budget and returns
+        /// an off stub, "off, needs Chef Shared Loader", when they are missing): it is made for Chef
+        /// too. Scopes are followed: a chef a function or block of the script declares for itself
+        /// (a parameter, a local) is another variable, and its tests say nothing of the script's
+        /// (HUDdle 0.4.9, whose modules test their own chef, was taken for a mod that needs no Chef
+        /// and failed under Boot Mod Loader: "attempt to index local 'chef' (a nil value)").</summary>
         public static bool UsesChefApi(List<LuaSyntax.Token> t)
         {
             const int Name = LuaSyntax.T.Name;
             bool IsChef(int k) => k >= 0 && k < t.Count && t[k].Kind == Name && t[k].Text == "chef";
             // the blocks open now, innermost last: whether each declares a chef of its own (from the
-            // declaration on, which is where Lua's scope begins)
-            var shadows = new List<bool> { false };
-            bool takes = false, used = false, tested = false;
+            // declaration on, which is where Lua's scope begins); for an if: reading its condition
+            // (after if/elseif, up to then), whether that condition tests chef, and whether the
+            // branch open now is one that test chose
+            var blocks = new List<Block> { new Block() };
+            bool takes = false, used = false, tested = false, bails = false;
             for (int i = 0; i < t.Count; i++)
             {
                 int kind = t[i].Kind;
@@ -537,26 +542,53 @@ namespace Hd2Mod
                     int k = i + 1;
                     while (k < t.Count && t[k].Kind != '(') k++;
                     for (k++; k < t.Count && t[k].Kind != ')'; k++) if (IsChef(k)) own = true;
-                    shadows.Add(own);
+                    blocks.Add(new Block { Shadow = own });
                     continue;
                 }
-                if (kind == LuaSyntax.T.Do || kind == LuaSyntax.T.If || kind == LuaSyntax.T.Repeat) { shadows.Add(false); continue; }
-                if (kind == LuaSyntax.T.End || kind == LuaSyntax.T.Until) { if (shadows.Count > 1) shadows.RemoveAt(shadows.Count - 1); continue; }
+                if (kind == LuaSyntax.T.Do || kind == LuaSyntax.T.Repeat) { blocks.Add(new Block()); continue; }
+                if (kind == LuaSyntax.T.If) { blocks.Add(new Block { IsIf = true, InCond = true }); continue; }
+                if (kind == LuaSyntax.T.Elseif)
+                {
+                    var b = blocks[blocks.Count - 1];
+                    if (b.IsIf) { b.InCond = true; b.CondChef = false; b.ChefBranch = false; }
+                    continue;
+                }
+                if (kind == LuaSyntax.T.Then)
+                {
+                    var b = blocks[blocks.Count - 1];
+                    if (b.IsIf && b.InCond) { b.InCond = false; b.ChefBranch = b.CondChef; }
+                    continue;
+                }
+                if (kind == LuaSyntax.T.Else)
+                {
+                    var b = blocks[blocks.Count - 1];
+                    if (b.IsIf) { b.InCond = false; b.ChefBranch = b.CondChef; }
+                    continue;
+                }
+                if (kind == LuaSyntax.T.End || kind == LuaSyntax.T.Until) { if (blocks.Count > 1) blocks.RemoveAt(blocks.Count - 1); continue; }
+                if (kind == LuaSyntax.T.Return)
+                {
+                    // a return in the branch a chef test chose: the script stops (turns itself off,
+                    // or hands an off stub back) when Chef's interface is missing
+                    var b = blocks[blocks.Count - 1];
+                    if (b.IsIf && b.ChefBranch) bails = true;
+                    continue;
+                }
                 if (kind == LuaSyntax.T.Local)
                 {
                     // local function chef / local a, chef, b
                     var names = new List<int>();
                     int k = i + 1;
-                    if (k < t.Count && t[k].Kind == LuaSyntax.T.Function) { if (IsChef(k + 1)) shadows[shadows.Count - 1] = true; continue; }
+                    if (k < t.Count && t[k].Kind == LuaSyntax.T.Function) { if (IsChef(k + 1)) blocks[blocks.Count - 1].Shadow = true; continue; }
                     while (k < t.Count && t[k].Kind == Name) { names.Add(k); k++; if (k < t.Count && t[k].Kind == ',') k++; else break; }
                     if (!names.Any(IsChef)) continue;
                     // the script's own: alone, at its top, from its argument
-                    if (!takes && shadows.Count == 1 && names.Count == 1 && k + 1 < t.Count && t[k].Kind == '=' && t[k + 1].Kind == LuaSyntax.T.Dots) takes = true;
-                    else shadows[shadows.Count - 1] = true;
+                    if (!takes && blocks.Count == 1 && names.Count == 1 && k + 1 < t.Count && t[k].Kind == '=' && t[k + 1].Kind == LuaSyntax.T.Dots) takes = true;
+                    else blocks[blocks.Count - 1].Shadow = true;
                     i = k - 1;
                     continue;
                 }
-                if (!takes || !IsChef(i) || shadows.Any(x => x)) continue;
+                if (!takes || !IsChef(i) || blocks.Any(x => x.Shadow)) continue;
                 int prev = i > 0 ? t[i - 1].Kind : -1, next = i + 1 < t.Count ? t[i + 1].Kind : -1;
                 if (prev == '.' || prev == ':') continue;                    // a field of something else
                 bool field = next == '.' || next == ':' || next == '[';
@@ -565,9 +597,18 @@ namespace Hd2Mod
                          prev == LuaSyntax.T.Eq || prev == LuaSyntax.T.Ne || prev == LuaSyntax.T.Elseif || prev == LuaSyntax.T.While ||
                          next == LuaSyntax.T.And || next == LuaSyntax.T.Or || next == LuaSyntax.T.Then || next == LuaSyntax.T.Eq || next == LuaSyntax.T.Ne ||
                          (prev == '(' && next == ')' && i > 1 && t[i - 2].Kind == Name && t[i - 2].Text == "type"))
+                {
                     tested = true;
+                    var b = blocks[blocks.Count - 1];
+                    if (b.IsIf && b.InCond) b.CondChef = true;
+                }
             }
-            return used && !tested;
+            return (used && !tested) || bails;
+        }
+
+        sealed class Block
+        {
+            public bool Shadow, IsIf, InCond, CondChef, ChefBranch;
         }
 
         /// <summary>Whether a script reads the global MDL3 or HD2Data: by name (MDL3.audio, _G.MDL3), or

@@ -104,6 +104,14 @@ namespace Hd2Mod.Tests
             Assert.False(Api("local chef = ...\nlocal function f() if chef then end end\nchef.time()"));
             // a function's ... is its own arguments, not the script's
             Assert.False(Api("local function f(...) local chef = ... chef.time() end"));
+            // a script that tests chef and returns in the branch that test chose turns itself off
+            // without Chef: made for Chef too (Blast & Trajectory Markers 1.5.0, 2026-12-22)
+            Assert.True(Api("local chef = ...\nif not chef then return end\nchef.log('x')"));
+            Assert.True(Api("local chef = ...\nif type(chef) ~= 'table' then return end\nchef.log('x')"));
+            Assert.True(Api("local chef = ...\nif type(chef) == 'table' then chef.log('x') else return end"));
+            Assert.True(Api("local chef = ...\ndo\n  local fine, guarded = pcall(function()\n    return type(chef.despawn) == 'function' and type(chef.budget) == 'function'\n  end)\n  if not (type(chef) == 'table' and fine and guarded) then\n    local said = 0\n    local function nothing() end\n    return { off = 'needs Chef Shared Loader', shutdown = nothing, update = function() if said == 2 then return end end }\n  end\nend\nchef.log('x')"));
+            // a return inside a function of the fallback's own is not the script's
+            Assert.False(Api("local chef = ...\nif chef then local f = function() return 1 end; chef.log('x') end"));
         }
 
         /// <summary>The settings window's lists a script writes, as their names appear in it; a name
@@ -383,6 +391,27 @@ namespace Hd2Mod.Tests
             Cli("loader", "Boot Mod Loader");
             Assert.Null(Loaders.Helper(Library.Load()));
             Assert.Contains(Now().Issues, i => i.Kind == "needs_chef" && i.Mods.Single().Name == "Narrow");
+        }
+
+        /// <summary>A mod that checks Chef's interface and returns an off stub when it is missing is
+        /// made for Chef: Chef helps Boot Mod Loader with it (Blast & Trajectory Markers 1.5.0,
+        /// 2026-12-22). A mod that only falls back when chef is missing is not.</summary>
+        [Fact]
+        public void AModThatTurnsItselfOffWithoutChefIsMadeForChef()
+        {
+            Cli("add", Bml("0.13.0"));
+            Cli("add", Chef());
+            Cli("add", Addon("Blast", "mods/me/blast",
+                "local chef = ...\ndo\n  local fine, guarded = pcall(function()\n    return type(chef.despawn) == 'function' and type(chef.budget) == 'function'\n  end)\n  if not (type(chef) == 'table' and fine and guarded) then\n    return { off = 'needs Chef Shared Loader' }\n  end\nend\nchef.log('x')\n", A2));
+            Cli("loader", "Boot Mod Loader");
+            var lib = Library.Load();
+            Assert.Equal("Chef Shared Loader", Loaders.Helper(lib).Name);
+            Assert.Contains(Deploy.Plan(lib), w => w.Mod == "Chef Shared Loader");
+
+            // a fallback (chef used when there, else nothing) is no mod made for Chef
+            Cli("remove", "Blast");
+            Cli("add", Addon("Fallback", "mods/me/fallback", "local chef = ...\nif chef then chef.log('x') end\n", A3));
+            Assert.Null(Loaders.Helper(Library.Load()));
         }
 
         string Mdl3(string version = "3.0.0-dev.27") => Mod("MDL3", new Dictionary<string, byte[]>

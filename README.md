@@ -620,7 +620,8 @@ it is read outside the game; nothing runs in the game.
 
 - **When**: Boot Mod Loader 0.13.0 or later is in effect, Chef Shared Loader
   1.2.0 or later is in the library, and a mod is on that runs only on Chef (it
-  says so, or its script calls Chef's `chef` interface).
+  says so, its script calls Chef's `chef` interface, or it checks for that
+  interface and turns itself off without it).
 - **What a deploy does**: it also puts Chef in the game, just before Boot Mod
   Loader. Boot Mod Loader starts its own mods, then hands the ones made for Chef
   to it through Chef's documented hand-off.
@@ -1638,7 +1639,7 @@ Helldivers 2 的 mod 管理器。主要特点：
 
 #### Chef Shared Loader 协助
 
-- **条件**：生效的是 Boot Mod Loader 0.13.0 或更新版本，库中有 Chef Shared Loader 1.2.0 或更新版本，并且启用了仅能由 Chef 启动的 mod（mod 自身声明，或脚本调用了 Chef 提供的 `chef` 接口）。
+- **条件**：生效的是 Boot Mod Loader 0.13.0 或更新版本，库中有 Chef Shared Loader 1.2.0 或更新版本，并且启用了仅能由 Chef 启动的 mod（mod 自身声明，脚本调用了 Chef 提供的 `chef` 接口，或脚本检查该接口并在缺少它时自行关闭）。
 - **部署时**：把 Chef 一并放入游戏目录，位于 Boot Mod Loader 之前。Boot Mod Loader 先启动自己的 mod，再通过 Chef 公开的交接方式，把只认 Chef 的 mod 交给它启动。
 - **分工**：交接方式由 Chef 提供；本程序负责判断哪些 mod 需要它，并完成部署。
 - **界面上**：左侧面板中 Chef 显示为“协助中”。这些 mod 的设置在 Chef 的 F9 菜单中，其他 mod 仍使用设置窗口。
